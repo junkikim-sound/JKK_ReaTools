@@ -1,5 +1,5 @@
-@description JKK SQLite - database engine for JKK Media Browser (Windows)
-@version 1.0
+@description JKK SQLite - database engine for JKK Media Browser
+@version 1.2.0
 @author Junki Kim
 @changelog
   1.2.0: Cancellable background SQL on dedicated connections.
@@ -17,6 +17,9 @@
   Adds the `JKK_SQLite_*` ReaScript functions. Restart REAPER after installing
   or updating (a loaded extension cannot be replaced while REAPER runs).
 
-  Windows 64-bit. Without it JKK Media Browser uses its FileList engine.
+  Supports Windows x64 and macOS on Intel and Apple Silicon.
+  Without it JKK Media Browser uses its FileList engine.
 @provides
   [win64] bin/reaper_jkk_sqlite-x64.dll > reaper_jkk_sqlite-x64.dll
+  [darwin64] bin/reaper_jkk_sqlite.dylib > reaper_jkk_sqlite.dylib
+  [darwin-arm64] bin/reaper_jkk_sqlite.dylib > reaper_jkk_sqlite.dylib
