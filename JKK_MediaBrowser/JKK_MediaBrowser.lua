@@ -1,6 +1,10 @@
 -- @description JKK Media Browser
--- @version 1.0
+-- @version 1.0.1
 -- @provides
+--   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
+--   [darwin-arm64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
+--   [darwin64 nomain] ../Extensions/JKK_SQLite/JKK_SQLite.ext
+--   [darwin-arm64 nomain] ../Extensions/JKK_SQLite/JKK_SQLite.ext
 --   [nomain] assets/icons/Icon_Favorite.png
 --   [nomain] assets/icons/Icon_Folder_Database.png
 --   [nomain] assets/icons/Icon_Folder_Project.png
