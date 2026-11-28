@@ -21,7 +21,7 @@ build_slice arm64-apple-macos11
 plugin=bin/reaper_jkk_sqlite.dylib
 lipo -create -output "$plugin" "$build_dir/x86_64-apple-macos10.13.dylib" "$build_dir/arm64-apple-macos11.dylib"
 codesign --force --sign - "$plugin"
-lipo -verify_arch x86_64 arm64 "$plugin"
+lipo "$plugin" -verify_arch x86_64 arm64
 codesign --verify "$plugin"
 clang++ -O2 -std=c++17 test/test_ext.cpp -o test/out/test_ext
 test/out/test_ext "$plugin" "$build_dir/sqlite-test.sqlite3"
