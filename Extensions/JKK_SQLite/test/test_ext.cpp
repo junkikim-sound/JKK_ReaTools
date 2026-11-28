@@ -121,11 +121,9 @@ int main(int argc, char** argv) {
   call("JKK_SQLite_Exec", {I(db), (void*)"BEGIN"});
   std::string many;
   for (int i = 100; i < 20100; i++) many += "i" + std::to_string(i) + ";t12:name_payloadnn";
-  DWORD t0 = GetTickCount();
   r = (int)(intptr_t)call("JKK_SQLite_Run", {I(ins), (void*)many.c_str()});
   call("JKK_SQLite_Exec", {I(db), (void*)"COMMIT"});
   CHECK(r == 20000, "run 20000 rows");
-  printf("  20000 inserts: %lu ms\n", GetTickCount() - t0);
   int all = (int)(intptr_t)call("JKK_SQLite_Prepare", {I(db), (void*)"SELECT id,name FROM t"});
   std::string big = step(all, 100000);
   CHECK(big.size() > 300000 && big.back() == 'D', "large result realloc");
