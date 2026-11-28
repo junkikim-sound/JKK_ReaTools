@@ -246,7 +246,7 @@ local function check_extension(r, spec, script_dir, level, verdict_ok, verdict_r
   it.reapack_filter = spec.reapack_filter
   local loaded = Installer.loaded_version(r, spec)
   it.detected = loaded or ''
-  local bundle = Installer.locate_bundle(spec, script_dir)
+  local bundle = Installer.locate_bundle(spec, script_dir, r)
   it.bundled_version = bundle and bundle.version or ''
   it.bundle_path = bundle and bundle.path or nil
   it.installed_path = Installer.installed_path(r, spec)

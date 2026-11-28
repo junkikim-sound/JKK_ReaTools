@@ -12,7 +12,7 @@ when ReaImGui is missing (docs/INSTALL_SETUP_SPEC.md §3.4, §4).
   local result = Wizard.run(reaper, { script_dir = dir, engine_pref = 'auto' })
 
 Steps: 1 required (ReaImGui) -> 2 recommended (SWS, js_ReaScriptAPI)
-       -> 3 JKK extensions (copy SQLite / FileDrag DLL) -> 4 restart notice.
+       -> 3 JKK extensions (copy SQLite / FileDrag) -> 4 restart notice.
 Nothing is downloaded, installed or opened without a Yes from the user.
 ReaPack's package browser and websites open only after the user chose them.
 
@@ -111,18 +111,12 @@ end
 
 local function short_hash(h) return h and h:sub(1, 16) .. '...' or '?' end
 
--- Step 3: copy a bundled JKK DLL into UserPlugins after confirmation.
+-- Step 3: copy a bundled JKK extension into UserPlugins after confirmation.
 function M.offer_extension(ctx, it, result, plan)
   local r = ctx.r
   plan = plan or it.plan or Installer.plan(r, it.extension, ctx.opts.script_dir)
   local spec = it.extension
   local action = plan.action
-  if Installer.sqlite_on_mac(r, spec) then
-    if not Deps.is_ready(it) then
-      result.notes[#result.notes + 1] = T('To enable SQLite on macOS, install reaper_jkk_sqlite.dylib in UserPlugins and restart REAPER.')
-    end
-    return 'skip'
-  end
   if action == 'same' or action == 'unsupported' then return 'skip' end
   if action == 'pending_restart' then
     result.restart = true
@@ -132,7 +126,7 @@ function M.offer_extension(ctx, it, result, plan)
   if action == 'no_bundle' then
     if not Deps.is_ready(it) then
       result.notes[#result.notes + 1] = string.format(T('%s: the bundled file was not found next to this browser (Scripts/JKK_ReaTools/Extensions/%s/bin). Install "%s" with ReaPack or copy %s into UserPlugins by hand.'),
-        spec.name, spec.folder, spec.reapack_filter, spec.dll)
+        spec.name, spec.folder, spec.reapack_filter, Installer.filename(r, spec))
     end
     return 'skip'
   end
@@ -163,7 +157,7 @@ function M.offer_extension(ctx, it, result, plan)
   if action ~= 'install' then
     body[#body + 1] = T('UserPlugins file SHA-256:') .. ' ' .. short_hash(plan.dest_hash)
     body[#body + 1] = ''
-    body[#body + 1] = T('REAPER is using the current file, so it cannot be overwritten now. It will be renamed to JKK_old_*.bak (deleted automatically on a later start) and the new file put in its place.')
+    body[#body + 1] = T('The current file will be renamed to JKK_old_*.bak and the new file put in its place. Old copies are removed automatically on a later start.')
   end
   body[#body + 1] = ''
   body[#body + 1] = T('REAPER loads extensions only when it starts: restart REAPER after copying.')

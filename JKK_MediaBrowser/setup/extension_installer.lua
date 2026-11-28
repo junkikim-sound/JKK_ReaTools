@@ -4,7 +4,7 @@ JKK Media Browser
 Module: setup/extension_installer.lua
 
 Copies the JKK native extensions that ship next to this browser
-(Scripts/JKK_ReaTools/Extensions/<Name>/bin/*.dll) into REAPER's UserPlugins
+(Scripts/JKK_ReaTools/Extensions/<Name>/bin) into REAPER's UserPlugins
 folder. Only ever called after the user confirmed a plan (setup wizard or
 Settings > System). Paths are computed from the script location and
 GetResourcePath(); nothing is hard-coded.
@@ -30,7 +30,8 @@ local M = {}
 M.EXTENSIONS = {
   sqlite = {
     id = 'sqlite', name = 'JKK SQLite', folder = 'JKK_SQLite', ext_file = 'JKK_SQLite.ext',
-    dll = 'reaper_jkk_sqlite-x64.dll', version_api = 'JKK_SQLite_Version', min_version = '1.2.0',
+    dll = 'reaper_jkk_sqlite-x64.dll', mac_dylib = 'reaper_jkk_sqlite.dylib',
+    version_api = 'JKK_SQLite_Version', min_version = '1.2.0',
     reapack_filter = 'JKK SQLite',
     without = 'The browser uses the standard database (FileList). Install it to use the high-speed database.',
   },
@@ -69,8 +70,13 @@ function M.platform_supported(r)
 end
 
 function M.sqlite_on_mac(r, spec)
+  r = r or reaper
   local os_name = r and type(r.GetOS) == 'function' and r.GetOS()
-  return spec.id == 'sqlite' and (os_name == 'OSX64' or os_name == 'OSXarm64')
+  return spec.id == 'sqlite' and (os_name == 'OSX64' or os_name == 'macOS-arm64' or os_name == 'OSXarm64')
+end
+
+function M.filename(r, spec)
+  return M.sqlite_on_mac(r, spec) and spec.mac_dylib or spec.dll
 end
 
 function M.userplugins_dir(r)
@@ -83,8 +89,7 @@ end
 
 function M.installed_path(r, spec)
   local dir = M.userplugins_dir(r)
-  local filename = M.sqlite_on_mac(r, spec) and 'reaper_jkk_sqlite.dylib' or spec.dll
-  return dir and (dir .. '/' .. filename) or nil
+  return dir and (dir .. '/' .. M.filename(r, spec)) or nil
 end
 
 -- 'x.y.z' of the extension REAPER has loaded, or nil
@@ -107,17 +112,18 @@ local function bundle_roots(script_dir)
   return roots
 end
 
--- { path=dll, version='1.1.0'|'' , ext_path=.ext } | nil
-function M.locate_bundle(spec, script_dir)
+-- { path=plugin, version='1.2.0'|'', ext_path=.ext } | nil
+function M.locate_bundle(spec, script_dir, r)
   if type(script_dir) ~= 'string' or script_dir == '' then return nil end
+  local filename = M.filename(r, spec)
   for _, root in ipairs(bundle_roots(script_dir)) do
     local base = root .. '/' .. spec.folder
-    local dll = base .. '/bin/' .. spec.dll
-    if M.exists(dll) then
+    local plugin = base .. '/bin/' .. filename
+    if M.exists(plugin) then
       local version = ''
       local meta = read_all(base .. '/' .. spec.ext_file)
       if meta then version = meta:match('@version%s+([%d%.]+)') or '' end
-      return { path = dll, version = version, ext_path = base .. '/' .. spec.ext_file }
+      return { path = plugin, version = version, ext_path = base .. '/' .. spec.ext_file }
     end
   end
   return nil
@@ -156,8 +162,11 @@ end
 function M.plan(r, spec, script_dir)
   r = r or reaper
   local plan = { spec = spec, name = spec.name }
-  if not M.platform_supported(r) then plan.action = 'unsupported'; return plan end
-  local bundle = M.locate_bundle(spec, script_dir)
+  if not M.platform_supported(r) and not M.sqlite_on_mac(r, spec) then
+    plan.action = 'unsupported'
+    return plan
+  end
+  local bundle = M.locate_bundle(spec, script_dir, r)
   plan.dest = M.installed_path(r, spec)
   plan.loaded_version = M.loaded_version(r, spec)
   if not bundle then plan.action = 'no_bundle'; return plan end
@@ -193,12 +202,17 @@ local function write_all(path, data)
   return true
 end
 
-function M.old_path(dir, spec, n) return dir .. '/JKK_old_' .. n .. '_' .. spec.dll:gsub('%.dll$', '') .. '.bak' end
-local function temp_path(dir, spec) return dir .. '/JKK_new_' .. spec.dll:gsub('%.dll$', '') .. '.tmp' end
+function M.old_path(dir, spec, n, r)
+  return dir .. '/JKK_old_' .. n .. '_' .. M.filename(r, spec):gsub('%.%w+$', '') .. '.bak'
+end
 
-local function free_old_slot(dir, spec)
+local function temp_path(dir, spec, r)
+  return dir .. '/JKK_new_' .. M.filename(r, spec):gsub('%.%w+$', '') .. '.tmp'
+end
+
+local function free_old_slot(dir, spec, r)
   for n = 1, M.MAX_OLD do
-    local p = M.old_path(dir, spec, n)
+    local p = M.old_path(dir, spec, n, r)
     if not M.exists(p) or os.remove(p) then return p end
   end
   return nil
@@ -223,14 +237,14 @@ function M.apply(r, plan)
   if now_exists and Sha.file(plan.dest) ~= plan.dest_hash then
     return nil, 'UserPlugins changed after the plan was made; run the check again'
   end
-  local tmp = temp_path(dir, plan.spec)
+  local tmp = temp_path(dir, plan.spec, r)
   os.remove(tmp)
   local ok, werr = write_all(tmp, data)
   if not ok then os.remove(tmp); return nil, 'cannot write to UserPlugins: ' .. tostring(werr) end
   if Sha.file(tmp) ~= plan.src_hash then os.remove(tmp); return nil, 'copy verification failed' end
   local backup
   if now_exists then
-    backup = free_old_slot(dir, plan.spec)
+    backup = free_old_slot(dir, plan.spec, r)
     if not backup then os.remove(tmp); return nil, 'too many old copies are still in use; restart REAPER first' end
     local moved, merr = os.rename(plan.dest, backup)
     if not moved then os.remove(tmp); return nil, 'cannot move the current file aside: ' .. tostring(merr) end
@@ -253,9 +267,9 @@ function M.cleanup_old(r)
   for _, id in ipairs(M.ORDER) do
     local spec = M.EXTENSIONS[id]
     for n = 1, M.MAX_OLD do
-      if os.remove(M.old_path(dir, spec, n)) then removed = removed + 1 end
+      if os.remove(M.old_path(dir, spec, n, r)) then removed = removed + 1 end
     end
-    os.remove(temp_path(dir, spec))
+    os.remove(temp_path(dir, spec, r))
   end
   return removed
 end
