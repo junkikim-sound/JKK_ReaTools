@@ -363,7 +363,7 @@ Cancel: stop the wizard."] = "예: 공식 웹사이트 주소를 표시합니다
   ["Version:"] = "버전:",
   ["loaded now:"] = "현재 로드됨:",
   ["UserPlugins file SHA-256:"] = "UserPlugins 파일 SHA-256:",
-  ["REAPER is using the current file, so it cannot be overwritten now. It will be renamed to JKK_old_*.bak (deleted automatically on a later start) and the new file put in its place."] = "REAPER가 현재 파일을 사용 중이라 지금은 덮어쓸 수 없습니다. 현재 파일은 JKK_old_*.bak으로 이름을 바꾸고(이후 시작 때 자동 삭제) 그 자리에 새 파일을 둡니다.",
+  ["The current file will be renamed to JKK_old_*.bak and the new file put in its place. Old copies are removed automatically on a later start."] = "현재 파일의 이름을 JKK_old_*.bak로 바꾸고 그 자리에 새 파일을 복사합니다. 이전 파일은 이후 실행 시 자동으로 삭제됩니다.",
   ["REAPER loads extensions only when it starts: restart REAPER after copying."] = "REAPER는 시작할 때만 확장을 로드합니다. 복사 후 REAPER를 재시작하세요.",
   ["Yes: copy now.\
 No: skip."] = "예: 지금 복사합니다.\
