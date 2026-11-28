@@ -1,0 +1,21 @@
+name: Build JKK SQLite for macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the universal extension
+        working-directory: Extensions/JKK_SQLite
+        run: sh build_macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jkk-sqlite-macos-universal
+          path: Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
+          if-no-files-found: error

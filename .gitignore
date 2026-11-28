@@ -1,3 +1,23 @@
-JJK_Track Manager/.DS_Store
-JJK_Item Manager/.DS_Store
+# Runtime data
+user_data/
+__pycache__/
+*.reapeaks
+*.reapindex
+*.ReaperFileList
+*.rpp
+*.rpp-bak
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+*.db-shm
+*.db-wal
+*.pdb
+*.obj
+*.lib
+*.exp
 .DS_Store
+Thumbs.db

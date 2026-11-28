@@ -1,9 +1,14 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.5.1
--- @provides 
---     [effect] JKK_Visualizer.jsfx
+-- @version 1.0
+-- @provides
+--   [effect] JKK_Visualizer.jsfx
+--   [nomain] visualizer_canvas.lua
+--   [nomain] visualizer_window.lua
+-- @about
+--   Install JKK Shared for the shared JKK Monitor JSFX.
+--   Requires ReaImGui 0.10 or newer.
 -- Huge thanks to Tobokegao (Japan) for helping update (to6okegao@gmail.com)
 -- he helped some features(lighter Editor saving, Target FPS setting, Low CPU Mode)
 --========================================================
@@ -13,9 +18,28 @@ if reaper.set_action_options then reaper.set_action_options(1 | 4) end
 reaper.atexit(function()
     if reaper.set_action_options then reaper.set_action_options(8) end
 end)
-local jkk_theme_core_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_ReaTools/Modules/JKK_Theme_Core.lua"
+local jkk_theme_core_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Shared/Modules/JKK_Theme_Core.lua"
 local JKK_Theme = (reaper.file_exists(jkk_theme_core_path) and dofile(jkk_theme_core_path)) or nil
 local last_synced_theme_rev = -1
+local script_dir=debug.getinfo(1,'S').source:sub(2):match('^(.*[/\\])') or ''
+local monitor_path=script_dir..'../JKK_Shared/Modules/JKK_Monitor.lua'
+local Monitor=reaper.file_exists(monitor_path) and dofile(monitor_path) or nil
+
+local function add_monitor()
+    if not Monitor then reaper.ShowMessageBox('Install JKK Shared from ReaPack.','JKK Visualizer',0);return end
+    local ok,err=Monitor.ensure(reaper.EnumProjects(-1),true)
+    if not ok then reaper.ShowMessageBox(err,'JKK Monitor',0) end
+end
+
+local function open_editor()
+    local path=script_dir..'JKK_Visualizer Editor.lua'
+    if not reaper.file_exists(path) then
+        reaper.ShowMessageBox('Install JKK Visualizer Editor from ReaPack.','JKK Visualizer',0)
+        return
+    end
+    local command=reaper.AddRemoveReaScript(true,0,path,true)
+    if command and command>0 then reaper.Main_OnCommand(command,0) end
+end
 
 local function apply_jkk_theme_to_visualizer()
     if not JKK_Theme or not JKK_Theme.GetColorRGBA then return end
@@ -68,7 +92,7 @@ local function apply_jkk_theme_to_visualizer()
     write_col(1060, tx_r, tx_g, tx_b, 0.85)
 end
 
-options = reaper.gmem_attach('JKK_Visualizer_Mem') 
+options = reaper.gmem_attach('JKK_Monitor_v1')
 
 -- Low CPU mode ("PerfLite", off by default; Editor checkbox / ExtState JKK_Visualizer/PerfLite = "1").
 -- Effects: spectrum scanned once per pixel instead of once per FFT bin (same picture, ~4x fewer iterations),
@@ -76,69 +100,31 @@ options = reaper.gmem_attach('JKK_Visualizer_Mem')
 PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1")
 local function read_perf_lite() PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1") end
 
-local win_w, win_h = 800, 150
-local saved_dock = tonumber(reaper.GetExtState("JKK_Visualizer", "DockState")) or 0
-local layout_mode = tonumber(reaper.GetExtState("JKK_Visualizer", "VerticalLayout")) or 0 -- 0: Horizontal, 1: Vertical
-gfx.init("JKK_Visualizer", win_w, win_h, saved_dock)
-
--- Dock position memory: remember the home docker's screen position (0=bottom/1=left/2=top/3=right/4=floating)
--- together with its index, so the window returns to its home docker even when a screenset change
--- swaps the index <-> position mapping.
-local desired_dock_pos = tonumber(reaper.GetExtState("JKK_Visualizer", "DockPos")) or -1
-local desired_dock_idx = tonumber(reaper.GetExtState("JKK_Visualizer", "DockIdx")) or -1
-local last_dock_check = 0
-local last_user_mouse = 0
-
-local function find_docker_with_pos(pos, prefer_idx)
-    -- Only the remembered docker index is considered; other dockers are not searched
-    -- (with several dockers at the same position the window could end up merged into the wrong one).
-    if prefer_idx and prefer_idx >= 0 and reaper.DockGetPosition(prefer_idx) == pos then
-        return prefer_idx
-    end
-    return -1
+if not reaper.ImGui_CreateImageFromSize or not reaper.ImGui_Image_SetPixels_Array or not JKK_Theme then
+    reaper.ShowMessageBox('Install ReaImGui 0.10 or newer and JKK Shared from ReaPack.','JKK Visualizer',0)
+    return
 end
-
-local function remember_dock_state()
-    local cur = gfx.dock(-1)
-    if cur > 0 then
-        desired_dock_idx = math.floor(cur / 256)
-        desired_dock_pos = reaper.DockGetPosition(desired_dock_idx)
-    else
-        desired_dock_pos = -1
-    end
-    reaper.SetExtState("JKK_Visualizer", "DockPos", tostring(desired_dock_pos), true)
-    reaper.SetExtState("JKK_Visualizer", "DockIdx", tostring(desired_dock_idx), true)
-end
-
-local function enforce_dock_pos()
-    if desired_dock_pos < 0 or desired_dock_idx < 0 then return end
-    local cur = gfx.dock(-1)
-    local cur_idx = (cur > 0) and math.floor(cur / 256) or -1
-    -- Already in the home docker: nothing to do
-    if cur_idx == desired_dock_idx then return end
-    local home_pos = reaper.DockGetPosition(desired_dock_idx)
-    -- Only re-dock if the home docker still has its remembered position
-    -- (if the position itself changed, leave the window alone)
-    if home_pos == desired_dock_pos then
-        gfx.dock(desired_dock_idx * 256 + 1)
-    end
-end
-
-local function dock_guard()
-    local now = reaper.time_precise()
-    if gfx.mouse_cap % 2 == 1 then last_user_mouse = now end
-    if now - last_dock_check < 1.0 then return end
-    last_dock_check = now
-    -- Do not intervene within 3 s of a mouse drag (avoid fighting the user).
-    -- The home is never re-learned automatically; it only changes via right-click "Set current dock as home".
-    if now - last_user_mouse < 3.0 then return end
-    enforce_dock_pos()
-end
-
-if desired_dock_pos < 0 then
-    if gfx.dock(-1) > 0 then remember_dock_state() end
-else
-    enforce_dock_pos()
+local Chrome=dofile(script_dir..'../JKK_Shared/Modules/JKK_WindowChrome.lua')
+local Window=dofile(script_dir..'visualizer_window.lua').new(reaper,JKK_Theme,Chrome,
+    dofile(script_dir..'visualizer_canvas.lua'))
+local gfx=Window.canvas
+local layout_mode=tonumber(reaper.GetExtState('JKK_Visualizer','VerticalLayout')) or 0
+local g_is_standby=false
+local function menu_items()
+    local follow=reaper.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1'
+    return {
+        {label='Vertical layout',checked=layout_mode==1,action=function()
+            layout_mode=1-layout_mode
+            reaper.SetExtState('JKK_Visualizer','VerticalLayout',tostring(layout_mode),true)
+        end},
+        {label='Open Visualizer Editor',action=open_editor},
+        {label='Sync color with JKK Theme',checked=follow,action=function()
+            reaper.SetExtState('JKK_Visualizer','FollowJKKTheme',follow and '0' or '1',true)
+            last_synced_theme_rev=-1
+        end},
+        {label=Window.docked and 'Undock window' or 'Dock window',action=function() Window:toggle_dock() end},
+        {label='Add JKK Monitor...',action=add_monitor},
+    }
 end
 
 -- 사용자 설정 범위
@@ -174,7 +160,7 @@ g_ui_drag = false
 -- UI Values Setting
 ----------------------------------------------------------
     -- 전체 설정
-    local base_title_size = 20
+    local base_title_size = 14
     local g_font_scale = 1
     local bg_r, bg_g, bg_b, bg_a = 030/255, 030/255, 030/255, 1.0
     local line_r, line_g, line_b, line_a = 200/255, 200/255, 200/255, 0.3
@@ -244,9 +230,9 @@ g_ui_drag = false
         local mom_peak = reaper.gmem_read(22)
         local short_peak = reaper.gmem_read(23)
 
-        local base_label_size = 17
-        local base_val_size = 35 * g_lufs_val_scale
-        local base_peak_size = 20 * g_lufs_val_scale
+        local base_label_size = 11
+        local base_val_size = 24 * g_lufs_val_scale
+        local base_peak_size = 13 * g_lufs_val_scale
 
         gfx.set(bg_r, bg_g, bg_b, bg_a)
         gfx.rect(x, y, w, h, 1)
@@ -265,17 +251,27 @@ g_ui_drag = false
         -- Labels (top)
         gfx.setfont(1, g_font_name, base_label_size * g_font_scale)
         gfx.set(text_r, text_g, text_b, text_a)
-        local lw, lab_h = gfx.measurestr("MOMENTARY")
+        local m_label, s_label = "MOMENTARY", "SHORT-TERM"
+        local lw, lab_h = gfx.measurestr(m_label)
+        local slw = gfx.measurestr(s_label)
+        local column_text_width = unit_w - 6
+        if math.max(lw, slw) > column_text_width then
+            m_label, s_label = "MOM", "SHORT"
+            lw, lab_h = gfx.measurestr(m_label)
+            slw = gfx.measurestr(s_label)
+        end
         local label_y = y + 6
-        gfx.x, gfx.y = m_cx - lw * 0.5, label_y
-        gfx.drawstr("MOMENTARY")
-        local slw = gfx.measurestr("SHORT-TERM")
-        gfx.x, gfx.y = s_cx - slw * 0.5, label_y
-        gfx.drawstr("SHORT-TERM")
+        local avail_top = label_y
+        if math.max(lw, slw) <= column_text_width then
+            gfx.x, gfx.y = m_cx - lw * 0.5, label_y
+            gfx.drawstr(m_label)
+            gfx.x, gfx.y = s_cx - slw * 0.5, label_y
+            gfx.drawstr(s_label)
+            avail_top = label_y + lab_h + 2
+        end
 
         -- Fit the value text as large as possible; the peak text is kept at <= 60% of the value size
         -- (shrinking the peak frees height for the value, so this converges in a few passes)
-        local avail_top = label_y + lab_h + 2
         local peak_size = base_peak_size * g_font_scale
         local val_size, vh, peak_y
         for pass = 1, 3 do
@@ -289,7 +285,7 @@ g_ui_drag = false
                 local mw2, mh2 = gfx.measurestr(m_str)
                 local sw2 = gfx.measurestr(s_str)
                 vh = mh2
-                if val_size <= 8 or (mh2 <= avail_h and math.max(mw2, sw2) <= unit_w - 10) then break end
+                if val_size <= 8 or (mh2 <= avail_h and math.max(mw2, sw2) <= column_text_width) then break end
                 val_size = val_size - 1
             end
             local max_peak = math.max(8, val_size * 0.6)
@@ -319,8 +315,6 @@ g_ui_drag = false
         -- Center divider
         gfx.set(line_r, line_g, line_b, line_a)
         gfx.line(x + unit_w, y + 12, x + unit_w, y + h - 12)
-
-        gfx.setfont(1, g_font_name, base_title_size * g_font_scale)
 
         if gfx.mouse_cap == 1 and not g_ui_drag then
             if gfx.mouse_x >= x and gfx.mouse_x <= x + w and
@@ -773,7 +767,7 @@ g_ui_drag = false
                     end
                 end
             end
-            local peak_db = spec_peaks[k_idx]
+            local peak_db = spec_peaks[k_idx] or current_peak
 
             local t_raw = (smooth_db - floor) / range
             t_raw = math.max(0, math.min(1, t_raw))
@@ -996,7 +990,7 @@ g_ui_drag = false
         gfx.set(1, 1, 1, 1)
         
         local advance = is_frozen and 0 or current_scan_speed
-        local split_x = (w_cursor_idx + advance) * block_w
+        local split_x = ((w_cursor_idx + advance) % RES_W) * block_w
         
         gfx.blit(waterfall_canvas_id, 1, 0, split_x, 0, w - split_x, h, x, y, w - split_x, h)
         gfx.blit(waterfall_canvas_id, 1, 0, 0, 0, split_x, h, x + w - split_x, y, split_x, h)
@@ -1080,16 +1074,6 @@ g_ui_drag = false
             end
         end
 
-        if reaper.HasExtState(SECTION, "FontScale") then
-            local val = tonumber(reaper.GetExtState(SECTION, "FontScale"))
-            reaper.gmem_write(1300, val)
-        end
-
-        if reaper.HasExtState(SECTION, "LufsValScale") then
-            local val = tonumber(reaper.GetExtState(SECTION, "LufsValScale"))
-            if val then reaper.gmem_write(1301, val) end
-        end
-
         if reaper.HasExtState(SECTION, "ModuleRatios") then
             local idx = 1
             for val in string.gmatch(reaper.GetExtState(SECTION, "ModuleRatios"), '([^,]+)') do
@@ -1128,8 +1112,6 @@ g_ui_drag = false
         reaper.gmem_write(7, 0.5) 
         reaper.gmem_write(8, 0.5) 
         reaper.gmem_write(9, 0.5) -- Waterfall Default
-        reaper.gmem_write(1300, 1.0)
-        reaper.gmem_write(1301, 1.0)
         reaper.gmem_write(4, 1.0)
         reaper.gmem_write(5, 1.0)
 
@@ -1232,7 +1214,6 @@ g_ui_drag = false
             reaper.gmem_write(2, 0.5) 
             reaper.gmem_write(4, 1.0) 
             reaper.gmem_write(5, 1.0) 
-            reaper.gmem_write(1300, 1.0) 
         end
 
         if reaper.HasExtState(SECTION, "ModuleOrder") then
@@ -1268,10 +1249,10 @@ g_ui_drag = false
             for i=1, 6 do reaper.gmem_write(1200 + i, default_ratios[i]) end
         end
 
-        if reaper.HasExtState(SECTION, "LufsValScale") then
-            local val = tonumber(reaper.GetExtState(SECTION, "LufsValScale"))
-            if val then reaper.gmem_write(1301, val) end
-        end
+        local font_scale = tonumber(reaper.GetExtState(SECTION, "FontScale"))
+        if font_scale and font_scale > 0 then reaper.gmem_write(1300, font_scale) end
+        local lufs_scale = tonumber(reaper.GetExtState(SECTION, "LufsValScale"))
+        if lufs_scale and lufs_scale > 0 then reaper.gmem_write(1301, lufs_scale) end
     end
     Initialize_System()
 
@@ -1279,7 +1260,7 @@ g_ui_drag = false
 -- UI Loops
 ----------------------------------------------------------
     local last_signal_time = reaper.time_precise()
-    local g_is_standby = false
+    g_is_standby = false
     -- Redraw rate: ExtState TargetFps (effective fps, default 30 = every tick). defer() runs at ~30 Hz,
     -- so we render once every N ticks (30->1, 15->2, 10->3). The ExtState is re-read about every 2 s.
     local function read_render_every()
@@ -1291,58 +1272,22 @@ g_ui_drag = false
     local render_every = read_render_every()
     local tick_count = 0
 
-    function run()
-        local char = gfx.getchar()
-        if char == 27 then return end 
-        if char == 32 then
-            reaper.Main_OnCommand(40044, 0) 
-        end
-
-        tick_count = tick_count + 1
-        if tick_count % 60 == 0 then render_every = read_render_every(); read_perf_lite() end
-        if tick_count % render_every ~= 0 then
-            reaper.defer(run)
+    local run
+    local function draw_cycle()
+        update_settings_from_gmem()
+        local visible=Window:begin()
+        if not visible then
+            Window:finish(menu_items())
+            if Window.open then reaper.defer(run) end
             return
         end
-        local current_time = reaper.time_precise()
-
-        update_settings_from_gmem()
-        dock_guard()
-
-        if gfx.mouse_cap == 2 then 
-            gfx.x, gfx.y = gfx.mouse_x, gfx.mouse_y
-            
-            local current_dock_state = gfx.dock(-1) 
-            local is_docked = current_dock_state > 0
-            
-            local follow_jkk = (reaper.GetExtState("JKK_Visualizer", "FollowJKKTheme") == "1")
-            local menu_str = (is_docked and "!" or "") .. "Dock to Docker|"
-            menu_str = menu_str .. (layout_mode == 1 and "!" or "") .. "Vertical Layout|"
-            menu_str = menu_str .. "Set current dock as home|"
-            menu_str = menu_str .. (follow_jkk and "!" or "") .. "Sync Colors with JKK_Theme|"
-            menu_str = menu_str .. "#For editing theme, run 'JKK_Visualizer Editor' from Action List"
-            
-            local selection = gfx.showmenu(menu_str)
-            
-            if selection == 1 then
-                if is_docked then
-                    gfx.dock(0)
-                else
-                    local target = find_docker_with_pos((desired_dock_pos >= 0) and desired_dock_pos or 2, desired_dock_idx)
-                    gfx.dock((target >= 0) and (target * 256 + 1) or 513)
-                end
-                remember_dock_state()
-            elseif selection == 2 then
-                layout_mode = 1 - layout_mode
-            elseif selection == 3 then
-                remember_dock_state()
-            elseif selection == 4 then
-                local next_state = follow_jkk and "0" or "1"
-                reaper.SetExtState("JKK_Visualizer", "FollowJKKTheme", next_state, true)
-                last_synced_theme_rev = -1
-            end
+        tick_count=tick_count+1
+        if tick_count%60==0 then render_every=read_render_every();read_perf_lite() end
+        if tick_count%render_every~=0 and not Window.redraw and gfx.count>0 then
+            gfx.replay();Window:finish(menu_items())
+            if Window.open then reaper.defer(run) end
+            return
         end
-
         local wheel_val = gfx.mouse_wheel
         gfx.mouse_wheel = 0
 
@@ -1370,17 +1315,23 @@ g_ui_drag = false
         g_is_standby = (current_time - last_signal_time) > 2.0
 
         -- While in standby keep the last frame and skip drawing (resumes on window size/dock change or mouse activity)
-        local wnd_sig = gfx.w * 7919 + gfx.h * 31 + gfx.dock(-1)
+        local wnd_sig = gfx.w * 7919 + gfx.h * 31 + (Window.docked and 1 or 0)
         if PERF_LITE and g_is_standby and standby_frames >= 2 and wnd_sig == standby_sig
-           and not is_mouse_in and gfx.mouse_cap == 0 and drag_mode == nil then
-            reaper.defer(run)
+           and not Window.redraw and not is_mouse_in and gfx.mouse_cap == 0 and drag_mode == nil then
+            gfx.replay();Window:finish(menu_items())
+            if Window.open then reaper.defer(run) end
             return
         end
         if g_is_standby then standby_frames = standby_frames + 1 else standby_frames = 0 end
         standby_sig = wnd_sig
 
+        gfx.begin_frame()
         gfx.set(bg_r, bg_g, bg_b, bg_a)
         gfx.rect(0, 0, gfx.w, gfx.h)
+
+        local content=Window:draw(JKK_Theme)
+        local title_height=content.y
+        local content_height=content.h
 
         local vert = (layout_mode == 1)
         local BORDER_HIT = 5   -- hit width for border drag (px)
@@ -1410,14 +1361,14 @@ g_ui_drag = false
                     local ratio = module_ratios[mod_id] / total_ratio
                     local x, y, w, h
                     if vert then
-                        x, y, w = 0, cur, gfx.w
-                        h = math.floor(gfx.h * ratio)
-                        if drawn == active_count then h = gfx.h - cur end
+                        x, y, w = content.x, cur + title_height, content.w
+                        h = math.floor(content_height * ratio)
+                        if drawn == active_count then h = content_height - cur end
                         cur = cur + h
                     else
-                        x, y, h = cur, 0, gfx.h
-                        w = math.floor(gfx.w * ratio)
-                        if drawn == active_count then w = gfx.w - cur end
+                        x, y, h = content.x + cur, title_height, content_height
+                        w = math.floor(content.w * ratio)
+                        if drawn == active_count then w = content.w - cur end
                         cur = cur + w
                     end
                     rects[drawn] = {order_pos = i, mod_id = mod_id, x = x, y = y, w = w, h = h}
@@ -1430,7 +1381,7 @@ g_ui_drag = false
 
         local mx, my = gfx.mouse_x, gfx.mouse_y
         local mouse_down = (gfx.mouse_cap & 1) == 1
-        local in_window = (mx >= 0 and mx <= gfx.w and my >= 0 and my <= gfx.h)
+        local in_window = (mx >= content.x and mx <= content.x+content.w and my >= content.y and my <= content.y+content.h)
 
         -- Hover test for borders / headers (borders take priority)
         local hover_border = nil
@@ -1559,12 +1510,15 @@ g_ui_drag = false
             local specific_ceil = spec_ceil_min + (spec_ceil_max - spec_ceil_min) * mod_raw_gain
             local floor = spec_floor_min + (spec_floor_max - spec_floor_min) * s2
 
-            if mod_id == 1 then draw_lufs(x, y, w, h)
-            elseif mod_id == 2 then draw_gonio(x, y, w, h, specific_gain)
-            elseif mod_id == 3 then draw_symbiote(x, y, w, h, specific_gain)
-            elseif mod_id == 4 then draw_scope(x, y, w, h, specific_zoom)
-            elseif mod_id == 5 then draw_spectrum(x, y, w, h, specific_ceil, floor)
-            elseif mod_id == 6 then draw_spectrogram(x, y, w, h, mod_raw_gain, floor)
+            if w >= 1 and h >= 1 then
+                gfx.setfont(1, g_font_name, base_title_size * g_font_scale)
+                if mod_id == 1 then draw_lufs(x, y, w, h)
+                elseif mod_id == 2 then draw_gonio(x, y, w, h, specific_gain)
+                elseif mod_id == 3 then draw_symbiote(x, y, w, h, specific_gain)
+                elseif mod_id == 4 then draw_scope(x, y, w, h, specific_zoom)
+                elseif mod_id == 5 then draw_spectrum(x, y, w, h, specific_ceil, floor)
+                elseif mod_id == 6 then draw_spectrogram(x, y, w, h, mod_raw_gain, floor)
+                end
             end
 
             if k > 1 then
@@ -1612,9 +1566,9 @@ g_ui_drag = false
             if r2 then
                 gfx.set(1, 1, 1, 0.25)
                 if vert then
-                    gfx.rect(0, r2.y - 1, gfx.w, 3, 1)
+                    gfx.rect(content.x, r2.y - 1, content.w, 3, 1)
                 else
-                    gfx.rect(r2.x - 1, 0, 3, gfx.h, 1)
+                    gfx.rect(r2.x - 1, content.y, 3, content.h, 1)
                 end
             end
         elseif hover_header then
@@ -1624,15 +1578,16 @@ g_ui_drag = false
             gfx.rect(r.x, r.y, r.w, HEADER_H, 1)
         end
 
-        gfx.update()
-        reaper.defer(run)
+        Window:finish(menu_items())
+        if Window.open then reaper.defer(run) end
     end
 
+    local meter=loadfile(script_dir..'../JKK_Shared/Modules/JKK_CallbackMeter.lua')
+    run=meter and meter().wrap(reaper,'JKK_Visualizer',draw_cycle) or draw_cycle
+
     local function exit_cleanup()
-        local current_dock = gfx.dock(-1)
-        reaper.SetExtState("JKK_Visualizer", "DockState", tostring(current_dock), true)
         reaper.SetExtState("JKK_Visualizer", "VerticalLayout", tostring(layout_mode), true)
     end
 
 reaper.atexit(exit_cleanup)
-run()
+reaper.defer(run)

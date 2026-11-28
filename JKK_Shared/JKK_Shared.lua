@@ -1,0 +1,47 @@
+-- @description JKK Shared
+-- @version 1.0
+-- @provides
+--   [effect] jkk_monitor.jsfx
+--   [main] JKK_Startup_Run.lua
+--   [main] JKK_Startup.lua
+--   [nomain] Modules/Icons/JKK_Close.png
+--   [nomain] Modules/Icons/JKK_Nav_Down.png
+--   [nomain] Modules/Icons/JKK_Nav_Left.png
+--   [nomain] Modules/Icons/JKK_Nav_Right.png
+--   [nomain] Modules/Icons/JKK_Nav_Up.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Home.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Note.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renamer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renderer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Search.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Setting.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Theme.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Variator.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_XYPad.png
+--   [nomain] Modules/Icons/Launcher_Random.png
+--   [nomain] Modules/JKK_CallbackMeter.lua
+--   [nomain] Modules/JKK_ColorPalette_Data.lua
+--   [nomain] Modules/JKK_Dependencies.lua
+--   [nomain] Modules/JKK_GestureUndo.lua
+--   [nomain] Modules/JKK_I18n.lua
+--   [nomain] Modules/JKK_MiniPopup.lua
+--   [nomain] Modules/JKK_Monitor.lua
+--   [nomain] Modules/JKK_Renamer_UCSList.lua
+--   [nomain] Modules/JKK_Renamer_WildcardList.lua
+--   [nomain] Modules/JKK_SelectionManager.lua
+--   [nomain] Modules/JKK_Startup_Core.lua
+--   [nomain] Modules/JKK_Theme_Core.lua
+--   [nomain] Modules/JKK_UndoLabels.lua
+--   [nomain] Modules/JKK_WindowChrome.lua
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png
+-- @author Junki Kim
+-- @metapackage
+-- @about
+--   Shared modules for JKK tools. Install this package alongside the tools you use.
+--   JKK Startup manages an ordered list of Main actions. SWS can run that list at launch.

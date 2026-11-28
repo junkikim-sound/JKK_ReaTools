@@ -7,10 +7,52 @@
 local reaper = reaper
 local source = debug.getinfo(1, "S").source or ""
 local script_dir = source:match("^@(.+[\\/])") or ""
-local Undo = dofile(script_dir .. "JKK_UndoLabels.lua")
-local data_path = script_dir .. "JKK_ColorPalette_Data.lua"
-local sel_path = script_dir .. "JKK_SelectionManager.lua"
+local Undo = dofile(script_dir .. "../../JKK_Shared/Modules/JKK_UndoLabels.lua")
+local data_path = script_dir .. "../../JKK_Shared/Modules/JKK_ColorPalette_Data.lua"
+local sel_path = script_dir .. "../../JKK_Shared/Modules/JKK_SelectionManager.lua"
 local sel_mgr = _G.JKK_SelectionManager or (reaper.file_exists(sel_path) and dofile(sel_path))
+
+-- Dice button icon: JKK_Shared/Modules/Icons/Launcher_Random.png (white on transparent,
+-- tinted with the current text color). Falls back to the 🎲 text button when missing.
+local RANDOM_ICON_PATH = script_dir .. "../../JKK_Shared/Modules/Icons/Launcher_Random.png"
+local random_icon = { img = nil, ctx = nil, checked = -math.huge }
+local function GetRandomIcon(ctx)
+    if not reaper.ImGui_CreateImage then return nil end
+    local ri = random_icon
+    if ri.img and ri.ctx == ctx and (not reaper.ImGui_ValidatePtr or reaper.ImGui_ValidatePtr(ri.img, "ImGui_Image*")) then
+        return ri.img, ri.aspect
+    end
+    local now = reaper.time_precise and reaper.time_precise() or os.clock()
+    if ri.ctx == ctx and not ri.img and now - ri.checked < 2.0 then return nil end
+    ri.img, ri.ctx, ri.checked, ri.aspect = nil, ctx, now, 1
+    if not reaper.file_exists(RANDOM_ICON_PATH) then return nil end
+    local ok, img = pcall(reaper.ImGui_CreateImage, RANDOM_ICON_PATH)
+    if not ok or not img then return nil end
+    pcall(reaper.ImGui_Attach, ctx, img)
+    if reaper.ImGui_Image_GetSize then
+        local ok_s, iw, ih = pcall(reaper.ImGui_Image_GetSize, img)
+        if ok_s and type(iw) == "number" and type(ih) == "number" and iw > 0 and ih > 0 then ri.aspect = iw / ih end
+    end
+    ri.img = img
+    return img, ri.aspect
+end
+local function RandomButton(ctx, id, w, h)
+    local img, aspect = GetRandomIcon(ctx)
+    if not img then return reaper.ImGui_Button(ctx, "🎲" .. id, w, h) end
+    local x, y = reaper.ImGui_GetCursorScreenPos(ctx)
+    local clicked = reaper.ImGui_Button(ctx, id, w, h)
+    local bw, bh = reaper.ImGui_GetItemRectSize(ctx)
+    local pad = math.floor(bh * 0.18)
+    local ih = bh - 2 * pad
+    local iw = math.min(bw - 2 * pad, ih * (aspect or 1))
+    ih = iw / (aspect or 1)
+    local ix, iy = x + (bw - iw) * 0.5, y + (bh - ih) * 0.5
+    local col = reaper.ImGui_GetColor(ctx, reaper.ImGui_Col_Text())
+    if not pcall(reaper.ImGui_DrawList_AddImage, reaper.ImGui_GetWindowDrawList(ctx), img, ix, iy, ix + iw, iy + ih, 0, 0, 1, 1, col) then
+        random_icon.img = nil
+    end
+    return clicked
+end
 
 local function PushThemeButton(ctx, kind)
     local theme = _G.JKK_Theme
@@ -300,9 +342,11 @@ local function DrawColorMenu(ctx, mode, is_active)
         recent_colors = {}
         SaveRecentColors()
     end
-    if reaper.ImGui_MenuItem(ctx, "Open Color Palette...") then
-        local cmd_id = reaper.NamedCommandLookup("_RS21bfe323091eb5e55fefd971863023bc6e7449b0")
-        if cmd_id ~= 0 then reaper.Main_OnCommand(cmd_id, 0) end
+    local tools_dir = script_dir:gsub("[^\\/]+[\\/][^\\/]+[\\/]$", "")
+    local palette = tools_dir .. "JKK_ColorPalette/JKK_ColorPalette.lua"
+    if reaper.ImGui_MenuItem(ctx, "Open Color Palette...", nil, false, reaper.file_exists(palette)) then
+        local command = reaper.AddRemoveReaScript(true, 0, palette, true)
+        if command and command ~= 0 then reaper.Main_OnCommand(command, 0) end
     end
 
     reaper.ImGui_EndPopup(ctx)
@@ -408,7 +452,7 @@ local function JKK_ColorPalette_Draw(ctx, mode, is_active)
         end
         
         reaper.ImGui_SameLine(ctx, 0, spacing_x)
-        if reaper.ImGui_Button(ctx, "🎲", rnd_width, frame_height) then
+        if RandomButton(ctx, "##JKKLiteRandPal", rnd_width, frame_height) then
             current_palette_idx = math.random(1, #palettes)
             SaveState()
         end

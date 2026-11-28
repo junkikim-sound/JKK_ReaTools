@@ -18,14 +18,14 @@ local function S(v) return v * (JKK_UI_SCALE or 1) end
 
 -- JKK_ReaTools가 먼저 로드한 SelectionManager 참조 (단독 로드 시 폴백 포함)
 local script_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
-local Undo = dofile(script_dir .. "JKK_UndoLabels.lua")
+local Undo = dofile(script_dir .. "../../JKK_Shared/Modules/JKK_UndoLabels.lua")
 -- Shared language setting: T() translates long tooltips only.
-local i18n_path = script_dir .. "JKK_I18n.lua"
+local i18n_path = script_dir .. "../../JKK_Shared/Modules/JKK_I18n.lua"
 local I18n = reaper.file_exists(i18n_path) and dofile(i18n_path) or nil
 local T = (I18n and I18n.T) or function(text) return text end
-local sel_path = script_dir .. "JKK_SelectionManager.lua"
+local sel_path = script_dir .. "../../JKK_Shared/Modules/JKK_SelectionManager.lua"
 if not reaper.file_exists(sel_path) then
-    sel_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_ReaTools/Modules/JKK_SelectionManager.lua"
+    sel_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Shared/Modules/JKK_SelectionManager.lua"
 end
 local sel_mgr = _G.JKK_SelectionManager or (reaper.file_exists(sel_path) and dofile(sel_path))
 

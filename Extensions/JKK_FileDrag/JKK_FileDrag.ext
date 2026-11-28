@@ -1,0 +1,17 @@
+@description JKK FileDrag - native file drag for JKK Media Browser (Windows)
+@version 1.0
+@author Junki Kim
+@about
+  # JKK FileDrag
+
+  Lets JKK Media Browser start a REAL Windows file drag, the same as dragging
+  from Explorer. Drag a sound out of the browser and drop it on REAPER, a
+  plugin window (Kontakt, Phase Plant, samplers...), Explorer, or any app.
+
+  Adds the ReaScript functions `JKK_StartFileDrag(paths)` and
+  `JKK_FileDrag_Version()`. Restart REAPER after installing.
+
+  Windows 64-bit only. Without it (or on macOS) JKK Media Browser keeps its
+  built-in Arrange drop.
+@provides
+  [win64] bin/reaper_jkk_filedrag-x64.dll > reaper_jkk_filedrag-x64.dll

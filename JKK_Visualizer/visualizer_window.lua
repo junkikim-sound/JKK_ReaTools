@@ -1,0 +1,84 @@
+-- @noindex
+-- Shared Capture-style ReaImGui host; no native gfx window or OS context menu.
+local M={};local Window={};Window.__index=Window
+function M.new(r,theme,chrome,canvas)
+    local ctx=r.ImGui_CreateContext('JKK Visualizer')
+    return setmetatable({r=r,ctx=ctx,theme=theme,chrome=chrome,canvas=canvas.new(r,ctx),open=true,docked=false,dirty=true},Window)
+end
+function Window:toggle_dock()
+    self.pending_dock=self.docked and 0 or self.last_dock or ~0
+    self.dirty=true
+end
+function Window:begin()
+    local r,ctx,g=self.r,self.ctx,self.canvas
+    local compact=self.docked
+    if self.pending_dock~=nil then compact=self.pending_dock~=0 end
+    r.ImGui_SetNextWindowSize(ctx,800,180,r.ImGui_Cond_FirstUseEver())
+    r.ImGui_SetNextWindowSizeConstraints(ctx,compact and 1 or 260,compact and 1 or 100,16384,16384)
+    if self.pending_dock~=nil then r.ImGui_SetNextWindowDockID(ctx,self.pending_dock);self.pending_dock=nil end
+    self.vars,self.colors=self.theme.ApplyTheme(ctx,1)
+    -- The shared theme owns header/bezel colors; the renderer paints audio
+    -- background colors only inside the clipped content canvas.
+    r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_WindowPadding(),compact and 0 or 8,compact and 0 or 8)
+    r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_WindowBorderSize(),compact and 0 or 1)
+    self.vars=self.vars+2
+    self.theme.PushFont(ctx,1,'base')
+    local visible,open=r.ImGui_Begin(ctx,'JKK Visualizer',self.open,
+        self.chrome.flags()|r.ImGui_WindowFlags_NoScrollbar()|r.ImGui_WindowFlags_NoScrollWithMouse())
+    self.visible=visible;self.open=self.open and open
+    if not visible then return false end
+    self.docked=r.ImGui_IsWindowDocked(ctx)
+    local dock=r.ImGui_GetWindowDockID(ctx)
+    if self.docked then self.last_dock=dock end
+    if not self.docked and self.chrome.header(ctx,'JKK Visualizer','visualizer') then self.open=false end
+    local w,h=r.ImGui_GetContentRegionAvail(ctx);w,h=math.max(1,math.floor(w)),math.max(1,math.floor(h))
+    local x,y=r.ImGui_GetCursorScreenPos(ctx)
+    self.redraw=self.dirty or g.w~=w or g.h~=h;self.dirty=false
+    g.frame(x,y,w,h)
+    r.ImGui_InvisibleButton(ctx,'##visualizer',w,h,r.ImGui_ButtonFlags_MouseButtonLeft()|r.ImGui_ButtonFlags_MouseButtonRight()|r.ImGui_ButtonFlags_MouseButtonMiddle())
+    local hovered=r.ImGui_IsItemHovered(ctx,r.ImGui_HoveredFlags_AllowWhenBlockedByActiveItem())
+    local mx,my=r.ImGui_GetMousePos(ctx);local cap=0
+    if r.JS_Mouse_GetState then
+        cap=r.JS_Mouse_GetState(1|2|64)
+        local nx,ny=r.GetMousePosition();mx,my=r.ImGui_PointConvertNative(ctx,nx,ny,false)
+    else
+        for _,b in ipairs({{0,1},{1,2},{2,64}}) do if r.ImGui_IsMouseDown(ctx,b[1]) then cap=cap|b[2] end end
+    end
+    -- Popups consume input so clicking their rows cannot resize/reorder modules.
+    local popup=r.ImGui_IsPopupOpen(ctx,'visualizer_menu')
+    if popup then cap=0;hovered=false;mx,my=-1e6,-1e6 end
+    g.mouse_x,g.mouse_y,g.mouse_cap,g.mouse_wheel=mx-x,my-y,cap,hovered and r.ImGui_GetMouseWheel(ctx)*120 or 0
+    self.redraw=self.redraw or cap~=0 or g.mouse_wheel~=0 or self.last_hover~=hovered
+    self.last_hover=hovered
+    if hovered and r.ImGui_IsMouseClicked(ctx,1) then r.ImGui_OpenPopup(ctx,'visualizer_menu') end
+    if r.ImGui_IsWindowFocused(ctx,r.ImGui_FocusedFlags_RootAndChildWindows()) and not popup then
+        if r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false) then self.open=false end
+        if r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Space(),false) then r.Main_OnCommand(40044,0) end
+    end
+    local dl=r.ImGui_GetWindowDrawList(ctx)
+    r.ImGui_DrawList_PushClipRect(dl,x,y,x+w,y+h,true)
+    return true
+end
+function Window:draw() return {x=0,y=0,w=self.canvas.w,h=self.canvas.h} end
+function Window:finish(items)
+    local r,ctx=self.r,self.ctx
+    if self.visible then
+        self.canvas.finish()
+        r.ImGui_DrawList_PopClipRect(r.ImGui_GetWindowDrawList(ctx))
+        -- Explicit spacing remains readable even inside a zero-padding docker.
+        r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_WindowPadding(),12,10)
+        r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_ItemSpacing(),8,6)
+        if r.ImGui_BeginPopup(ctx,'visualizer_menu') then
+            for _,item in ipairs(items) do
+                if r.ImGui_MenuItem(ctx,item.label,nil,item.checked or false) then item.action();self.dirty=true end
+            end
+            r.ImGui_EndPopup(ctx)
+        end
+        r.ImGui_PopStyleVar(ctx,2)
+        r.ImGui_End(ctx)
+    end
+    self.theme.PopFont(ctx)
+    r.ImGui_PopStyleColor(ctx,self.colors)
+    r.ImGui_PopStyleVar(ctx,self.vars)
+end
+return M

@@ -1,29 +1,24 @@
 --========================================================
 -- @title JKK_Visualizer Editor
 -- @author Junki Kim
--- @version 1.3.0
+-- @version 1.0
 -- @provides
---     [nomain] LOGO.png
+--   [nomain] LOGO.png
 --========================================================
 
-
--- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
-if reaper.set_action_options then reaper.set_action_options(1 | 4) end
-reaper.atexit(function()
-    if reaper.set_action_options then reaper.set_action_options(8) end
-end)
 local ctx = reaper.ImGui_CreateContext('JKK_Visualizer Editor')
 local sans_font = reaper.ImGui_CreateFont('Arial', 14)
 reaper.ImGui_Attach(ctx, sans_font)
 
 local image_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Visualizer/LOGO.png"
 local image_logo = reaper.ImGui_CreateImage(image_path)
-local theme_core_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_ReaTools/Modules/JKK_Theme_Core.lua"
+local theme_core_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Shared/Modules/JKK_Theme_Core.lua"
 local Theme = (reaper.file_exists(theme_core_path) and dofile(theme_core_path)) or nil
 local ApplyTheme = (Theme and Theme.ApplyTheme) or function(ctx) return 0, 0 end
+local Chrome = dofile(reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Shared/Modules/JKK_WindowChrome.lua")
 
 -- Memory Address 
-    options = reaper.gmem_attach('JKK_Visualizer_Mem')
+    options = reaper.gmem_attach('JKK_Monitor_v1')
     local MEM_GAIN_GONIO    = 2
     local MEM_GAIN_SYMBIOTE = 6
     local MEM_GAIN_SCOPE    = 7
@@ -300,13 +295,14 @@ local ApplyTheme = (Theme and Theme.ApplyTheme) or function(ctx) return 0, 0 end
         reaper.ImGui_SetNextWindowSizeConstraints(ctx, 500, 680, 99999, 99999)
 
         local visible, open = reaper.ImGui_Begin(ctx, 'JKK_Visualizer Editor', true,
-            reaper.ImGui_WindowFlags_NoCollapse())
+            Chrome.flags())
         reaper.ImGui_PopFont(ctx)
         if reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape()) then
             open = false
         end    
         reaper.ImGui_PushFont(ctx, sans_font, 13)
         if visible then
+            if Chrome.header(ctx,'JKK Visualizer Editor','visualizer') then open=false end
             local active_desc = nil
                 reaper.ImGui_Dummy(ctx, -5, 0)
                 reaper.ImGui_SameLine(ctx)

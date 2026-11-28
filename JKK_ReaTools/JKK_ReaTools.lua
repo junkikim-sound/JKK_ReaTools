@@ -1,64 +1,47 @@
 --========================================================
--- @title JKK_ReaTools
+-- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.31
+-- @version 1.0
 -- @provides
---     [main] Actions/JKK_FolderItems_Create.lua
---     [main] Actions/JKK_FolderItems_GroupTracks.lua
---     [main] Actions/JKK_FolderItems_Toggle.lua
---     [main] Actions/JKK_TrackManager_Open.lua
---     [main] Actions/JKK_TrackManager_TrackActivation.lua
---     [main] JKK_ColorPalette.lua
---     [main] JKK_Loopmaker.lua
---     [main] JKK_Renamer.lua
---     [main] JKK_Renderer.lua
---     [main] JKK_Theme.lua
---     [main] JKK_TrackManager.lua
---     [main] JKK_XYPad.lua
---     [main] JKK_Search.lua
---     [main] JKK_FolderItems_Setup.lua
---     [main] JKK_Variator.lua
---     [nomain] Modules/JKK_ColorPalette_Data.lua
---     [nomain] Modules/JKK_ColorPalette_UI.lua
---     [nomain] Modules/JKK_ReaTools_NEW_ItemTool.lua
---     [nomain] Modules/JKK_ReaTools_NEW_TrackTool.lua
---     [nomain] Modules/JKK_ReaTools_NEW_RenamerLite.lua
---     [nomain] Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua
---     [nomain] Modules/JKK_ReaTools_Launcher.lua
---     [nomain] Modules/JKK_Renamer_Engine.lua
---     [nomain] Modules/JKK_Renamer_QueueUI.lua
---     [nomain] Modules/JKK_Renamer_UCSList.lua
---     [nomain] Modules/JKK_Renamer_WildcardList.lua
---     [nomain] Modules/JKK_Renderer_Queue.lua
---     [nomain] Modules/JKK_SelectionManager.lua
---     [nomain] Modules/JKK_TakeMarker_Peaks.lua
---     [nomain] Modules/JKK_Theme_Core.lua
---     [nomain] Modules/JKK_UndoLabels.lua
---     [nomain] Modules/JKK_GestureUndo.lua
---     [nomain] Modules/JKK_I18n.lua
---     [nomain] Modules/JKK_MiniPopup.lua
---     [nomain] Modules/JKK_WindowChrome.lua
---     [nomain] Modules/JKK_TrackManager_Core.lua
---     [nomain] Modules/JKK_TrackManager_UI.lua
---     [nomain] Modules/JKK_Search_Actions.lua
---     [nomain] Modules/JKK_Search_Index.lua
---     [nomain] Modules/JKK_Search_Library.lua
---     [nomain] Modules/JKK_Search_MediaBrowser.lua
---     [nomain] Modules/JKK_Search_Query.lua
---     [nomain] Modules/JKK_Search_Store.lua
---     [nomain] Modules/JKK_Search_UI.lua
---     [nomain] Modules/JKK_FolderItems_Core.lua
---     [nomain] Modules/JKK_Variator_Item.lua
---     [nomain] Modules/JKK_Variator_Layout.lua
---     [nomain] Modules/JKK_Variator_Math.lua
---     [nomain] Modules/JKK_Variator_Model.lua
---     [nomain] Modules/JKK_Variator_Preview.lua
---     [nomain] Modules/JKK_Variator_Random.lua
---     [nomain] Modules/JKK_Variator_Session.lua
---     [nomain] Modules/JKK_Variator_UI.lua
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Home.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Note.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renamer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renderer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Search.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Setting.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Theme.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Variator.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_XYPad.png
+--   [nomain] Modules/JKK_ReaTools_Launcher.lua
+--   [nomain] Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua
+--   [nomain] Modules/JKK_ReaTools_NEW_ItemTool.lua
+--   [nomain] Modules/JKK_ReaTools_NEW_RenamerLite.lua
+--   [nomain] Modules/JKK_ReaTools_NEW_TrackTool.lua
+--   [nomain] Modules/JKK_TakeMarker_Peaks.lua
+-- @about
+--   Install JKK Shared alongside this package.
 --========================================================
 
+local jkk_dir = debug.getinfo(1, "S").source:sub(2):match("^(.+[/\\])") or ""
+local jkk_shared_dir = jkk_dir .. "../JKK_Shared/Modules/"
+local load_shared = loadfile(jkk_shared_dir .. "JKK_Dependencies.lua")
+if not load_shared then
+    local korean = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
+    local message = korean and "ReaPack에서 JKK Shared를 설치한 뒤 다시 실행하세요."
+        or "Install JKK Shared from ReaPack, then run this action again."
+    reaper.ShowMessageBox(message, "JKK Shared", 0)
+    return
+end
+if not load_shared().require_reaimgui() then return end
+
 local RPR = reaper
+local WindowChrome = dofile(jkk_shared_dir .. 'JKK_WindowChrome.lua')
 
 -- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
 if reaper.set_action_options then reaper.set_action_options(1 | 4) end
@@ -187,15 +170,11 @@ local prev_project_state_count = RPR.GetProjectStateChangeCount(0)
 local current_project_state_count = prev_project_state_count
 
 local script_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
-local installed_dir = RPR.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_ReaTools/"
-
 local function ResolveModulePath(file_name)
-    local local_path = script_dir .. "Modules/" .. file_name
-    if script_dir ~= "" and RPR.file_exists(local_path) then return local_path end
-    return installed_dir .. "Modules/" .. file_name
+    return script_dir .. "Modules/" .. file_name
 end
 
-local theme_path = ResolveModulePath("JKK_Theme_Core.lua")
+local theme_path = jkk_shared_dir .. "JKK_Theme_Core.lua"
 local Theme = (RPR.file_exists(theme_path) and dofile(theme_path)) or {
     ApplyTheme       = function() return 0, 0 end,
     PushButton       = function() end,
@@ -210,9 +189,10 @@ local Theme = (RPR.file_exists(theme_path) and dofile(theme_path)) or {
 }
 local ApplyTheme = Theme.ApplyTheme
 
-local function load_module(file_name)
-    local full_path = ResolveModulePath(file_name)
+local function load_module(file_name, directory, optional)
+    local full_path = directory and (directory .. file_name) or ResolveModulePath(file_name)
     if not RPR.file_exists(full_path) then
+        if optional then return nil end
         RPR.MB("Error: Module file not found at " .. full_path, "Module Load Error: File Not Found", 0)
         return nil
     end
@@ -231,20 +211,21 @@ end
 
 -- SelectionManager를 가장 먼저 로드하여 하위 모듈들이 _G.JKK_SelectionManager를 공유하도록 보장
 -- One undo gesture manager shared by the Item and Track controllers.
-local GestureUndo = load_module("JKK_GestureUndo.lua")
+local GestureUndo = load_module("JKK_GestureUndo.lua", jkk_shared_dir)
 _G.JKK_GestureUndo = GestureUndo
-local Undo = load_module("JKK_UndoLabels.lua")
+local Undo = load_module("JKK_UndoLabels.lua", jkk_shared_dir)
 -- Shared language setting (ExtState JKK_ReaTools/language); T() translates long text.
-local I18n = load_module("JKK_I18n.lua")
+local I18n = load_module("JKK_I18n.lua", jkk_shared_dir)
 local T = (I18n and I18n.T) or function(text) return text end
-local sel_mgr              = load_module("JKK_SelectionManager.lua")
+local sel_mgr              = load_module("JKK_SelectionManager.lua", jkk_shared_dir)
 local item_module          = load_module("JKK_ReaTools_NEW_ItemTool.lua")
 local track_module         = load_module("JKK_ReaTools_NEW_TrackTool.lua")
 local renamer_lite_module  = load_module("JKK_ReaTools_NEW_RenamerLite.lua")
 local color_palette_module = load_module("JKK_ReaTools_NEW_ColorPaletteLite.lua")
-local track_manager_core   = load_module("JKK_TrackManager_Core.lua")
+local track_manager_dir = script_dir .. "../JKK_TrackManager/Modules/"
+local track_manager_core   = load_module("JKK_TrackManager_Core.lua", track_manager_dir, true)
 _G.JKK_TrackManagerCore = track_manager_core
-local track_manager_ui_lib = load_module("JKK_TrackManager_UI.lua")
+local track_manager_ui_lib = load_module("JKK_TrackManager_UI.lua", track_manager_dir, true)
 local track_manager_view   = (track_manager_ui_lib and track_manager_ui_lib.Create and track_manager_core)
     and track_manager_ui_lib.Create({core = track_manager_core, theme = Theme}) or nil
 
@@ -252,8 +233,8 @@ local track_manager_view   = (track_manager_ui_lib and track_manager_ui_lib.Crea
 local launcher_lib = load_module("JKK_ReaTools_Launcher.lua")
 local launcher = (launcher_lib and launcher_lib.Create) and launcher_lib.Create({
     theme = Theme,
+    i18n = I18n,
     root_dir = script_dir:gsub("[^\\/]+[\\/]$", ""),   -- .../Scripts/JKK_ReaTools/
-    icon_dir = script_dir .. "Modules/Icons/JKK_ReaTools/",
 }) or nil
 
 -- Controller Abs/Rel mode, shared with the Item/Track tool modules.
@@ -604,24 +585,26 @@ local function DrawSelectionStatus(max_width)
     local safe_width = math.max(1, available_width - (max_width and 0 or S(200)))
 
     Theme.PushText(ctx, "status")
+    local text
     if selected_name == nil then
-        RPR.ImGui_Text(ctx, FitTextToWidth(prefix, available_width))
+        text = FitTextToWidth(prefix, available_width)
     else
         local prefix_width = select(1, RPR.ImGui_CalcTextSize(ctx, prefix))
         local suffix_width = select(1, RPR.ImGui_CalcTextSize(ctx, suffix))
         local name_max_width = safe_width - prefix_width - suffix_width
 
         if name_max_width <= 1 then
-            RPR.ImGui_Text(ctx, FitTextToWidth(prefix .. selected_name .. suffix, available_width))
+            text = FitTextToWidth(prefix .. selected_name .. suffix, available_width)
         else
             selected_name = FitTextToWidth(selected_name, name_max_width)
-            RPR.ImGui_Text(ctx, prefix)
-            RPR.ImGui_SameLine(ctx, 0, 0)
-            RPR.ImGui_Text(ctx, selected_name)
-            RPR.ImGui_SameLine(ctx, 0, 0)
-            RPR.ImGui_Text(ctx, suffix)
+            text = prefix .. selected_name .. suffix
         end
     end
+    -- Draw one text item so ImGui's SameLine baseline handling cannot shift
+    -- the selected-name portion relative to the surrounding status text.
+    local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
+    local color = RPR.ImGui_GetColor(ctx, RPR.ImGui_Col_Text())
+    RPR.ImGui_DrawList_AddText(RPR.ImGui_GetWindowDrawList(ctx), x, y, color, text)
     Theme.PopText(ctx)
 end
 
@@ -924,11 +907,31 @@ end
 -- Settings Popup & Top Bar
 ---------------------------------------------------------
 local SETTINGS_POPUP_ID = "##JKK_ReaTools_Settings"
+local OpenProjectDirectory
+local settings_drag_scale
+local settings_zoom_dirty = false
 
 local function DrawSettingsPopup()
-    if not RPR.ImGui_BeginPopup(ctx, SETTINGS_POPUP_ID) then
+    if not RPR.ImGui_IsPopupOpen(ctx, SETTINGS_POPUP_ID) then
+        settings_drag_scale = nil
+        if settings_zoom_dirty then
+            SaveZoomSettings()
+            settings_zoom_dirty = false
+        end
         return
     end
+
+    -- Keep the popup geometry stable while the main window previews the new scale.
+    local popup_scale = settings_drag_scale or JKK_UI_SCALE
+    local function S(value) return value * popup_scale end
+    local style_count, color_count = ApplyTheme(ctx, popup_scale)
+    RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
+    if not RPR.ImGui_BeginPopup(ctx, SETTINGS_POPUP_ID) then
+        RPR.ImGui_PopStyleVar(ctx, style_count + 1)
+        RPR.ImGui_PopStyleColor(ctx, color_count)
+        return
+    end
+    Theme.PushFont(ctx, popup_scale, "topbar")
 
     -- 1. Selection & Range Detection
     RPR.ImGui_TextDisabled(ctx, T("Selection & Range Detection"))
@@ -1031,7 +1034,12 @@ local function DrawSettingsPopup()
     local size_changed, new_size = RPR.ImGui_SliderDouble(ctx, "##UIZoomSize", ui_zoom.size, 0.5, 1.8, "%.2fx")
     if size_changed then
         ui_zoom.size = new_size
+        settings_zoom_dirty = true
+    end
+    settings_drag_scale = RPR.ImGui_IsItemActive(ctx) and popup_scale or nil
+    if settings_zoom_dirty and not settings_drag_scale then
         SaveZoomSettings()
+        settings_zoom_dirty = false
     end
     RPR.ImGui_SameLine(ctx, 0, S(6))
     if RPR.ImGui_Button(ctx, "Reset##ZoomReset", S(52), 0) then
@@ -1072,117 +1080,108 @@ local function DrawSettingsPopup()
         RPR.Main_OnCommand(42074, 0) -- Peaks: Show peaks display settings
     end
     if RPR.ImGui_MenuItem(ctx, "Open Project Directory") then
-        local _, proj_path = RPR.EnumProjects(-1)
-        if proj_path and proj_path ~= "" then
-            if RPR.CF_LocateInExplorer then
-                RPR.CF_LocateInExplorer(proj_path)
-            else
-                local is_win = RPR.GetOS():find("Win") ~= nil
-                local is_mac = RPR.GetOS():find("OSX") ~= nil or RPR.GetOS():find("macOS") ~= nil
-                local unsafe = is_win and '["%%\n^&|<>]' or '["\'`$\\\n]'
-                if proj_path:find(unsafe) then
-                    RPR.ShowMessageBox("경로에 보안상 허용되지 않은 특수문자가 포함되어 있습니다.", "오류", 0)
-                elseif is_mac then
-                    os.execute(('open -R "%s"'):format(proj_path))
-                elseif is_win then
-                    os.execute(('explorer /select,"%s"'):format(proj_path:gsub('/', '\\')))
-                else
-                    local dir = proj_path:match("^(.*)[/\\]")
-                    if dir then os.execute(('xdg-open "%s"'):format(dir)) end
-                end
-            end
-        else
-            RPR.ShowMessageBox("현재 프로젝트가 아직 저장되지 않았습니다.", "알림", 0)
-        end
+        OpenProjectDirectory()
     end
 
+    Theme.PopFont(ctx)
     RPR.ImGui_EndPopup(ctx)
+    RPR.ImGui_PopStyleVar(ctx, style_count + 1)
+    RPR.ImGui_PopStyleColor(ctx, color_count)
 end
 
-local HOME_ACTION_HASH = "_RSdcfdfdea965740c8abfe7db7c4421aca369f442f"
-local home_cmd_id_cache = nil
-local home_cmd_checked_time = 0
+local HOME_SCRIPT = "JKK_Home/JKK_Home.lua"
+local home_available = RPR.file_exists(script_dir .. "../" .. HOME_SCRIPT)
+local load_home_startup = home_available and loadfile(jkk_shared_dir .. "JKK_Startup_Core.lua")
+local home_startup = load_home_startup and load_home_startup()
+local home_command = home_startup and home_startup.script_command(RPR, HOME_SCRIPT) or 0
 
-local function GetValidHomeCommandId()
-    local now = RPR.time_precise and RPR.time_precise() or os.clock()
-    if home_cmd_id_cache ~= nil and (now - home_cmd_checked_time) < 2.0 then
-        return home_cmd_id_cache
-    end
-    home_cmd_checked_time = now
-
-    local cmd_id = RPR.NamedCommandLookup(HOME_ACTION_HASH)
-    if not cmd_id or cmd_id == 0 then
-        home_cmd_id_cache = 0
-        return 0
-    end
-
-    local res_path = RPR.GetResourcePath()
-    local kb_path = res_path .. "/reaper-kb.ini"
-    local f = io.open(kb_path, "r")
-    if f then
-        local target_key = HOME_ACTION_HASH:gsub("^_", "")
-        local script_rel_path = nil
-        for line in f:lines() do
-            if line:find(target_key, 1, true) then
-                -- SCR 라인의 마지막 따옴표 안의 경로 추출
-                script_rel_path = line:match('"([^"]+)"%s*$')
-                break
+OpenProjectDirectory = function()
+    local _, proj_path = RPR.EnumProjects(-1)
+    if proj_path and proj_path ~= "" then
+        if RPR.CF_LocateInExplorer then
+            RPR.CF_LocateInExplorer(proj_path)
+        else
+            local is_win = RPR.GetOS():find("Win") ~= nil
+            local is_mac = RPR.GetOS():find("OSX") ~= nil or RPR.GetOS():find("macOS") ~= nil
+            local unsafe = is_win and '["%%\n^&|<>]' or '["\'`$\\\n]'
+            if proj_path:find(unsafe) then
+                RPR.ShowMessageBox("경로에 보안상 허용되지 않은 특수문자가 포함되어 있습니다.", "오류", 0)
+            elseif is_mac then
+                os.execute(('open -R "%s"'):format(proj_path))
+            elseif is_win then
+                os.execute(('explorer /select,"%s"'):format(proj_path:gsub('/', '\\')))
+            else
+                local dir = proj_path:match("^(.*)[/\\]")
+                if dir then os.execute(('xdg-open "%s"'):format(dir)) end
             end
         end
-        f:close()
-
-        -- kb.ini에 기록이 없거나 경로가 비어있으면 숨김
-        if not script_rel_path or script_rel_path == "" then
-            home_cmd_id_cache = 0
-            return 0
-        end
-
-        -- 절대 경로, 리소스 루트 기준 경로, Scripts/ 폴더 기준 경로 모두 확인
-        local exists = RPR.file_exists(script_rel_path)
-            or RPR.file_exists(res_path .. "/" .. script_rel_path)
-            or RPR.file_exists(res_path .. "/Scripts/" .. script_rel_path)
-
-        if not exists then
-            home_cmd_id_cache = 0
-            return 0
-        end
+    else
+        RPR.ShowMessageBox("현재 프로젝트가 아직 저장되지 않았습니다.", "알림", 0)
     end
-
-    home_cmd_id_cache = cmd_id
-    return cmd_id
 end
 
 local function DrawTopBar()
-    -- Home / Memo / Settings and the launcher buttons share the Controller
-    -- slider height (frame height of the base font, measured before the
-    -- top bar font is pushed).
+    -- Measure the Controller slider height before pushing the top bar font.
     local bar_h = math.floor(RPR.ImGui_GetFrameHeight(ctx) + 0.5)
+    local icon_h = bar_h + 2
     local row_x = RPR.ImGui_GetCursorPosX(ctx)
     local row_y = RPR.ImGui_GetCursorPosY(ctx)
     local row_w = select(1, RPR.ImGui_GetContentRegionAvail(ctx))
-    local launcher_w = launcher and launcher.Width(ctx, bar_h) or 0
+    local launcher_w = launcher and launcher.Width(ctx, icon_h) or 0
+    local show_close = not RPR.ImGui_IsWindowDocked(ctx)
 
     Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
     RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), S(8), 0)
-    local home_cmd_id = GetValidHomeCommandId()
-    if home_cmd_id ~= 0 then
-        RPR.ImGui_SameLine(ctx, 0, S(4))
-        Theme.PushButton(ctx, "highlight")
-        if RPR.ImGui_Button(ctx, "Home##JKK_HomeButton", 0, bar_h) then
-            RPR.Main_OnCommand(home_cmd_id, 0)
+    -- Home / Memo / Settings use the same frameless icon button as the Search header.
+    local function TopBarButton(id, icon, label, active_style)
+        if launcher and launcher.IconButton then
+            local drew, clicked, hovered = launcher.IconButton(
+                ctx, "##" .. id, icon, icon_h, label, active_style)
+            if drew then
+                -- Tooltip is set by the caller after PopButton, so it uses the
+                -- normal text color instead of the button's text color.
+                return clicked, hovered and label or nil
+            end
         end
-        Theme.PopButton(ctx)
+        if active_style then
+            Theme.PushButton(ctx, active_style == "highlight_running" and "highlight" or active_style)
+        end
+        local clicked = RPR.ImGui_Button(ctx, label .. "##" .. id, 0, bar_h)
+        if active_style then Theme.PopButton(ctx) end
+        return clicked, nil
+    end
+
+    if home_startup then
+        RPR.ImGui_SameLine(ctx, 0, S(4))
+        local home_state = -1
+        if home_command > 0 then
+            if RPR.GetToggleCommandStateEx then
+                home_state = RPR.GetToggleCommandStateEx(0, home_command)
+            elseif RPR.GetToggleCommandState then
+                home_state = RPR.GetToggleCommandState(home_command)
+            end
+        end
+        local home_style = home_state == 1 and "highlight_running" or "highlight"
+        local home_clicked, home_tip = TopBarButton("JKK_HomeButton", "Launcher_Home", "Home", home_style)
+        if home_tip then RPR.ImGui_SetTooltip(ctx, home_tip) end
+        if home_clicked then
+            if home_command ~= 0 then RPR.Main_OnCommand(home_command, 0) end
+        end
     end
 
     RPR.ImGui_SameLine(ctx, 0, S(4))
     local memo_on = panel_visible.A
-    if memo_on then
-        Theme.PushButton(ctx, "confirm")
+    local memo_clicked, memo_tip
+    if launcher and launcher.IconButton then
+        local drew, icon_hovered
+        drew, memo_clicked, icon_hovered = launcher.IconButton(
+            ctx, "##JKK_MemoToggle", "Launcher_Note", icon_h, "Memo", memo_on)
+        memo_tip = icon_hovered and "Memo" or nil
+        if not drew then memo_clicked, memo_tip = TopBarButton("JKK_MemoToggle", "Launcher_Note", "Memo") end
+    else
+        memo_clicked, memo_tip = TopBarButton("JKK_MemoToggle", "Launcher_Note", "Memo")
     end
-    local memo_clicked = RPR.ImGui_Button(ctx, "Memo##JKK_MemoToggle", 0, bar_h)
-    if memo_on then
-        Theme.PopButton(ctx)
-    end
+    if memo_tip then RPR.ImGui_SetTooltip(ctx, memo_tip) end
     if memo_clicked then
         if memo_on then
             SaveProjectNoteIfChanged() -- Also commit if panel is hidden mid-edit.
@@ -1193,7 +1192,35 @@ local function DrawTopBar()
     end
 
     RPR.ImGui_SameLine(ctx, 0, S(4))
-    if RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h) then
+    local project_dir_clicked, project_dir_tip
+    if launcher and launcher.IconButton then
+        local drew, hovered
+        drew, project_dir_clicked, hovered = launcher.IconButton(
+            ctx, "##JKK_OpenProjectDirectory", "Launcher_ProjectDirectory", icon_h,
+            "Open project directory")
+        project_dir_tip = hovered and "Open project directory" or nil
+        if not drew then
+            project_dir_clicked = RPR.ImGui_Button(ctx, "📁##JKK_OpenProjectDirectory", bar_h, bar_h)
+            project_dir_tip = RPR.ImGui_IsItemHovered(ctx) and "Open project directory" or nil
+        end
+    else
+        project_dir_clicked = RPR.ImGui_Button(ctx, "📁##JKK_OpenProjectDirectory", bar_h, bar_h)
+        project_dir_tip = RPR.ImGui_IsItemHovered(ctx) and "Open project directory" or nil
+    end
+    if project_dir_tip then RPR.ImGui_SetTooltip(ctx, T(project_dir_tip)) end
+    if project_dir_clicked then OpenProjectDirectory() end
+
+    RPR.ImGui_SameLine(ctx, 0, S(4))
+    local settings_clicked = false
+    if launcher and launcher.IconButton then
+        local drew
+        drew, settings_clicked = launcher.IconButton(
+            ctx, "##JKK_SettingsButton", "Launcher_Setting", icon_h, "Settings")
+        if not drew then settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h) end
+    else
+        settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h)
+    end
+    if settings_clicked then
         RPR.ImGui_OpenPopup(ctx, SETTINGS_POPUP_ID)
     end
     RPR.ImGui_PopStyleVar(ctx, 1)
@@ -1202,20 +1229,28 @@ local function DrawTopBar()
     -- Selection status fills the space up to the right-aligned launcher.
     RPR.ImGui_SameLine(ctx, 0, S(10))
     local status_x = RPR.ImGui_GetCursorPosX(ctx)
-    local launcher_x = row_x + row_w - launcher_w
-    -- Taller buttons: center the status text vertically on the row.
-    RPR.ImGui_SetCursorPosY(ctx, row_y + math.max(0, (bar_h - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5))
+    local close_space = show_close and (bar_h + S(8)) or 0
+    local launcher_x = row_x + row_w - launcher_w - close_space
+    -- Align the status text with the text buttons in the same row.
+    RPR.ImGui_SetCursorPosY(ctx,
+        row_y + math.max(0, (bar_h - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5))
     DrawSelectionStatus(math.max(1, launcher_x - status_x - S(10)))
 
-    if launcher then
+    if launcher_w > 0 then
         RPR.ImGui_SameLine(ctx, 0, 0)
         RPR.ImGui_SetCursorPosX(ctx, math.max(launcher_x, RPR.ImGui_GetCursorPosX(ctx) + S(10)))
         RPR.ImGui_SetCursorPosY(ctx, row_y)
         Theme.PopFont(ctx)          -- launcher letters use the base font
-        launcher.Draw(ctx, bar_h)
+        launcher.Draw(ctx, icon_h)
         Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
     end
 
+    if show_close then
+        RPR.ImGui_SameLine(ctx, 0, 0)
+        RPR.ImGui_SetCursorPosX(ctx, row_x + row_w - bar_h)
+        RPR.ImGui_SetCursorPosY(ctx, row_y)
+        if WindowChrome.close_button(ctx, '##reatools_close', bar_h, bar_h) then open = false end
+    end
     Theme.PopFont(ctx)
 end
 
@@ -1233,6 +1268,7 @@ local function DrawPanelA()
     if RPR.ImGui_IsItemDeactivatedAfterEdit(ctx) then
         SaveProjectNoteIfChanged()
     end
+
 end
 
 local function DrawPanelB()
@@ -1390,7 +1426,9 @@ end
 ---------------------------------------------------------
 -- Main UI Loop
 ---------------------------------------------------------
-local function Main()
+local Main
+local function draw_cycle()
+    if launcher and launcher.PollTCPFX then launcher.PollTCPFX() end
     if GestureUndo then GestureUndo.FrameStart() end
     -- Maintain inactive track invariants in either Item or Track mode.
     if track_manager_core then
@@ -1429,6 +1467,7 @@ local function Main()
         "JKK_ReaTools",
         open,
         RPR.ImGui_WindowFlags_NoCollapse()
+            | RPR.ImGui_WindowFlags_NoTitleBar()
             | RPR.ImGui_WindowFlags_NoScrollbar()
             | RPR.ImGui_WindowFlags_NoScrollWithMouse()
     )
@@ -1455,17 +1494,17 @@ local function Main()
 
         RPR.ImGui_PopStyleVar(ctx, 1)
         Theme.PopFont(ctx)
+        RPR.ImGui_End(ctx)
     else
         UpdateFocusMode(false)
         UpdateSelectionStatusCache()
         if GestureUndo then GestureUndo.Finish() end
     end
 
-    RPR.ImGui_End(ctx)
     RPR.ImGui_PopStyleVar(ctx, style_pop_count)
     RPR.ImGui_PopStyleColor(ctx, color_pop_count)
 
-    open = open_flag
+    open = open and open_flag
 
     if open then
         if not RPR.ImGui_IsAnyItemActive(ctx) then
@@ -1492,10 +1531,13 @@ end
 RPR.atexit(function()
     -- Window-close/REAPER-quit fallback if focus-deactivation was not drawn.
     pcall(SaveProjectNoteIfChanged)
+    if settings_zoom_dirty then pcall(SaveZoomSettings) end
     if GestureUndo then GestureUndo.Finish() end
     if item_module and item_module.JKK_ItemTool_Cleanup then
         pcall(item_module.JKK_ItemTool_Cleanup)
     end
 end)
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(RPR,'JKK_ReaTools',draw_cycle) or draw_cycle
 RPR.defer(Main)

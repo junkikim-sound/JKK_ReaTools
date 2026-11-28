@@ -1,0 +1,26 @@
+-- @noindex
+-- Editable list of tags registered in REAPER.ini at JKK Media Browser startup.
+return {
+  {key='IXML:USER:CATID',label='CatID',flags=1},
+  {key='IXML:USER:CATEGORY',label='Category',flags=1},
+  {key='IXML:USER:SUBCATEGORY',label='SubCategory',flags=1},
+  {key='IXML:USER:CATEGORYFULL',label='Category Full',flags=1},
+  {key='IXML:USER:FXNAME',label='FX Name',flags=1},
+  {key='IXML:USER:DESCRIPTION',label='Description',flags=1},
+  {key='IXML:USER:LIBRARY',label='Library',flags=1},
+  {key='IXML:USER:VENDORCATEGORY',label='Vendor Category',flags=1},
+  {key='IXML:USER:MANUFACTURER',label='Manufacturer',flags=1},
+  {key='IXML:USER:ARTIST',label='Artist',flags=1},
+  {key='IXML:USER:NOTES',label='Notes',flags=1},
+  {key='IXML:USER:TRACKTITLE',label='Track Title',flags=1},
+  {key='IXML:USER:KEYWORDS',label='Keywords',flags=1},
+  {key='IXML:USER:RELEASEDATE',label='Release Date',flags=1},
+  {key='IXML:USER:TRACKYEAR',label='Track Year',flags=1},
+  {key='IXML:USER:EMBEDDER',label='Embedder',flags=1},
+  {key='IXML:USER:PUBLISHER',label='Publisher',flags=1},
+  {key='IXML:USER:SOURCE',label='Source',flags=1},
+  {key='IXML:USER:URL',label='URL',flags=1},
+  {key='IXML:USER:VOLUME',label='Volume',flags=1},
+  {key='IXML:USER:TRACK',label='Track',flags=1},
+  {key='IXML:USER:RATING',label='Rating',flags=1},
+}

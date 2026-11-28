@@ -4,7 +4,7 @@
 -- The reference nvk_TAKES script calls take:Clips(true) for EVERY take;
 -- its variation detector is in the external nvk_FOLDER_ITEMS library (not in the ZIP).
 local r = reaper
-local Undo = dofile(((debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or "") .. "JKK_UndoLabels.lua")
+local Undo = dofile(((debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or "") .. "../../JKK_Shared/Modules/JKK_UndoLabels.lua")
 local M = {}
 
 -- User-tunable analysis defaults (seconds unless otherwise stated).

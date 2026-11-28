@@ -1,0 +1,102 @@
+desc:JKK Capture
+noindex: true
+version: 1.0
+author: Junki Kim
+// Monitoring FX stereo ring buffer for JKK Capture and its two capture actions.
+// Audio passes through unchanged except while explicitly auditioning a capture.
+tags:utility capture stereo
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+options:gmem=JKK_Capture_v1
+
+@init
+ext_noinit = 1;
+epoch = gmem[0] + 1;
+gmem[1] = 0;
+gmem[0] = epoch;
+bin_frames = 256;
+audio_base = 65536;
+max_frames = (8388608 - audio_base) / 2;
+audition = -1;
+audition_end = preview_request = preview_level = 0;
+
+@block
+// The newest instance owns this bus. Install one instance in Monitoring FX.
+owner = gmem[0] == epoch;
+owner ? (
+  rate != srate ? (
+    gmem[1] = 0;
+    epoch += 1;
+    gmem[0] = epoch;
+    rate = srate;
+    capacity = floor(min(61 * rate, max_frames) / bin_frames) * bin_frames;
+    head = 0;
+    previous_transport = 0;
+    take_start = take_end = 0;
+    preview_level = 0;
+    audition = -1;
+    audition_end = preview_request = 0;
+    gmem[16] = 0;
+    gmem[2] = capacity;
+  );
+
+  recording = !gmem[12];
+  transport = play_state & 7;
+  transport && !previous_transport ? take_start = head;
+  (transport || previous_transport) ? take_end = head;
+  previous_transport = transport;
+
+  // Publish the next block's write boundary before touching any ring slots.
+  gmem[4] = head + recording * samplesblock;
+  gmem[3] = head;
+  gmem[6] = take_start;
+  gmem[7] = take_end;
+  gmem[1] = rate;
+  gmem[5] += 1;
+
+  request = gmem[16];
+  request != preview_request ? (
+    preview_request = request;
+    request ? (
+      audition = gmem[13];
+      audition_end = min(head, gmem[14]);
+      preview_level = 0;
+    );
+  );
+  oldest_safe = max(0, gmem[4] - capacity);
+  gmem[15] = request && audition >= oldest_safe && audition < audition_end ? audition : -1;
+);
+
+@sample
+owner ? (
+  recording ? (
+    slot = head % capacity;
+    pcm = audio_base + 2 * slot;
+    gmem[pcm] = spl0;
+    gmem[pcm + 1] = spl1;
+    head % bin_frames == 0 ? peak_l = peak_r = 0;
+    peak_l = max(peak_l, abs(spl0));
+    peak_r = max(peak_r, abs(spl1));
+    head += 1;
+    head % bin_frames == 0 ? (
+      bin = 32 + 2 * floor(slot / bin_frames);
+      gmem[bin] = peak_l;
+      gmem[bin + 1] = peak_r;
+    );
+  );
+
+  audition >= oldest_safe && audition < audition_end ? (
+    target = preview_request != 0;
+    fade_step = 200 / rate;
+    preview_level = min(1, max(0, preview_level + (target ? fade_step : -fade_step)));
+    fade = min(preview_level, (audition_end - audition) * fade_step);
+    fade > 0 ? (
+      pcm = audio_base + 2 * (audition % capacity);
+      spl0 = spl0 * (1 - fade) + gmem[pcm] * fade;
+      spl1 = spl1 * (1 - fade) + gmem[pcm + 1] * fade;
+      audition += 1;
+    );
+  );
+);
