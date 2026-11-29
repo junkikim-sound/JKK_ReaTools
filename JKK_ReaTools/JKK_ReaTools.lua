@@ -1,8 +1,8 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.4
--- @changelog 트랙 볼륨 조절이 더 트랙 조절스러워졌습니다.
+-- @version 1.0.5
+-- @changelog 도킹 해제시에만 헤더가 노출됩니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
@@ -1146,16 +1146,8 @@ local function DrawTopBar()
     local row_y = RPR.ImGui_GetCursorPosY(ctx)
     local row_w = select(1, RPR.ImGui_GetContentRegionAvail(ctx))
     local launcher_w = launcher and launcher.Width(ctx, icon_h) or 0
-    local show_close = not RPR.ImGui_IsWindowDocked(ctx)
 
     Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
-    local update = WindowChrome.update_available("reatools")
-    if update then
-        Theme.PushText(ctx, "accent")
-        WindowChrome.title(ctx, "JKK REATOOLS", "reatools", row_w, nil, update)
-        Theme.PopText(ctx)
-        row_y = RPR.ImGui_GetCursorPosY(ctx)
-    end
     RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), S(8), 0)
     -- Home / Memo / Settings use the same frameless icon button as the Search header.
     local function TopBarButton(id, icon, label, active_style)
@@ -1254,8 +1246,7 @@ local function DrawTopBar()
     -- Selection status fills the space up to the right-aligned launcher.
     RPR.ImGui_SameLine(ctx, 0, S(10))
     local status_x = RPR.ImGui_GetCursorPosX(ctx)
-    local close_space = show_close and (bar_h + S(8)) or 0
-    local launcher_x = row_x + row_w - launcher_w - close_space
+    local launcher_x = row_x + row_w - launcher_w
     -- Align the status text with the text buttons in the same row.
     RPR.ImGui_SetCursorPosY(ctx,
         row_y + math.max(0, (bar_h - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5))
@@ -1270,12 +1261,6 @@ local function DrawTopBar()
         Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
     end
 
-    if show_close then
-        RPR.ImGui_SameLine(ctx, 0, 0)
-        RPR.ImGui_SetCursorPosX(ctx, row_x + row_w - bar_h)
-        RPR.ImGui_SetCursorPosY(ctx, row_y)
-        if WindowChrome.close_button(ctx, '##reatools_close', bar_h, bar_h) then open = false end
-    end
     Theme.PopFont(ctx)
 end
 
@@ -1491,8 +1476,7 @@ local function draw_cycle()
         ctx,
         "JKK_ReaTools",
         open,
-        RPR.ImGui_WindowFlags_NoCollapse()
-            | RPR.ImGui_WindowFlags_NoTitleBar()
+        WindowChrome.flags()
             | RPR.ImGui_WindowFlags_NoScrollbar()
             | RPR.ImGui_WindowFlags_NoScrollWithMouse()
     )
@@ -1506,6 +1490,9 @@ local function draw_cycle()
         UpdateUIScale(window_width, window_height, GetDesignWidth())
 
         Theme.PushFont(ctx, JKK_UI_SCALE, "base")
+        if not RPR.ImGui_IsWindowDocked(ctx) and WindowChrome.header(ctx, "JKK ReaTools", "reatools") then
+            open = false
+        end
         RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
 
         DrawTopBar()

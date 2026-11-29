@@ -352,13 +352,62 @@ function M.tooltip(notice)
     return heading
 end
 
+-- ReaPack's Browser::ACTION_REFRESH is an internal dialog command. Only
+-- send it to versions whose command and browser controls have been verified.
+local refresh_versions = { ['1.2.4.6'] = true, ['1.2.5'] = true, ['1.2.5.1'] = true, ['1.2.6'] = true }
+local refresh_pending = false
+
+local function has_browser_refresh_command()
+    if not (r.ReaPack_GetOwner and r.ReaPack_GetEntryInfo and r.ReaPack_FreeEntry) then return false end
+    local plugins = r.GetResourcePath() .. '/UserPlugins/'
+    local binary
+    for i = 0, math.huge do
+        local name = r.EnumerateFiles(plugins, i)
+        if not name then break end
+        local ext = name:match('^reaper_reapack.*%.(%a+)$')
+        if ext == 'dll' or ext == 'dylib' or ext == 'so' then
+            if binary then return false end
+            binary = name
+        end
+    end
+    if not binary then return false end
+    local entry = r.ReaPack_GetOwner(plugins .. binary, '')
+    if not entry then return false end
+    local ok, repo, _, pkg, _, _, version = r.ReaPack_GetEntryInfo(entry)
+    r.ReaPack_FreeEntry(entry)
+    return ok and repo == 'ReaPack' and pkg == 'ReaPack.ext' and refresh_versions[version]
+end
+
+local function refresh_package_browser()
+    if refresh_pending or not (r.JS_Window_FindTop and r.JS_Window_FindChildByID
+        and r.JS_Window_IsVisible and r.JS_Window_OnCommand and has_browser_refresh_command()) then return end
+    refresh_pending = true
+    local deadline = r.time_precise() + 5
+    local function poll()
+        local browser = r.JS_Window_FindTop('Browse packages', true)
+        if browser and r.JS_Window_IsVisible(browser)
+            and r.JS_Window_FindChildByID(browser, 222)  -- IDC_FILTER
+            and r.JS_Window_FindChildByID(browser, 224) then  -- IDC_DISPLAY
+            refresh_pending = false
+            r.JS_Window_OnCommand(browser, 313)  -- Refresh repositories
+        elseif r.time_precise() < deadline then
+            r.defer(poll)
+        else
+            refresh_pending = false
+        end
+    end
+    r.defer(poll)
+end
+
 function M.open()
     if not r.ReaPack_BrowsePackages then
         r.ShowMessageBox('https://github.com/junkikim-sound/JKK_ReaTools', 'JKK ReaTools', 0)
         return
     end
+    local enabled_repository = true
     if r.ReaPack_GetRepositoryInfo then
         local ok, found, _, enabled = pcall(r.ReaPack_GetRepositoryInfo, repository, '')
+        enabled_repository = ok and found and enabled ~= false
         if ok and not found then
             local text = korean()
                 and 'Extensions → ReaPack → Import repositories에서 아래 주소를 등록하세요.'
@@ -372,6 +421,7 @@ function M.open()
         end
     end
     r.ReaPack_BrowsePackages(repository)
+    if enabled_repository then refresh_package_browser() end
 end
 
 return M

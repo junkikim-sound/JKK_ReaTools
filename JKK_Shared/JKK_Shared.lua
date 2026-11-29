@@ -1,5 +1,5 @@
 -- @description JKK Shared
--- @version 1.0.42
+-- @version 1.0.43
 -- @changelog
 --   Update Media browser topbar font
 -- @provides
