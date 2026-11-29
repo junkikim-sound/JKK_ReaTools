@@ -13,9 +13,22 @@ local function korean()
     return r.GetExtState('JKK_ReaTools', 'language') == 'ko'
 end
 
-local function compare(a, b)
-    local order, err = r.ReaPack_CompareVersions(a, b, '')
-    if type(order) == 'number' and (not err or err == '') then return order end
+local function version_parts(version)
+    if not version:match('^%d[%d.]*$') or version:sub(-1) == '.' or version:find('..', 1, true) then return end
+    local parts = {}
+    for part in version:gmatch('%d+') do
+        parts[#parts + 1] = part:gsub('^0+', '')
+    end
+    return parts
+end
+
+local function is_newer(a, b)
+    for i = 1, math.max(#a, #b) do
+        local left, right = a[i] or '', b[i] or ''
+        if #left ~= #right then return #left > #right end
+        if left ~= right then return left > right end
+    end
+    return false
 end
 
 local function platform_matches(platform, host)
@@ -70,12 +83,35 @@ local function attributes(xml, pos)
     end
 end
 
+local function contains_hangul(line)
+    for _, code in utf8.codes(line) do
+        if (code >= 0x1100 and code <= 0x11FF)
+            or (code >= 0x3130 and code <= 0x318F)
+            or (code >= 0x3200 and code <= 0x321E)
+            or (code >= 0x3260 and code <= 0x327E)
+            or (code >= 0xA960 and code <= 0xA97F)
+            or (code >= 0xAC00 and code <= 0xD7FF)
+            or (code >= 0xFFA0 and code <= 0xFFDC) then return true end
+    end
+    return false
+end
+
+local function tooltip_changelog(chunks)
+    local text = table.concat(chunks):gsub('\r\n', '\n'):gsub('\r', '\n')
+    local lines = {}
+    for line in (text .. '\n'):gmatch('([^\n]*)\n') do
+        if not contains_hangul(line) then lines[#lines + 1] = line end
+    end
+    local result = table.concat(lines, '\n'):match('^%s*(.-)%s*$')
+    if result ~= '' then return result end
+end
+
 -- Read the repository's XML structure without loading a platform-specific XML library.
 -- Reject a partial or malformed tree before exposing any version to the UI.
 function M.parse_index(xml, host)
     if type(xml) ~= 'string' or #xml > max_bytes or not utf8.len(xml)
         or xml:find('[%z\1-\8\11\12\14-\31]') then return nil end
-    local stack, versions, changelogs, seen = {}, {}, {}, {}
+    local stack, versions, changelogs, latest_parts, seen = {}, {}, {}, {}, {}
     local pos, root = xml:sub(1, 3) == '\239\187\191' and 4 or 1, false
     while pos <= #xml do
         local parent = stack[#stack]
@@ -114,12 +150,13 @@ function M.parse_index(xml, host)
             if name == 'source' and parent.compatible and parent.text then
                 stack[#stack - 1].compatible = true
             elseif parent.changelog_chunks then
-                stack[#stack - 1].changelog = table.concat(parent.changelog_chunks):match('^%s*(.-)%s*$')
-            elseif name == 'version' and parent.compatible and parent.version then
-                local old = versions[parent.key]
-                if not old or (compare(parent.version, old) or 0) > 0 then
+                stack[#stack - 1].changelog = tooltip_changelog(parent.changelog_chunks)
+            elseif name == 'version' and parent.compatible and parent.parts then
+                local old = latest_parts[parent.key]
+                if not old or is_newer(parent.parts, old) then
                     versions[parent.key] = parent.version
                     changelogs[parent.key] = parent.changelog
+                    latest_parts[parent.key] = parent.parts
                 end
             end
             stack[#stack] = nil
@@ -147,8 +184,9 @@ function M.parse_index(xml, host)
             elseif parent.tag == 'reapack' and name == 'version' then
                 if not attr.name or attr.name == '' then return nil end
                 node.key = parent.key
-                if node.key and attr.name:match('^%d[%d.]*$') and compare(attr.name, attr.name) == 0 then
+                if node.key then
                     node.version = attr.name
+                    node.parts = version_parts(attr.name)
                 end
             elseif parent.tag == 'version' and name == 'source' then
                 node.structural = false
@@ -169,13 +207,8 @@ function M.parse_index(xml, host)
     if root and #stack == 0 then return versions, changelogs end
 end
 
-local function has_reapack()
-    return r.ReaPack_GetOwner and r.ReaPack_GetEntryInfo and r.ReaPack_FreeEntry
-        and r.ReaPack_CompareVersions and r.ReaPack_BrowsePackages
-end
-
 function M.start()
-    if not has_reapack() or r.GetExtState(section, 'state') ~= '' then return end
+    if r.GetExtState(section, 'state') ~= '' then return end
     r.SetExtState(section, 'state', 'starting', false)
     local path = dir .. 'JKK_UpdateWorker.lua'
     local ok, command = pcall(r.AddRemoveReaScript, true, 0, path, true)
@@ -281,44 +314,49 @@ function M.run_worker()
 end
 
 function M.watch(id, path)
-    if id and not watches[id] then watches[id] = { path = path, next_read = 0 } end
+    if not id or not path then return end
+    local key = path:gsub('\\', '/'):match('([^/]+/[^/]+%.lua)$')
+    if key then watches[id] = watches[id] or { path = path, key = key, next_read = 0 } end
 end
 
-local function read_notice(path)
-    local entry = r.ReaPack_GetOwner(path, '')
-    if not entry then return end
-    local ok, found, repo, category, name, _, kind, installed, _, flags =
-        pcall(r.ReaPack_GetEntryInfo, entry, '', '', '', '', '', '')
-    r.ReaPack_FreeEntry(entry)
-    if not ok or not found or repo ~= repository or kind ~= 1 or type(flags) ~= 'number' or flags & 1 ~= 0 then return end
-    local key = category .. '/' .. name
-    local latest = r.GetExtState(section, key)
-    if latest ~= '' and (compare(latest, installed) or 0) > 0 then
-        return { installed = installed, latest = latest, changelog = r.GetExtState(changelog_section, key) }
+local function read_notice(watch)
+    local latest = r.GetExtState(section, watch.key)
+    local latest_parts = version_parts(latest)
+    if not latest_parts then return end
+    local file = io.open(watch.path, 'rb')
+    if not file then return end
+    local header = file:read(8192) or ''
+    file:close()
+    local installed = ('\n' .. header:gsub('^\239\187\191', '')):match('\n[ \t]*%-%-[ \t]*@version[ \t]+([^%s]+)')
+    local installed_parts = installed and version_parts(installed)
+    if installed_parts and is_newer(latest_parts, installed_parts) then
+        return { installed = installed, latest = latest, changelog = r.GetExtState(changelog_section, watch.key) }
     end
 end
 
 function M.notice(id)
     local watch = watches[id]
-    if not watch or not has_reapack() or r.GetExtState(section, 'state') ~= 'ready' then return end
+    if not watch or r.GetExtState(section, 'state') ~= 'ready' then return end
     local now = r.time_precise()
     if now >= watch.next_read then
         watch.next_read = now + 5
-        local ok, notice = pcall(read_notice, watch.path)
+        local ok, notice = pcall(read_notice, watch)
         watch.notice = ok and notice or nil
     end
     return watch.notice
 end
 
 function M.tooltip(notice)
-    local text = ('%s -> %s'):format(notice.installed, notice.latest)
-    if notice.changelog and notice.changelog ~= '' then
-        text = text .. '\n' .. notice.changelog
-    end
-    return text
+    local heading = ('Version Update: %s -> %s'):format(notice.installed, notice.latest)
+    if notice.changelog and notice.changelog ~= '' then return heading .. '\n' .. notice.changelog end
+    return heading
 end
 
 function M.open()
+    if not r.ReaPack_BrowsePackages then
+        r.ShowMessageBox('https://github.com/junkikim-sound/JKK_ReaTools', 'JKK ReaTools', 0)
+        return
+    end
     if r.ReaPack_GetRepositoryInfo then
         local ok, found, _, enabled = pcall(r.ReaPack_GetRepositoryInfo, repository, '')
         if ok and not found then

@@ -1,7 +1,8 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
+-- @changelog TEST
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

@@ -18,6 +18,19 @@ local icons = {
 local images = setmetatable({}, {__mode='k'})
 local title_clicks = setmetatable({}, {__mode='k'})
 
+local function title_accent(theme)
+    return (theme and type(theme.GetColor) == 'function' and theme.GetColor('accent')) or 0xE3DB8EFF
+end
+
+local function show_update_tooltip(ctx, updates, notice)
+    local tooltip = notice and updates.tooltip(notice)
+    if not tooltip or not R.ImGui_BeginTooltip(ctx) then return end
+    local heading, changelog = tooltip:match('^([^\n]+)\n?(.*)$')
+    R.ImGui_TextColored(ctx, title_accent(rawget(_G, 'JKK_Theme')), heading)
+    if changelog ~= '' then R.ImGui_TextColored(ctx, 0xFFFFFFFF, changelog) end
+    R.ImGui_EndTooltip(ctx)
+end
+
 function M.icon(ctx, id, size, tint)
     local name = icons[id]
     if not name or not (R.ImGui_CreateImage and R.file_exists) then return false end
@@ -42,7 +55,7 @@ function M.icon(ctx, id, size, tint)
     if R.ImGui_IsItemHovered(ctx) and R.ImGui_IsMouseHoveringRect(ctx,x,top,x+size,top+size) then
         local updates = rawget(_G, 'JKK_UpdateNotice')
         local notice = updates and updates.notice(id)
-        if notice then R.ImGui_SetTooltip(ctx, updates.tooltip(notice)) end
+        show_update_tooltip(ctx, updates, notice)
     end
     R.ImGui_SameLine(ctx,0,7)
     return true
@@ -159,7 +172,7 @@ function M.title(ctx, title, id, max_width, color, notice)
     local hovered, focused = R.ImGui_IsItemHovered(ctx), R.ImGui_IsItemFocused(ctx)
     if hovered and (R.ImGui_IsMouseHoveringRect(ctx, x, y, text_end, y + height)
         or R.ImGui_IsMouseHoveringRect(ctx, dot_x-radius, dot_y-radius, dot_x+radius, dot_y+radius)) then
-        R.ImGui_SetTooltip(ctx, updates.tooltip(notice))
+        show_update_tooltip(ctx, updates, notice)
     end
     local click = title_clicks[ctx]
     if not click then click = {}; title_clicks[ctx] = click end
@@ -207,10 +220,7 @@ function M.header(ctx, title, id, subtitle)
     R.ImGui_AlignTextToFramePadding(ctx)
     -- Match ReaTools panel headings (e.g. Controller) using the active
     -- JKK Theme's Important Text / text_accent color, not a fixed swatch.
-    local title_color = 0xE3DB8EFF
-    if theme and type(theme.GetColor) == 'function' then
-        title_color = theme.GetColor('accent') or title_color
-    end
+    local title_color = title_accent(theme)
     M.icon(ctx, id, math.max(16, R.ImGui_GetTextLineHeight(ctx) + 3), title_color)
     R.ImGui_AlignTextToFramePadding(ctx)
     R.ImGui_PushStyleColor(ctx, R.ImGui_Col_Text(), title_color)

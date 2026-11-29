@@ -23,7 +23,7 @@ Resident.unregister_startup_action(reaper)
 -- This fallback also runs when the Shared package cannot be loaded.
 local shared_ok, shared_deps = pcall(dofile, script_dir .. "/../JKK_Shared/Modules/JKK_Dependencies.lua")
 if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
-    local ok, ready = pcall(shared_deps.init_shared, "mediabrowser", script_path)
+    local ok, ready = pcall(shared_deps.init_shared, "mediabrowser", script_dir .. "/JKK_MediaBrowser.lua")
     shared_ok = ok and ready
 else
     shared_ok = false
