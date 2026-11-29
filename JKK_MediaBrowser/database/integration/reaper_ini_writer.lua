@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/integration/reaper_ini_writer.lua
-version: 1.0
+version: 1.0.0
 
 Prepares safe USER metadata column registration for [reaper_explorer].
 The browser UI uses queue_user_column() only: it never writes the active

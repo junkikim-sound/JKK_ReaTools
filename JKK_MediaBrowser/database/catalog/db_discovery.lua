@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/catalog/db_discovery.lua
-version: 1.0
+version: 1.0.0
 
 Purpose
   Discover REAPER Media Explorer databases and registered shortcuts by reading

@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/catalog/filelist_parser.lua
-version: 1.0
+version: 1.0.0
 
 Purpose
   Read REAPER Media Explorer *.ReaperFileList databases without opening or

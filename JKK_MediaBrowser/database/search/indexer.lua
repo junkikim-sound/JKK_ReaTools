@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/search/indexer.lua
-version: 1.0
+version: 1.0.0
 
 Builds in-memory lookup structures from one or more filelist_parser results.
 The source parser records remain the authoritative metadata records; this

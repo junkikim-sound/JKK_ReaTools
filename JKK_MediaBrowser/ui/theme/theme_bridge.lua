@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/theme/theme_bridge.lua
-version: 1.0
+version: 1.0.0
 
 Loads the shared JKK_Theme module from the sibling tool's Modules folder.
 Expected user layout:

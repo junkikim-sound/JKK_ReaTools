@@ -51,6 +51,8 @@ jobs:
         run: |
           reapack-index --no-commit --name JKK_ReaTools \
             --url-template 'https://raw.githubusercontent.com/${{ github.repository }}/$commit/$path'
+          # Pin sources for versions already listed in the checked-in index.
+          sed -i "s|https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/refs/heads/${GITHUB_REF_NAME}/|https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/|g" index.xml
       - name: Publish the index
         run: |
           git config user.name 'github-actions[bot]'

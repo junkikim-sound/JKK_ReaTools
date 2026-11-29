@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/search/search.lua
-version: 1.0
+version: 1.0.0
 
 Executes query_parser ASTs against indexer output.
 

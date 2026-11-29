@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/search/facets.lua
-version: 1.0
+version: 1.0.0
 
 Purpose
   Builds linked/cascading facet filters on top of database.search.indexer output.

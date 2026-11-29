@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 1.0
+-- @version 1.0.0
 -- @provides
 --   [nomain] Modules/JKK_Variator_Item.lua
 --   [nomain] Modules/JKK_Variator_Layout.lua

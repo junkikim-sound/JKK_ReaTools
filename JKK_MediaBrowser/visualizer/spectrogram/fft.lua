@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.spectrogram.fft
-version: 1.0
+version: 1.0.0
 
 Small radix-2 FFT used only for the currently selected WAV file. The routine
 is intentionally self-contained so it can be tested outside REAPER.

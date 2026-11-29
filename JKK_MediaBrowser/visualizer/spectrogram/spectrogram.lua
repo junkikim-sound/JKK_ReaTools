@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.spectrogram.spectrogram
-version: 1.0
+version: 1.0.0
 
 Incremental, on-demand FFT spectrogram for the currently selected WAV only.
 Uses a streaming WAV reader and REAPER's native FFT with a Lua fallback.

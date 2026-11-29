@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/model/browser_model.lua
-version: 1.0
+version: 1.0.0
 
 Data-facing model for the ReaImGui browser. This module has no ImGui calls and
 can be tested independently from the visual interface.

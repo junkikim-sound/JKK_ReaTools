@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui.panel_bottom
-version: 1.0
+version: 1.0.0
 
 Hybrid waveform/FFT lower deck with isolated SWS CF_Preview audio playback.
 No REAPER project tracks/items or main transport are changed.

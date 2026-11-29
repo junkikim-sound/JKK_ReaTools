@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/metadata/column_config.lua
-version: 1.0
+version: 1.0.0
 
 Owns the browser's persistent column schema. This file is deliberately kept
 separate from REAPER's own reaper.ini: browser visibility, order, width and

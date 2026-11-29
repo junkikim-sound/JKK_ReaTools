@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Renamer
 -- @author Junki Kim
--- @version 1.0
+-- @version 1.0.0
 -- @provides
 --   [nomain] Modules/JKK_Renamer_Engine.lua
 --   [nomain] Modules/JKK_Renamer_QueueUI.lua

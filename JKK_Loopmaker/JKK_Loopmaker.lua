@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Loopmaker
 -- @author Junki Kim
--- @version 1.0
+-- @version 1.0.0
 -- @about
 --   Install JKK Shared alongside this package.
 --   Requires ReaImGui 0.10 or newer.

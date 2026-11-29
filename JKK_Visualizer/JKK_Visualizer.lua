@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0
+-- @version 1.0.0
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_canvas.lua

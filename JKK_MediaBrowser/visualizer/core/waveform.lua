@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.core.waveform
-version: 1.0
+version: 1.0.0
 
 Uses REAPER's native PCM_Source_GetPeaks API. This reads the REAPER peak cache
 when available and does not create project items, tracks, takes, or accessors.

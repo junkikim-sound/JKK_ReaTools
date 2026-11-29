@@ -1,5 +1,5 @@
 -- @description JKK Profiler
--- @version 1.0
+-- @version 1.0.0
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua

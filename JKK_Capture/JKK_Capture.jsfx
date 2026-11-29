@@ -1,6 +1,6 @@
 desc:JKK Capture
 noindex: true
-version: 1.0
+version: 1.0.0
 author: Junki Kim
 // Monitoring FX stereo ring buffer for JKK Capture and its two capture actions.
 // Audio passes through unchanged except while explicitly auditioning a capture.

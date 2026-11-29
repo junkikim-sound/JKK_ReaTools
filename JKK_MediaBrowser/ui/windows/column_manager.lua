@@ -3,7 +3,7 @@ local T=require('ui.i18n').T -- JKK i18n: long explanatory text only
 --[[
 JKK Media Browser
 Module: ui/windows/column_manager.lua
-version: 1.0
+version: 1.0.0
 
 Interactive browser column settings. A persistent, inline checkbox beneath
  the columns table opts into REAPER Media Explorer removal for eligible USER

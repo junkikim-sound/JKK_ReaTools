@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: database/search/query_parser.lua
-version: 1.0
+version: 1.0.0
 
 Parses the Media Browser Boolean search expression into an AST.
 

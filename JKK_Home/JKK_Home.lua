@@ -1,6 +1,6 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 1.0
+-- @version 1.0.0
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png

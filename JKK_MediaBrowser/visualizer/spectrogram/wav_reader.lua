@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.spectrogram.wav_reader
-version: 1.0
+version: 1.0.0
 
 Read-only, on-demand WAV sample reader for the selected file only.
 Supported: RIFF/RIFX WAVE PCM 8/16/24/32-bit and IEEE float 32/64-bit,

@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.core.engine
-version: 1.0
+version: 1.0.0
 
 Owns the selected file's native PCM source, cached waveform data and optional
 on-demand FFT spectrogram. All audio resources are released on file change or

@@ -1,6 +1,6 @@
 desc:JKK Monitor
 noindex: true
-version: 1.0
+version: 1.0.0
 author: Junki Kim
 tags:utility monitoring capture analyzer
 in_pin:Left

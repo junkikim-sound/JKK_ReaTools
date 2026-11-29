@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: visualizer.core.renderer
-version: 1.0
+version: 1.0.0
 
 ReaImGui DrawList renderer for the hybrid waveform / FFT spectrogram canvas.
 The renderer is deliberately passive: all source access and analysis lives in
