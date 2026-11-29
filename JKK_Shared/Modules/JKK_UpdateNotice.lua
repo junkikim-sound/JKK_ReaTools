@@ -83,26 +83,9 @@ local function attributes(xml, pos)
     end
 end
 
-local function contains_hangul(line)
-    for _, code in utf8.codes(line) do
-        if (code >= 0x1100 and code <= 0x11FF)
-            or (code >= 0x3130 and code <= 0x318F)
-            or (code >= 0x3200 and code <= 0x321E)
-            or (code >= 0x3260 and code <= 0x327E)
-            or (code >= 0xA960 and code <= 0xA97F)
-            or (code >= 0xAC00 and code <= 0xD7FF)
-            or (code >= 0xFFA0 and code <= 0xFFDC) then return true end
-    end
-    return false
-end
-
 local function tooltip_changelog(chunks)
     local text = table.concat(chunks):gsub('\r\n', '\n'):gsub('\r', '\n')
-    local lines = {}
-    for line in (text .. '\n'):gmatch('([^\n]*)\n') do
-        if not contains_hangul(line) then lines[#lines + 1] = line end
-    end
-    local result = table.concat(lines, '\n'):match('^%s*(.-)%s*$')
+    local result = text:match('^%s*(.-)%s*$')
     if result ~= '' then return result end
 end
 

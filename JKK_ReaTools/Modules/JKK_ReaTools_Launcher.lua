@@ -650,7 +650,7 @@ function M.Create(opts)
     --  없으면 아무것도 그리지 않고 false → 호출 측이 기존 글자 버튼을 그린다.
     --  아이콘 색은 현재 버튼 글자색(Col_Text)을 따른다 (Theme.PushButton 색 포함).
     local extra_icons = {}
-    function L.IconButton(ctx, id, icon, h, label, active)
+    function L.IconButton(ctx, id, icon, h, label, active, icon_offset_y)
         local it = extra_icons[icon]
         if not it then
             it = { id = "__icon_" .. icon, icon = icon }
@@ -671,12 +671,16 @@ function M.Create(opts)
             local bg = active and active_bg
                 or (RPR.ImGui_GetColor and RPR.ImGui_Col_FrameBgHovered
                     and RPR.ImGui_GetColor(ctx, RPR.ImGui_Col_FrameBgHovered()) or 0xFFFFFF20)
-            RPR.ImGui_DrawList_AddRectFilled(dl, x, y, x + w, y + h, bg, math.max(2, h * 0.15))
+            local bg_y = y
+            if id == "##JKK_HomeButton" or id == "##JKK_MemoToggle" then
+                bg_y = bg_y + (icon_offset_y or 0)
+            end
+            RPR.ImGui_DrawList_AddRectFilled(dl, x, bg_y, x + w, bg_y + h, bg, math.max(2, h * 0.15))
         end
         local col = (active == "highlight" or active == "highlight_running") and 0x000000FF
             or ((RPR.ImGui_GetColor and RPR.ImGui_Col_Text)
                 and RPR.ImGui_GetColor(ctx, RPR.ImGui_Col_Text()) or Color("text_main", 0xEDEDEDFF))
-        if not DrawIcon(dl, img, x, y, w, h, col) then
+        if not DrawIcon(dl, img, x, y + (icon_offset_y or 0), w, h, col) then
             -- 이미지를 못 그렸으면 버튼 위에 이름이라도 표시
             local name = label or ""
             local tw, th = RPR.ImGui_CalcTextSize(ctx, name)
@@ -696,7 +700,7 @@ function M.Create(opts)
     end
 
     -- 버튼 하나: 아이콘이 있으면 아이콘 크기의 이미지 버튼, 없으면 정사각형 글자 버튼
-    local function LauncherButton(ctx, it, h)
+    local function LauncherButton(ctx, it, h, icon_offset_y)
         local running = IsRunning(it)
         local w = ButtonWidth(ctx, it, h)
         local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
@@ -713,7 +717,8 @@ function M.Create(opts)
         local img = GetIcon(ctx, it)
         local drawn = false
         if img then
-            drawn = DrawIcon(dl, img, x, y, w, h, text_col)
+            local offset = it.id == "search" and 0 or (icon_offset_y or 0)
+            drawn = DrawIcon(dl, img, x, y + offset, w, h, text_col)
         end
         if not drawn and it.id == "globalsampler" then
             for i, amplitude in ipairs({ 0.16, 0.36, 0.54, 0.30, 0.19 }) do
@@ -872,7 +877,7 @@ function M.Create(opts)
     end
 
     -- 현재 커서 위치부터 버튼들을 그린다 (호출 측이 오른쪽 정렬 위치를 잡는다)
-    function L.Draw(ctx, h)
+    function L.Draw(ctx, h, icon_offset_y)
         RefreshExists()
         if not has_installed then return end
         local gap = Gap(h)
@@ -881,7 +886,7 @@ function M.Create(opts)
         RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), 0, 0)
         for i, it in ipairs(list) do
             if i > 1 then RPR.ImGui_SameLine(ctx, 0, gap) end
-            LauncherButton(ctx, it, h)
+            LauncherButton(ctx, it, h, icon_offset_y)
         end
         -- 맨 오른쪽: 버튼 보이기/숨기기/순서 설정 (Launcher_Setting.png, 없으면 톱니 그림)
         if #list > 0 then RPR.ImGui_SameLine(ctx, 0, gap) end
@@ -899,7 +904,7 @@ function M.Create(opts)
         end
         local text_col = Color("text_main", 0xEDEDEDFF)
         local img = GetIcon(ctx, SETTINGS_ICON)
-        if not (img and DrawIcon(dl, img, x, y, sw, h, text_col)) then
+        if not (img and DrawIcon(dl, img, x, y + (icon_offset_y or 0), sw, h, text_col)) then
             DrawGear(dl, x + h * 0.15, y + h * 0.15, h * 0.7, text_col)
         end
         if hovered then RPR.ImGui_SetTooltip(ctx, T(SETTINGS_HINT)) end

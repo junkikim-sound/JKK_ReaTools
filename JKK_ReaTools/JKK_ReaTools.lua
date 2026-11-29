@@ -1,8 +1,8 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.5
--- @changelog 도킹 해제시에만 헤더가 노출됩니다.
+-- @version 1.0.51
+-- @changelog 도킹 관련 헤더 수정
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
@@ -184,6 +184,10 @@ end
 -- Module Loading
 ---------------------------------------------------------
 local open = true
+local last_dock_id = math.tointeger(RPR.GetExtState("JKK_ReaTools", "last_dock_id"))
+if not last_dock_id or last_dock_id == 0 then last_dock_id = ~0 end
+local pending_dock_id
+local DOCK_POPUP_ID = "##JKK_ReaTools_DockMenu"
 local prev_project_state_count = RPR.GetProjectStateChangeCount(0)
 local current_project_state_count = prev_project_state_count
 
@@ -1138,13 +1142,15 @@ OpenProjectDirectory = function()
     end
 end
 
-local function DrawTopBar()
+local function DrawTopBar(docked)
     -- Measure the Controller slider height before pushing the top bar font.
     local bar_h = math.floor(RPR.ImGui_GetFrameHeight(ctx) + 0.5)
     local icon_h = bar_h + 2
+    local icon_offset_y = docked and 0 or S(2)
     local row_x = RPR.ImGui_GetCursorPosX(ctx)
     local row_y = RPR.ImGui_GetCursorPosY(ctx)
     local row_w = select(1, RPR.ImGui_GetContentRegionAvail(ctx))
+    local screen_x, screen_y = RPR.ImGui_GetCursorScreenPos(ctx)
     local launcher_w = launcher and launcher.Width(ctx, icon_h) or 0
 
     Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
@@ -1153,7 +1159,7 @@ local function DrawTopBar()
     local function TopBarButton(id, icon, label, active_style)
         if launcher and launcher.IconButton then
             local drew, clicked, hovered = launcher.IconButton(
-                ctx, "##" .. id, icon, icon_h, label, active_style)
+                ctx, "##" .. id, icon, icon_h, label, active_style, icon_offset_y)
             if drew then
                 -- Tooltip is set by the caller after PopButton, so it uses the
                 -- normal text color instead of the button's text color.
@@ -1192,7 +1198,7 @@ local function DrawTopBar()
     if launcher and launcher.IconButton then
         local drew, icon_hovered
         drew, memo_clicked, icon_hovered = launcher.IconButton(
-            ctx, "##JKK_MemoToggle", "Launcher_Note", icon_h, "Memo", memo_on)
+            ctx, "##JKK_MemoToggle", "Launcher_Note", icon_h, "Memo", memo_on, icon_offset_y)
         memo_tip = icon_hovered and "Memo" or nil
         if not drew then memo_clicked, memo_tip = TopBarButton("JKK_MemoToggle", "Launcher_Note", "Memo") end
     else
@@ -1214,7 +1220,7 @@ local function DrawTopBar()
         local drew, hovered
         drew, project_dir_clicked, hovered = launcher.IconButton(
             ctx, "##JKK_OpenProjectDirectory", "Launcher_ProjectDirectory", icon_h,
-            "Open project directory")
+            "Open project directory", nil, icon_offset_y)
         project_dir_tip = hovered and "Open project directory" or nil
         if not drew then
             project_dir_clicked = RPR.ImGui_Button(ctx, "📁##JKK_OpenProjectDirectory", bar_h, bar_h)
@@ -1232,7 +1238,7 @@ local function DrawTopBar()
     if launcher and launcher.IconButton then
         local drew
         drew, settings_clicked = launcher.IconButton(
-            ctx, "##JKK_SettingsButton", "Launcher_Setting", icon_h, "Settings")
+            ctx, "##JKK_SettingsButton", "Launcher_Setting", icon_h, "Settings", nil, icon_offset_y)
         if not drew then settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h) end
     else
         settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h)
@@ -1257,11 +1263,17 @@ local function DrawTopBar()
         RPR.ImGui_SetCursorPosX(ctx, math.max(launcher_x, RPR.ImGui_GetCursorPosX(ctx) + S(10)))
         RPR.ImGui_SetCursorPosY(ctx, row_y)
         Theme.PopFont(ctx)          -- launcher letters use the base font
-        launcher.Draw(ctx, icon_h)
+        launcher.Draw(ctx, icon_h, icon_offset_y)
         Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
     end
 
     Theme.PopFont(ctx)
+    if docked and RPR.ImGui_IsMouseClicked(ctx, 1)
+        and RPR.ImGui_IsWindowHovered(ctx)
+        and not RPR.ImGui_IsAnyItemHovered(ctx)
+        and RPR.ImGui_IsMouseHoveringRect(ctx, screen_x, screen_y, screen_x + row_w, screen_y + icon_h) then
+        RPR.ImGui_OpenPopup(ctx, DOCK_POPUP_ID)
+    end
 end
 
 ---------------------------------------------------------
@@ -1472,6 +1484,10 @@ local function draw_cycle()
     )
     local style_pop_count, color_pop_count = ApplyTheme(ctx, JKK_UI_SCALE)
 
+    if pending_dock_id ~= nil then
+        RPR.ImGui_SetNextWindowDockID(ctx, pending_dock_id)
+        pending_dock_id = nil
+    end
     local visible, open_flag = RPR.ImGui_Begin(
         ctx,
         "JKK_ReaTools",
@@ -1490,12 +1506,35 @@ local function draw_cycle()
         UpdateUIScale(window_width, window_height, GetDesignWidth())
 
         Theme.PushFont(ctx, JKK_UI_SCALE, "base")
-        if not RPR.ImGui_IsWindowDocked(ctx) and WindowChrome.header(ctx, "JKK ReaTools", "reatools") then
-            open = false
+        local docked = RPR.ImGui_IsWindowDocked(ctx)
+        if docked then
+            local dock_id = RPR.ImGui_GetWindowDockID(ctx)
+            if dock_id ~= 0 and dock_id ~= last_dock_id then
+                last_dock_id = dock_id
+                RPR.SetExtState("JKK_ReaTools", "last_dock_id", tostring(dock_id), true)
+            end
+        else
+            local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
+            local width = RPR.ImGui_GetContentRegionAvail(ctx)
+            local height = RPR.ImGui_GetFrameHeight(ctx)
+            local dock_click = RPR.ImGui_IsMouseClicked(ctx, 1)
+                and RPR.ImGui_IsWindowHovered(ctx)
+                and RPR.ImGui_IsMouseHoveringRect(ctx, x, y, x + width - height, y + height)
+            if WindowChrome.header(ctx, "JKK ReaTools", "reatools") then open = false end
+            if dock_click then RPR.ImGui_OpenPopup(ctx, DOCK_POPUP_ID) end
         end
         RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
 
-        DrawTopBar()
+        DrawTopBar(docked)
+        RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_WindowPadding(), 12, 10)
+        RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), 8, 6)
+        if RPR.ImGui_BeginPopup(ctx, DOCK_POPUP_ID) then
+            if RPR.ImGui_MenuItem(ctx, docked and "Undock window" or "Dock window") then
+                pending_dock_id = docked and 0 or last_dock_id
+            end
+            RPR.ImGui_EndPopup(ctx)
+        end
+        RPR.ImGui_PopStyleVar(ctx, 2)
         RPR.ImGui_Separator(ctx)
         DrawPanels()
         if not panel_visible.A then

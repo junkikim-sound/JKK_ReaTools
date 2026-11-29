@@ -136,7 +136,7 @@ end
 
 -- Keep left mouse handling on the window background so that title dragging
 -- and the existing double-click handlers work even while the dot is visible.
-function M.title(ctx, title, id, max_width, color, notice)
+function M.title(ctx, title, id, max_width, color, notice, row_height)
     notice = notice or M.update_available(id)
     if not notice then
         R.ImGui_Text(ctx, title)
@@ -159,8 +159,10 @@ function M.title(ctx, title, id, max_width, color, notice)
         local keyboard = R.ImGui_ConfigFlags_NavEnableKeyboard()
         if flags & keyboard == 0 then R.ImGui_SetConfigVar(ctx, flags_key, flags | keyboard) end
     end
-    local activated = R.ImGui_InvisibleButton(ctx, '##jkk_update_title_' .. id, width, height,
+    local button_height = row_height or height
+    local activated = R.ImGui_InvisibleButton(ctx, '##jkk_update_title_' .. id, width, button_height,
         nav | R.ImGui_ButtonFlags_MouseButtonMiddle())
+    y = y + (button_height - height) * 0.5
     local dl = R.ImGui_GetWindowDrawList(ctx)
     local dot_x, dot_y = x + width - radius - 1, y + radius + 1
     local text_end = x + width - dot_space
@@ -225,7 +227,8 @@ function M.header(ctx, title, id, subtitle)
     R.ImGui_AlignTextToFramePadding(ctx)
     R.ImGui_PushStyleColor(ctx, R.ImGui_Col_Text(), title_color)
     local title_x = R.ImGui_GetCursorPosX(ctx)
-    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2, title_color)
+    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2, title_color,
+        nil, id == 'reatools' and button_size or nil)
     R.ImGui_PopStyleColor(ctx, 1)
     if subtitle and subtitle ~= '' then
         local sub_color = 0x9A9A9AFF
