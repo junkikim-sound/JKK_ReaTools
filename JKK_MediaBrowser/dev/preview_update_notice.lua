@@ -8,29 +8,39 @@ end
 
 local dir = debug.getinfo(1, "S").source:match("^@(.+[/\\])")
 local shared = dir .. "../../JKK_Shared/Modules/"
+local theme = dofile(shared .. "JKK_Theme_Core.lua")
 local chrome = dofile(shared .. "JKK_WindowChrome.lua")
-_G.JKK_UpdateNotice = dofile(shared .. "JKK_UpdateNotice.lua")
-local notice = { installed = "1.0.4", latest = "1.0.5" }
-local ctx = r.ImGui_CreateContext("JKK Media Browser Update Notice Preview")
+local updates = dofile(shared .. "JKK_UpdateNotice.lua")
+local notice = {
+    installed = "1.0.4",
+    latest = "1.0.5",
+    changelog = "Renamed the full quit action to JKK_MediaBrowser_Quit.",
+}
+-- Feed the shared header a sample while keeping the real tooltip and click handler.
+function updates.notice(id)
+    if id == "mediabrowser" then return notice end
+end
+_G.JKK_UpdateNotice = updates
+
+local title = "JKK Media Browser"
+local ctx = r.ImGui_CreateContext(title .. " Update Notice Preview")
+local instructions = r.GetExtState("JKK_ReaTools", "language") == "ko"
+    and "제목이나 빨간 점에 마우스를 올리면 버전 정보가 표시됩니다. 클릭하면 ReaPack이 열립니다."
+    or "Hover over the title or red dot to see the available version. Click to open ReaPack."
 
 local function draw()
-    r.ImGui_SetNextWindowSize(ctx, 390, 88, r.ImGui_Cond_Once())
-    local visible, open = r.ImGui_Begin(ctx, "Media Browser Update Notice Preview", true, chrome.flags())
+    local style_vars, style_colors = theme.ApplyTheme(ctx, 1.0)
+    theme.PushFont(ctx, 1.0, "base")
+    r.ImGui_SetNextWindowSize(ctx, 460, 0, r.ImGui_Cond_Once())
+    local visible, open = r.ImGui_Begin(ctx, title .. "##update_notice_preview", true, chrome.flags())
     if visible then
-        local width = r.ImGui_GetContentRegionAvail(ctx)
-        local close_size = r.ImGui_GetFrameHeight(ctx)
-        local left = r.ImGui_GetCursorPosX(ctx)
-        r.ImGui_AlignTextToFramePadding(ctx)
-        chrome.icon(ctx, "mediabrowser", 19)
-        chrome.title(ctx, "JKK MEDIA BROWSER", "mediabrowser",
-            left + width - close_size - r.ImGui_GetCursorPosX(ctx), nil, notice)
-        r.ImGui_SameLine(ctx, 0, 0)
-        r.ImGui_SetCursorPosX(ctx, left + width - close_size)
-        if chrome.close_button(ctx, "##close_preview", close_size) then open = false end
-        r.ImGui_Separator(ctx)
-        r.ImGui_Text(ctx, "Hover over the red dot. Click to open ReaPack.")
+        if chrome.header(ctx, title, "mediabrowser") then open = false end
+        r.ImGui_TextWrapped(ctx, instructions)
         r.ImGui_End(ctx)
     end
+    theme.PopFont(ctx)
+    r.ImGui_PopStyleColor(ctx, style_colors)
+    r.ImGui_PopStyleVar(ctx, style_vars)
     if open then r.defer(draw) end
 end
 

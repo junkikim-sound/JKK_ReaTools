@@ -3,6 +3,7 @@ local M = {}
 local r = reaper
 local dir = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
 local section = 'JKK_ReaTools_Update'
+local changelog_section = section .. '_Changelog'
 local repository = 'JKK_ReaTools'
 local index_url = 'https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml'
 local max_bytes = 4 * 1024 * 1024
@@ -74,13 +75,17 @@ end
 function M.parse_index(xml, host)
     if type(xml) ~= 'string' or #xml > max_bytes or not utf8.len(xml)
         or xml:find('[%z\1-\8\11\12\14-\31]') then return nil end
-    local stack, versions, seen = {}, {}, {}
+    local stack, versions, changelogs, seen = {}, {}, {}, {}
     local pos, root = xml:sub(1, 3) == '\239\187\191' and 4 or 1, false
     while pos <= #xml do
         local parent = stack[#stack]
         local first = xml:find('<', pos, true) or (#xml + 1)
         local content = xml:sub(pos, first - 1)
-        if content:find(']]>', 1, true) or not decode(content) then return nil end
+        local decoded = decode(content)
+        if not decoded or content:find(']]>', 1, true) then return nil end
+        if parent and parent.changelog_chunks then
+            parent.changelog_chunks[#parent.changelog_chunks + 1] = decoded
+        end
         if content:find('%S') then
             if not parent or parent.structural then return nil end
             parent.text = true
@@ -93,7 +98,11 @@ function M.parse_index(xml, host)
         elseif xml:sub(first, first + 8) == '<![CDATA[' then
             local last = xml:find(']]>', first + 9, true)
             if not last or not parent or parent.structural then return nil end
-            if xml:sub(first + 9, last - 1):find('%S') then parent.text = true end
+            local cdata = xml:sub(first + 9, last - 1)
+            if parent.changelog_chunks then
+                parent.changelog_chunks[#parent.changelog_chunks + 1] = cdata
+            end
+            if cdata:find('%S') then parent.text = true end
             pos = last + 3
         elseif xml:sub(first, first + 4) == '<?xml' and not root and first <= 4 then
             local last = xml:find('?>', first + 5, true)
@@ -104,15 +113,22 @@ function M.parse_index(xml, host)
             if not last or not parent or parent.tag ~= name then return nil end
             if name == 'source' and parent.compatible and parent.text then
                 stack[#stack - 1].compatible = true
+            elseif parent.changelog_chunks then
+                stack[#stack - 1].changelog = table.concat(parent.changelog_chunks):match('^%s*(.-)%s*$')
             elseif name == 'version' and parent.compatible and parent.version then
                 local old = versions[parent.key]
-                if not old or (compare(parent.version, old) or 0) > 0 then versions[parent.key] = parent.version end
+                if not old or (compare(parent.version, old) or 0) > 0 then
+                    versions[parent.key] = parent.version
+                    changelogs[parent.key] = parent.changelog
+                end
             end
             stack[#stack] = nil
             pos = last + 1
         else
             local _, last, name = xml:find('^<([%a_][%w_.:-]*)', first)
-            if not last or #stack >= 32 or (parent and parent.tag == 'source') then return nil end
+            if not last or #stack >= 32 or (parent and (parent.tag == 'source' or parent.changelog_chunks)) then
+                return nil
+            end
             local attr, next_pos, empty = attributes(xml, last + 1)
             if not attr then return nil end
             local node = {tag = name, structural = true}
@@ -137,6 +153,9 @@ function M.parse_index(xml, host)
             elseif parent.tag == 'version' and name == 'source' then
                 node.structural = false
                 node.compatible = platform_matches(attr.platform, host)
+            elseif parent.tag == 'version' and name == 'changelog' then
+                node.structural = false
+                node.changelog_chunks = {}
             elseif name == 'metadata' or name == 'changelog' or not parent.structural then
                 if name == 'source' or name == 'version' then return nil end
                 node.structural = false
@@ -147,7 +166,7 @@ function M.parse_index(xml, host)
             pos = next_pos
         end
     end
-    if root and #stack == 0 then return versions end
+    if root and #stack == 0 then return versions, changelogs end
 end
 
 local function has_reapack()
@@ -246,9 +265,12 @@ function M.run_worker()
                 if not file then return end
                 local xml = file:read(max_bytes + 1)
                 file:close()
-                local ok, versions = pcall(M.parse_index, xml, host)
+                local ok, versions, changelogs = pcall(M.parse_index, xml, host)
                 if not ok or not versions then return end
-                for key, version in pairs(versions) do r.SetExtState(section, key, version, false) end
+                for key, version in pairs(versions) do
+                    r.SetExtState(section, key, version, false)
+                    r.SetExtState(changelog_section, key, changelogs[key] or '', false)
+                end
                 r.SetExtState(section, 'state', 'ready', false)
                 return
             end
@@ -269,9 +291,10 @@ local function read_notice(path)
         pcall(r.ReaPack_GetEntryInfo, entry, '', '', '', '', '', '')
     r.ReaPack_FreeEntry(entry)
     if not ok or not found or repo ~= repository or kind ~= 1 or type(flags) ~= 'number' or flags & 1 ~= 0 then return end
-    local latest = r.GetExtState(section, category .. '/' .. name)
+    local key = category .. '/' .. name
+    local latest = r.GetExtState(section, key)
     if latest ~= '' and (compare(latest, installed) or 0) > 0 then
-        return { installed = installed, latest = latest }
+        return { installed = installed, latest = latest, changelog = r.GetExtState(changelog_section, key) }
     end
 end
 
@@ -288,10 +311,11 @@ function M.notice(id)
 end
 
 function M.tooltip(notice)
-    if korean() then
-        return ('설치 버전 %s → 새 버전 %s\nReaPack에서 확인하려면 클릭하세요. 목록이 비어 있으면 Display → All을 선택하고, 목록을 갱신하려면 Display → Refresh repositories를 누르세요.'):format(notice.installed, notice.latest)
+    local text = ('%s -> %s'):format(notice.installed, notice.latest)
+    if notice.changelog and notice.changelog ~= '' then
+        text = text .. '\n' .. notice.changelog
     end
-    return ('Installed %s → Available %s\nClick to check in ReaPack. If the list is empty, select Display → All. Refresh with Display → Refresh repositories.'):format(notice.installed, notice.latest)
+    return text
 end
 
 function M.open()

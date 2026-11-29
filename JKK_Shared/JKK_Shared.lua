@@ -1,5 +1,7 @@
 -- @description JKK Shared
--- @version 1.0.3
+-- @version 1.0.4
+-- @changelog
+--   Show installed and available versions with the published changelog in update tooltips.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
