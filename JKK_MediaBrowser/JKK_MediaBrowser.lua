@@ -1,6 +1,6 @@
 -- @description JKK Media Browser
--- @version 1.0.63
--- @changelog Update Topbar
+-- @version 1.0.7
+-- @changelog 다중 선택 시 선택 갯수 반환
 -- @provides
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
 --   [darwin-arm64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

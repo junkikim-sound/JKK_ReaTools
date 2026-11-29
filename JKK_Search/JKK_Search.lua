@@ -1,8 +1,8 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.2
--- @changelog TEST
+-- @version 1.0.3
+-- @changelog esc로 닫기 기능 추가
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

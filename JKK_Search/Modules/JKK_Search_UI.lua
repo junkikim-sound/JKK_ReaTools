@@ -1046,8 +1046,7 @@ local function DrawSearchRow(ctx, P, now)
     local x0, y0 = RPR.ImGui_GetCursorScreenPos(ctx)
     local changed, new_q = RPR.ImGui_InputTextWithHint(ctx, "##jkk_search_query",
         MB and "Search FX, actions, tracks...  (!UCS, @folder, " .. MBKeyLabel() .. " → Media Browser )"
-            or "Search FX, instruments, actions, tracks...", query,
-        RPR.ImGui_InputTextFlags_EscapeClearsAll())
+            or "Search FX, instruments, actions, tracks...", query)
     RPR.ImGui_PopStyleVar(ctx, 2)
     if changed then query = new_q end
     -- 미니 결과 팝업 위치: 검색줄(타입 필터 ~ 입력창) 바로 아래, 같은 너비
@@ -1058,7 +1057,7 @@ local function DrawSearchRow(ctx, P, now)
         -- 같은 줄에 겹쳐 그려서 줄 높이/간격이 변하지 않게 (검색 시작 시 아래 여백이 생기지 않음)
         RPR.ImGui_SameLine(ctx, 0, 0)
         RPR.ImGui_SetCursorScreenPos(ctx, x0 + input_w - frame_h - 2 * S, y0)
-        if DrawnIconButton(ctx, P, "##jkk_search_clear", frame_h, false, "Clear (Esc)", "clear") then
+        if DrawnIconButton(ctx, P, "##jkk_search_clear", frame_h, false, "Clear", "clear") then
             query = ""
             focus_search = true
         end
@@ -1111,13 +1110,12 @@ end
 ----------------------------------------------------------
 -- 키보드
 ----------------------------------------------------------
-local function HandleKeys(ctx, query_before, rows_per_page)
-    local close = false
+local function HandleKeys(ctx, rows_per_page)
     if AnyPopupOpen(ctx) then
         if Pressed(ctx, RPR.ImGui_Key_Escape(), false) then esc_close_popup = true end
-        return false
+        return
     end
-    if not RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows()) then return false end
+    if not RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows()) then return end
 
     local ctrl, shift = IsCtrlDown(ctx), IsShiftDown(ctx)
     local n = #results
@@ -1173,17 +1171,6 @@ local function HandleKeys(ctx, query_before, rows_per_page)
         end
     end
 
-    if Pressed(ctx, RPR.ImGui_Key_Escape(), false) then
-        if msel_count > 0 then
-            ClearMulti()
-        elseif query_before == "" then
-            close = true
-        elseif query ~= "" then
-            query = ""
-            focus_search = true
-        end
-    end
-    return close
 end
 
 ----------------------------------------------------------
@@ -2461,19 +2448,21 @@ end
 -- 메인 그리기 (true 반환 시 창 닫기)
 ----------------------------------------------------------
 function UI.Draw(ctx)
+    -- 미니 결과 팝업(별도 창)에 포커스가 있어도 JKK Search가 포커스를 가진 것으로 본다
+    local focused = RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
+        or mini_focused
+    if focused and not AnyPopupOpen(ctx) and Pressed(ctx, RPR.ImGui_Key_Escape(), false) then
+        return true
+    end
+
     S = UI.ComputeScale()
     local P = BuildPalette()
     local close = false
-    local query_before = query
     local expanded_at_start = expanded
     if esc_close_popup and not AnyPopupOpen(ctx) then esc_close_popup = false end
 
     if was_building and not Index.building then OnIndexBuilt() end
     was_building = Index.building
-
-    -- 미니 결과 팝업(별도 창)에 포커스가 있어도 JKK Search가 포커스를 가진 것으로 본다
-    local focused = RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
-        or mini_focused
     if Sel and Sel.Update then Sel.Update(focused) end
 
     local now = RPR.time_precise()
@@ -2551,7 +2540,7 @@ function UI.Draw(ctx)
     end
 
     UpdateDrag(ctx)
-    if HandleKeys(ctx, query_before, rows_per_page) then close = true end
+    HandleKeys(ctx, rows_per_page)
 
     DrawRowMenu(ctx, P)
     DrawTargetPopup(ctx, P)

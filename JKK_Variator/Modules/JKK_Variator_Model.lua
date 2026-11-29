@@ -22,7 +22,7 @@ Model.MIN_DT = 0.002          -- seconds: minimum distance between random points
 Model.POINTS_MAX = 12
 Model.COUNT_MAX = 12
 Model.GAP_MAX = 10
-Model.GAP_GRID_MAX = 64       -- grid Gap: number of grid divisions between set starts
+Model.GAP_GRID_MAX = 20       -- grid Gap: number of grid divisions between set starts
 
 Model.RANGES = {
     volume   = { lo = -24, hi = 24,  unit = "dB" },

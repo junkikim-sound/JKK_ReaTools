@@ -1,7 +1,8 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
+-- @changelog 최대 베리에이션 갯수 조정
 -- @provides
 --   [nomain] Modules/JKK_Variator_Item.lua
 --   [nomain] Modules/JKK_Variator_Layout.lua

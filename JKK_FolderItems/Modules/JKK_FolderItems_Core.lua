@@ -533,6 +533,45 @@ function M.track_index(track)
     return to_int(R.GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"))
 end
 
+-- Duplicate Tracks can give a copied Folder Item group a new ID. Recognize
+-- it only when every holder still belongs to the same copied owner.
+local function recognize_remapped_folder_groups(model)
+    local candidates = {}
+    for _, key in ipairs(model.order) do
+        local it = model.items[key]
+        if it.is_fi and it.copy and it.self == it.owner_key and it.group > 0 and it.group ~= it.assigned then
+            local gid = it.group
+            if candidates[gid] == nil then
+                candidates[gid] = { owner = it, members = {} }
+            else
+                candidates[gid] = false
+            end
+        end
+    end
+    if not next(candidates) then return end
+
+    for _, key in ipairs(model.order) do
+        local it = model.items[key]
+        local candidate = candidates[it.group]
+        if candidate then
+            local owner = candidate.owner
+            local parent = model.tracks[it.track].parent
+            while parent and parent ~= owner.track do parent = model.tracks[parent].parent end
+            if it.copy and it.owner_key == owner.self and it.assigned == owner.assigned
+                and (it == owner or parent == owner.track) then
+                candidate.members[#candidate.members + 1] = it
+            else
+                candidates[it.group] = false
+            end
+        end
+    end
+    for _, candidate in pairs(candidates) do
+        if candidate and #candidate.members > 1 then
+            for _, it in ipairs(candidate.members) do it.base_group = 0 end
+        end
+    end
+end
+
 -- 현재 활성 프로젝트의 트랙 트리와 모든 아이템을 읽는다 (Lua 캐시를 신뢰하지 않고 매 실행마다 재구성)
 function M.read_model()
     local model = { tracks = {}, items = {}, order = {} }
@@ -617,6 +656,7 @@ function M.read_model()
             t.items[#t.items + 1] = key
         end
     end
+    recognize_remapped_folder_groups(model)
     return model
 end
 

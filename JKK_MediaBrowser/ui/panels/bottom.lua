@@ -837,7 +837,11 @@ local function draw_info_body(ctx,state,source,preview,width)
   end
   local avail=r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx) or width or 1000
   local start_x=r.ImGui_GetCursorPosX and r.ImGui_GetCursorPosX(ctx)
+  local count_label=count>1 and string.format('(%d)',count) or nil
   local transfer_w=combo_w+arrow_w*2+space*3+button_w
+  if count_label then
+    transfer_w=transfer_w+space+(text_width and text_width(ctx,count_label) or #count_label*7)
+  end
   -- Sum Mono is a separate preview option, never part of the channels table.
   local mono_preview=preview or state.audio_preview
   if state.midi_active_path then
@@ -917,6 +921,11 @@ local function draw_info_body(ctx,state,source,preview,width)
   end
   if styled=='fallback' then r.ImGui_PopStyleColor(ctx,1)
   elseif styled then pcall(state.theme.PopButton,ctx) end
+  if count_label then
+    r.ImGui_SameLine(ctx,0,space)
+    if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
+    r.ImGui_Text(ctx,count_label)
+  end
   if cx and type(r.ImGui_GetWindowDrawList)=='function' and type(r.ImGui_DrawList_AddText)=='function' then
     local tw=r.ImGui_CalcTextSize and r.ImGui_CalcTextSize(ctx,display) or #display*7
     local font_h=r.ImGui_GetTextLineHeight and r.ImGui_GetTextLineHeight(ctx) or 16
