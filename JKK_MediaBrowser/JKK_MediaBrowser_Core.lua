@@ -15,6 +15,11 @@ if not script_dir then
   return
 end
 
+package.path = script_dir .. "/?.lua;" .. script_dir .. "/?/init.lua;" .. package.path
+
+local Resident=require('ui.shell.resident_bridge')
+Resident.unregister_startup_action(reaper)
+
 -- This fallback also runs when the Shared package cannot be loaded.
 local shared_ok, shared_deps = pcall(dofile, script_dir .. "/../JKK_Shared/Modules/JKK_Dependencies.lua")
 if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
@@ -24,7 +29,6 @@ else
     shared_ok = false
 end
 if not shared_ok then
-    package.path = script_dir .. "/?.lua;" .. script_dir .. "/?/init.lua;" .. package.path
     local shown, verdict = pcall(function()
         return require("setup.wizard").startup(reaper, { script_dir = script_dir, shared_failed = true })
     end)
@@ -45,13 +49,10 @@ if not shared_ok then
     return
 end
 
-package.path = script_dir .. "/?.lua;" .. script_dir .. "/?/init.lua;" .. package.path
-
 -- Claim one REAPER-session resident owner BEFORE loading the large UI tree.
 -- Repeated actions must use JKK_MediaBrowser.lua, the user-facing
 -- short-lived command sender. This resident core keeps its Lua tables in memory
 -- while the UI is hidden; do not assign shortcuts directly to this file.
-local Resident=require('ui.shell.resident_bridge')
 local lease,lease_error=Resident.claim(reaper)
 if not lease then
   -- A direct launch cannot bypass the resident singleton. (The native

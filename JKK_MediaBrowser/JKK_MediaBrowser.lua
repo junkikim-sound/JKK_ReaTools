@@ -1,5 +1,5 @@
 -- @description JKK Media Browser
--- @version 1.0.4
+-- @version 1.0.5
 -- @provides
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
 --   [darwin-arm64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -66,9 +66,8 @@
 --   [nomain] database/sqlite/result_set.lua
 --   [nomain] database/sqlite/schema.lua
 --   [nomain] database/sqlite/search_index.lua
---   [main] JKK_Cache_Manager.lua
 --   [nomain] JKK_MediaBrowser_Core.lua
---   [main] JKK_MediaBrowser_Exit_Resident.lua
+--   [main] JKK_MediaBrowser_Quit.lua
 --   [main] JKK_MediaBrowser_Reveal_Source.lua
 --   [nomain] native/audio_batch.lua
 --   [win64 nomain] native/jkk_audio_batch.exe

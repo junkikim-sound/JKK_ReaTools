@@ -110,6 +110,17 @@ function M.request(r,command,payload)
   return true
 end
 
+function M.unregister_startup_action(r)
+  local path=read(r,'startup_action')
+  if path=='' then return true end
+  local ok,id=pcall(r.AddRemoveReaScript,false,0,path,true)
+  if not ok or type(id)~='number' or id<=0 then
+    return false,'Could not remove temporary resident script action: '..tostring(id)
+  end
+  write(r,'startup_action','')
+  return true
+end
+
 function M.launch(r,core_path,initial_command,initial_payload)
   r=r or reaper
   if M.is_live(r) then return M.request(r,initial_command or 'toggle',initial_payload) end
@@ -117,6 +128,8 @@ function M.launch(r,core_path,initial_command,initial_payload)
     return false,'REAPER script action registration APIs unavailable'
   end
   if type(core_path)~='string' or core_path=='' then return false,'Core path missing' end
+  local cleaned,cleanup_error=M.unregister_startup_action(r)
+  if not cleaned then return false,cleanup_error end
   -- Reserve the cold-start slot before dispatching Main_OnCommand. Repeated
   -- launcher calls while the action is starting must NOT spawn another core.
   local base=math.floor(tonumber(read(r,'sequence')) or 0)
@@ -139,17 +152,26 @@ function M.launch(r,core_path,initial_command,initial_payload)
     end
     post(r,initial_command)
   end
-  -- AddRemoveReaScript returns the registered action's numeric command ID.
-  -- This also installs the action on first use if the core wasn't registered.
+  -- Register temporarily so REAPER gives the Core its own deferred script
+  -- lifecycle. The Core removes the action as soon as it starts.
   local ok,id=pcall(r.AddRemoveReaScript,true,0,core_path,false)
   if not ok or type(id)~='number' or id<=0 then
     write(r,'status','stopped')
     return false,'Could not register resident script action: '..tostring(id)
   end
+  write(r,'startup_action',core_path)
   local dispatched,err=pcall(r.Main_OnCommand,id,0)
-  if not dispatched then
+  local core_entered=read(r,'startup_action')==''
+  cleaned,cleanup_error=M.unregister_startup_action(r)
+  if status(r)=='launching' then
     write(r,'status','stopped')
+  end
+  if not cleaned then return false,cleanup_error end
+  if not dispatched then
     return false,'Could not run resident script action: '..tostring(err)
+  end
+  if not core_entered and not M.is_live(r) then
+    return false,'Resident script action did not start'
   end
   return true,'launched'
 end

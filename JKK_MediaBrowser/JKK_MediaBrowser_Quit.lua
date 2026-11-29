@@ -1,5 +1,5 @@
 -- @noindex
--- JKK Media Browser | FULLY EXIT RESIDENT CORE (Phase 4)
+-- JKK Media Browser | Quit
 -- Optional REAPER action: releases the in-memory search model on next defer.
 if reaper.defer then reaper.defer(function() end) end
 local source=debug.getinfo(1,'S').source or ''
