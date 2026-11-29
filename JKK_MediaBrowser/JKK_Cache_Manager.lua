@@ -9,6 +9,30 @@ if not root then
   r.ShowMessageBox('Keep this script in the JKK_MediaBrowser folder.','JKK Cache Manager',0)
   return
 end
+-- This fallback also runs when the Shared package cannot be loaded.
+local shared_ok, shared_deps = pcall(dofile, (root .. "/../JKK_Shared/Modules/") .. "JKK_Dependencies.lua")
+if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
+    local ok, ready = pcall(shared_deps.init_shared, "cache_manager", path)
+    shared_ok = ok and ready
+else
+    shared_ok = false
+end
+if not shared_ok then
+    local ko = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
+    local message = ko and "ReaPack에서 JKK Shared를 설치, 업데이트 또는 재설치한 뒤 다시 실행하세요."
+        or "Install, update, or reinstall JKK Shared in ReaPack, then run this action again."
+    if reaper.ReaPack_BrowsePackages then
+        local question = ko and "\n\nReaPack에서 JKK Shared를 검색할까요?" or "\n\nSearch for JKK Shared in ReaPack?"
+        if reaper.ShowMessageBox(message .. question, "JKK Shared", 4) == 6 then
+            reaper.ReaPack_BrowsePackages("JKK Shared")
+        end
+    else
+        local guide = ko and "\n\nhttps://reapack.com/에서 ReaPack을 설치하고 Extensions → ReaPack → Import repositories에 아래 주소를 등록하세요."
+            or "\n\nInstall ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories."
+        reaper.ShowMessageBox(message .. guide .. "\nhttps://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml", "JKK Shared", 0)
+    end
+    return
+end
 package.path=root..'/?.lua;'..root..'/?/init.lua;'..package.path
 local loaded,Manager=pcall(require,'visualizer.cache.cache_manager')
 if not loaded then
@@ -19,6 +43,7 @@ if type(r.ImGui_CreateContext)~='function' then
   r.ShowMessageBox('ReaImGui is required. Install/enable ReaImGui first.','JKK Cache Manager',0)
   return
 end
+local Chrome=dofile(root..'/../JKK_Shared/Modules/JKK_WindowChrome.lua')
 local ctx=r.ImGui_CreateContext('JKK Cache Manager')
 local state={open=true,root='',scan=nil,inventory=nil,notice='',selected={},page=1,
   pending=nil}
@@ -119,9 +144,10 @@ local function draw()
   if r.ImGui_SetNextWindowSize then
     r.ImGui_SetNextWindowSize(ctx,970,650,r.ImGui_Cond_FirstUseEver and r.ImGui_Cond_FirstUseEver() or 0)
   end
-  local visible,open=r.ImGui_Begin(ctx,'JKK CACHE MANAGER##standalone',state.open)
+  local visible,open=r.ImGui_Begin(ctx,'JKK CACHE MANAGER##standalone',state.open,Chrome.flags())
   if open~=nil then state.open=open end
   if visible then
+    if Chrome.header(ctx,'JKK Cache Manager','cache_manager') then state.open=false end
     r.ImGui_Text(ctx,'JKKSP02 spectrogram caches only | Manual management | No automatic deletion')
     r.ImGui_Text(ctx,'Close the main JKK browser before importing/deleting/compacting.')
     r.ImGui_Separator(ctx)

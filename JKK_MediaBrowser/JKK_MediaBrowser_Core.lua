@@ -15,6 +15,36 @@ if not script_dir then
   return
 end
 
+-- This fallback also runs when the Shared package cannot be loaded.
+local shared_ok, shared_deps = pcall(dofile, script_dir .. "/../JKK_Shared/Modules/JKK_Dependencies.lua")
+if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
+    local ok, ready = pcall(shared_deps.init_shared, "mediabrowser", script_path)
+    shared_ok = ok and ready
+else
+    shared_ok = false
+end
+if not shared_ok then
+    package.path = script_dir .. "/?.lua;" .. script_dir .. "/?/init.lua;" .. package.path
+    local shown, verdict = pcall(function()
+        return require("setup.wizard").startup(reaper, { script_dir = script_dir, shared_failed = true })
+    end)
+    if shown and verdict == "stop" then return end
+    local ko = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
+    local message = ko and "ReaPack에서 JKK Shared를 설치, 업데이트 또는 재설치한 뒤 다시 실행하세요."
+        or "Install, update, or reinstall JKK Shared in ReaPack, then run this action again."
+    if reaper.ReaPack_BrowsePackages then
+        local question = ko and "\n\nReaPack에서 JKK Shared를 검색할까요?" or "\n\nSearch for JKK Shared in ReaPack?"
+        if reaper.ShowMessageBox(message .. question, "JKK Shared", 4) == 6 then
+            reaper.ReaPack_BrowsePackages("JKK Shared")
+        end
+    else
+        local guide = ko and "\n\nhttps://reapack.com/에서 ReaPack을 설치하고 Extensions → ReaPack → Import repositories에 아래 주소를 등록하세요."
+            or "\n\nInstall ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories."
+        reaper.ShowMessageBox(message .. guide .. "\nhttps://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml", "JKK Shared", 0)
+    end
+    return
+end
+
 package.path = script_dir .. "/?.lua;" .. script_dir .. "/?/init.lua;" .. package.path
 
 -- Claim one REAPER-session resident owner BEFORE loading the large UI tree.

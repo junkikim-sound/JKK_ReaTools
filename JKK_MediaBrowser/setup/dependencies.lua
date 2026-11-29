@@ -11,8 +11,8 @@ It never scans libraries, opens a database or touches the network.
   local Deps = require('setup.dependencies')
   local report = Deps.check(reaper, { script_dir = dir, engine_pref = 'auto', full = false })
   report.items            -- ordered list (see ITEMS)
-  report.by_id[id]        -- reaper | reaimgui | sws | js | reapack | sqlite | filedrag
-  report.required_ok      -- false: the browser cannot start (ReaImGui)
+  report.by_id[id]        -- reaper | shared | reaimgui | sws | js | reapack | sqlite | filedrag
+  report.required_ok      -- false: at least one required component needs attention
   report.attention        -- recommended items that are not READY (startup notice)
   report.signature        -- '' when nothing needs attention
   Deps.detail(item)       -- translated detail text (call while drawing)
@@ -32,6 +32,8 @@ local Installer = require('setup.extension_installer')
 local M = {}
 
 M.MIN_REAIMGUI = { 0, 10, 0 }
+local SHARED_MIN = '1.0.3'
+local MODULE_DIR = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
 M.SETUP_SECTION = 'JKK_MediaBrowser_Setup' -- never the shared JKK_ReaTools section
 M.DISMISS_KEY = 'dismissed_signature'
 
@@ -43,6 +45,7 @@ M.STATUS_LABEL = {
 M.LEVEL_LABEL = { required = 'Required', recommended = 'Recommended', optional = 'Optional', info = 'Info' }
 
 M.URL = {
+  shared = 'https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml',
   reaimgui = 'https://github.com/cfillion/reaimgui',
   sws = 'https://www.sws-extension.org/',
   js = 'https://forum.cockos.com/showthread.php?t=212174',
@@ -176,6 +179,37 @@ local function check_reaper(r)
   local os_name = tostring(call(r, 'GetOS') or '')
   set_detail(it, 'Operating system: %s', os_name ~= '' and os_name or 'Unknown')
   it.os = os_name
+  return it
+end
+
+local function check_shared(init_failed)
+  local it = item('shared', 'JKK Shared', 'required', SHARED_MIN .. '+')
+  it.reapack_filter, it.url = 'JKK Shared', M.URL.shared
+  local path = MODULE_DIR .. '../../JKK_Shared/Modules/JKK_Dependencies.lua'
+  local chunk = loadfile(path)
+  if not chunk then
+    local file = io.open(path, 'rb')
+    if file then file:close(); it.status = 'incomplete' end
+  else
+    local ok, shared = pcall(chunk)
+    if ok and type(shared) == 'table' then
+      it.detected = shared.shared_version or ''
+      if type(shared.check_shared) ~= 'function' or M.compare_versions(it.detected, SHARED_MIN) == -1 then
+        it.status = 'outdated'
+      else
+        local checked, ready = pcall(shared.check_shared)
+        it.status = checked and ready and 'ready' or 'incomplete'
+      end
+    else
+      it.status = 'incomplete'
+    end
+  end
+  if init_failed and it.status == 'ready' then it.status = 'incomplete' end
+  if it.status == 'ready' then
+    set_detail(it, 'JKK Shared is ready.')
+  else
+    set_detail(it, 'Install, update, or reinstall JKK Shared in ReaPack, then run this action again.')
+  end
   return it
 end
 
@@ -314,6 +348,7 @@ function M.check(r, opts)
 
   add(check_reaper(r))
   report.os = report.by_id.reaper.os
+  add(check_shared(opts.shared_failed))
   add(check_reaimgui(r))
   add(check_api_group(r, 'sws', 'SWS', M.SWS_API, 'CF_GetSWSVersion', M.URL.sws, 'SWS',
     'audio preview, Locate in Explorer and clipboard copy are limited or disabled.'))

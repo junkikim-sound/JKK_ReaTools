@@ -386,19 +386,21 @@ Nothing was changed. You can copy the file by hand while REAPER is closed:\
   ["Failed:"] = "실패:",
   ["ReaPack: install these packages: %s. The ReaPack package browser opens when you close this message; search for the next name in its filter box."] = "ReaPack: 다음 패키지를 설치하세요: %s. 이 메시지를 닫으면 ReaPack 패키지 브라우저가 열립니다. 다음 이름은 필터 칸에서 검색하세요.",
   ["Restart REAPER to finish: quit REAPER completely and start it again. New or updated extensions load only when REAPER starts."] = "마무리하려면 REAPER를 재시작하세요: REAPER를 완전히 종료한 뒤 다시 실행합니다. 새로 설치하거나 업데이트한 확장은 REAPER가 시작할 때만 로드됩니다.",
-  ["JKK Media Browser cannot start until ReaImGui is installed."] = "ReaImGui를 설치하기 전에는 JKK Media Browser를 시작할 수 없습니다.",
+  ["JKK Shared is ready."] = "JKK Shared가 준비되었습니다.",
+  ["Install, update, or reinstall JKK Shared in ReaPack, then run this action again."] = "ReaPack에서 JKK Shared를 설치, 업데이트 또는 재설치한 뒤 다시 실행하세요.",
+  ["Install ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories."] = "https://reapack.com/에서 ReaPack을 설치하고 Extensions → ReaPack → Import repositories에 아래 주소를 등록하세요.",
   ["Until then JKK Media Browser keeps using what is loaded now (the standard database if JKK SQLite is not loaded yet)."] = "그때까지 JKK Media Browser는 지금 로드된 것으로 동작합니다(JKK SQLite가 아직 로드되지 않았다면 기본 데이터베이스).",
   ["Everything needed is installed."] = "필요한 것이 모두 설치되어 있습니다.",
   ["This wizard checks what JKK Media Browser needs and helps you install it, step by step:\
 \
-1. Required: ReaImGui\
+1. Required: JKK Shared, ReaImGui\
 2. Recommended: SWS, js_ReaScriptAPI\
 3. JKK extensions: JKK SQLite (high-speed database), JKK FileDrag (optional)\
 4. Restart REAPER\
 \
 Nothing is downloaded or installed without your confirmation."] = "이 마법사는 JKK Media Browser에 필요한 것을 확인하고 단계별로 설치를 돕습니다:\
 \
-1. 필수: ReaImGui\
+1. 필수: JKK Shared, ReaImGui\
 2. 권장: SWS, js_ReaScriptAPI\
 3. JKK 확장: JKK SQLite(고속 데이터베이스), JKK FileDrag(선택)\
 4. REAPER 재시작\

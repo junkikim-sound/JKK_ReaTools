@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
@@ -31,23 +31,31 @@
 local jkk_dir = debug.getinfo(1, "S").source:sub(2):match("^(.+[/\\])") or ""
 local jkk_root = jkk_dir:gsub("[^/\\]+[/\\]$", "")
 local jkk_shared_dir = jkk_root .. "JKK_Shared/Modules/"
-local load_shared = loadfile(jkk_shared_dir .. "JKK_Dependencies.lua")
-if not load_shared then
-    local korean = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
-    local message = korean and "ReaPack에서 JKK Shared를 설치한 뒤 다시 실행하세요."
-        or "Install JKK Shared from ReaPack, then run this action again."
+-- This fallback also runs when the Shared package cannot be loaded.
+local shared_ok, shared_deps = pcall(dofile, jkk_shared_dir .. "JKK_Dependencies.lua")
+if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
+    local ok, ready = pcall(shared_deps.init_shared, "reatools", debug.getinfo(1, "S").source:sub(2))
+    shared_ok = ok and ready
+else
+    shared_ok = false
+end
+if not shared_ok then
+    local ko = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
+    local message = ko and "ReaPack에서 JKK Shared를 설치, 업데이트 또는 재설치한 뒤 다시 실행하세요."
+        or "Install, update, or reinstall JKK Shared in ReaPack, then run this action again."
     if reaper.ReaPack_BrowsePackages then
-        local question = korean and "\n\nReaPack에서 JKK Shared를 열까요?"
-            or "\n\nOpen JKK Shared in ReaPack?"
+        local question = ko and "\n\nReaPack에서 JKK Shared를 검색할까요?" or "\n\nSearch for JKK Shared in ReaPack?"
         if reaper.ShowMessageBox(message .. question, "JKK Shared", 4) == 6 then
-            reaper.ReaPack_BrowsePackages('"JKK Shared"')
+            reaper.ReaPack_BrowsePackages("JKK Shared")
         end
     else
-        reaper.ShowMessageBox(message, "JKK Shared", 0)
+        local guide = ko and "\n\nhttps://reapack.com/에서 ReaPack을 설치하고 Extensions → ReaPack → Import repositories에 아래 주소를 등록하세요."
+            or "\n\nInstall ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories."
+        reaper.ShowMessageBox(message .. guide .. "\nhttps://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml", "JKK Shared", 0)
     end
     return
 end
-if not load_shared().require_reaimgui() then return end
+if not shared_deps.require_reaimgui() then return end
 
 local RPR = reaper
 local WindowChrome = dofile(jkk_shared_dir .. 'JKK_WindowChrome.lua')
@@ -1140,6 +1148,13 @@ local function DrawTopBar()
     local show_close = not RPR.ImGui_IsWindowDocked(ctx)
 
     Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
+    local update = WindowChrome.update_available("reatools")
+    if update then
+        Theme.PushText(ctx, "accent")
+        WindowChrome.title(ctx, "JKK REATOOLS", "reatools", row_w, nil, update)
+        Theme.PopText(ctx)
+        row_y = RPR.ImGui_GetCursorPosY(ctx)
+    end
     RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), S(8), 0)
     -- Home / Memo / Settings use the same frameless icon button as the Search header.
     local function TopBarButton(id, icon, label, active_style)

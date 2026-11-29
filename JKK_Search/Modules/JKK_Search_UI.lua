@@ -867,7 +867,8 @@ local function DrawHeader(ctx, P)
     RPR.ImGui_AlignTextToFramePadding(ctx)
     if deps.chrome.icon then deps.chrome.icon(ctx, "search", 17 * S, P.important) end
     Theme.PushText(ctx, "accent")
-    RPR.ImGui_Text(ctx, "JKK SEARCH")
+    local title_max = count_x - RPR.ImGui_GetCursorPosX(ctx) - TextW(ctx, "v" .. VERSION) - 8 * S
+    deps.chrome.title(ctx, "JKK SEARCH", "search", title_max)
     Theme.PopText(ctx)
     RPR.ImGui_SameLine(ctx, 0, 8 * S)
     RPR.ImGui_PushStyleColor(ctx, RPR.ImGui_Col_Text(), P.faint)

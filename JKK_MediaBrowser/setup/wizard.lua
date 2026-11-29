@@ -11,7 +11,7 @@ when ReaImGui is missing (docs/INSTALL_SETUP_SPEC.md §3.4, §4).
   local verdict, report = Wizard.startup(reaper, { script_dir = dir })  -- 'continue' | 'stop'
   local result = Wizard.run(reaper, { script_dir = dir, engine_pref = 'auto' })
 
-Steps: 1 required (ReaImGui) -> 2 recommended (SWS, js_ReaScriptAPI)
+Steps: 1 required (JKK Shared, ReaImGui) -> 2 recommended (SWS, js_ReaScriptAPI)
        -> 3 JKK extensions (copy SQLite / FileDrag) -> 4 restart notice.
 Nothing is downloaded, installed or opened without a Yes from the user.
 ReaPack's package browser and websites open only after the user chose them.
@@ -48,7 +48,7 @@ local function ask(ctx, text, kind) return ctx.message(text, M.TITLE, kind or MB
 
 local function check_opts(opts, full)
   local pref = opts.engine_pref or Deps.engine_preference(opts.script_dir)
-  return { script_dir = opts.script_dir, engine_pref = pref, full = full }
+  return { script_dir = opts.script_dir, engine_pref = pref, full = full, shared_failed = opts.shared_failed }
 end
 
 function M.status_line(it)
@@ -63,6 +63,16 @@ local function lines(list)
   local out = {}
   for _, it in ipairs(list) do
     if it.status ~= 'info' then out[#out + 1] = M.status_line(it) end
+  end
+  return table.concat(out, '\n')
+end
+
+local function missing_required(report)
+  local out = {}
+  for _, it in ipairs(report.items) do
+    if it.level == 'required' and not Deps.is_ready(it) then
+      out[#out + 1] = M.status_line(it) .. '\n  ' .. Deps.detail(it)
+    end
   end
   return table.concat(out, '\n')
 end
@@ -95,6 +105,12 @@ local function guide_component(ctx, report, it, step, result)
       result.reapack_filters[#result.reapack_filters + 1] = it.reapack_filter
       result.restart = true
     end
+    return 'ok'
+  end
+  if it.id == 'shared' then
+    ask(ctx, head .. '\n\n' .. body .. '\n\n'
+      .. T('Install ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories.')
+      .. '\n' .. it.url, MB_OK)
     return 'ok'
   end
   local text = head .. '\n\n' .. body .. '\n\n'
@@ -194,7 +210,8 @@ local function finish(ctx, report, result)
   end
   if not fresh.required_ok then
     out[#out + 1] = ''
-    out[#out + 1] = T('JKK Media Browser cannot start until ReaImGui is installed.')
+    out[#out + 1] = T('JKK Media Browser cannot start because a required component is missing or too old:')
+    out[#out + 1] = missing_required(fresh)
   elseif result.restart then
     out[#out + 1] = T('Until then JKK Media Browser keeps using what is loaded now (the standard database if JKK SQLite is not loaded yet).')
   end
@@ -213,14 +230,14 @@ function M.run(r, opts, _)
   ctx.allow_replace = opts.allow_replace
   local report = Deps.check(r, check_opts(opts, true))
   local result = { copied = {}, failed = {}, reapack_filters = {}, notes = {}, restart = false }
-  local intro = T('This wizard checks what JKK Media Browser needs and helps you install it, step by step:\n\n1. Required: ReaImGui\n2. Recommended: SWS, js_ReaScriptAPI\n3. JKK extensions: JKK SQLite (high-speed database), JKK FileDrag (optional)\n4. Restart REAPER\n\nNothing is downloaded or installed without your confirmation.')
+  local intro = T('This wizard checks what JKK Media Browser needs and helps you install it, step by step:\n\n1. Required: JKK Shared, ReaImGui\n2. Recommended: SWS, js_ReaScriptAPI\n3. JKK extensions: JKK SQLite (high-speed database), JKK FileDrag (optional)\n4. Restart REAPER\n\nNothing is downloaded or installed without your confirmation.')
     .. '\n\n' .. T('Current status:') .. '\n' .. lines(report.items)
   if ask(ctx, intro, MB_OKCANCEL) ~= OK then
     result.aborted = true
     result.report = report
     return result
   end
-  for step, ids in ipairs({ { 'reaimgui' }, { 'sws', 'js' } }) do
+  for step, ids in ipairs({ { 'shared', 'reaimgui' }, { 'sws', 'js' } }) do
     for _, id in ipairs(ids) do
       local it = report.by_id[id]
       if it and not Deps.is_ready(it) then
@@ -243,12 +260,12 @@ function M.startup(r, opts)
   r = r or reaper
   opts = opts or {}
   local ctx = context(r, opts)
-  pcall(Installer.cleanup_old, r)
+  if not opts.shared_failed then pcall(Installer.cleanup_old, r) end
   local report = Deps.check(r, check_opts(opts, false))
   M.last_report = report
   if not report.required_ok then
     local text = T('JKK Media Browser cannot start because a required component is missing or too old:')
-      .. '\n\n' .. lines({ report.by_id.reaimgui }) .. '\n' .. Deps.detail(report.by_id.reaimgui)
+      .. '\n\n' .. missing_required(report)
       .. '\n\n' .. T('Yes: open the setup wizard.\nNo: close JKK Media Browser.')
     if ask(ctx, text, MB_YESNO) == YES then M.run(r, opts, report) end
     return 'stop', report

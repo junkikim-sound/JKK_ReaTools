@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_canvas.lua
@@ -13,20 +13,46 @@
 -- he helped some features(lighter Editor saving, Target FPS setting, Low CPU Mode)
 --========================================================
 
+local script_dir=debug.getinfo(1,'S').source:sub(2):match('^(.*[/\\])') or ''
+local shared_dir = script_dir .. "../JKK_Shared/Modules/"
+-- This fallback also runs when the Shared package cannot be loaded.
+local shared_ok, shared_deps = pcall(dofile, shared_dir .. "JKK_Dependencies.lua")
+if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
+    local ok, ready = pcall(shared_deps.init_shared, "visualizer", debug.getinfo(1, "S").source:sub(2))
+    shared_ok = ok and ready
+else
+    shared_ok = false
+end
+if not shared_ok then
+    local ko = reaper.GetExtState("JKK_ReaTools", "language") == "ko"
+    local message = ko and "ReaPack에서 JKK Shared를 설치, 업데이트 또는 재설치한 뒤 다시 실행하세요."
+        or "Install, update, or reinstall JKK Shared in ReaPack, then run this action again."
+    if reaper.ReaPack_BrowsePackages then
+        local question = ko and "\n\nReaPack에서 JKK Shared를 검색할까요?" or "\n\nSearch for JKK Shared in ReaPack?"
+        if reaper.ShowMessageBox(message .. question, "JKK Shared", 4) == 6 then
+            reaper.ReaPack_BrowsePackages("JKK Shared")
+        end
+    else
+        local guide = ko and "\n\nhttps://reapack.com/에서 ReaPack을 설치하고 Extensions → ReaPack → Import repositories에 아래 주소를 등록하세요."
+            or "\n\nInstall ReaPack from https://reapack.com/ and add the URL below in Extensions → ReaPack → Import repositories."
+        reaper.ShowMessageBox(message .. guide .. "\nhttps://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml", "JKK Shared", 0)
+    end
+    return
+end
+if not shared_deps.require_reaimgui() then return end
+
 -- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
 if reaper.set_action_options then reaper.set_action_options(1 | 4) end
 reaper.atexit(function()
     if reaper.set_action_options then reaper.set_action_options(8) end
 end)
-local jkk_theme_core_path = reaper.GetResourcePath() .. "/Scripts/JKK_ReaTools/JKK_Shared/Modules/JKK_Theme_Core.lua"
+local jkk_theme_core_path = shared_dir .. "JKK_Theme_Core.lua"
 local JKK_Theme = (reaper.file_exists(jkk_theme_core_path) and dofile(jkk_theme_core_path)) or nil
 local last_synced_theme_rev = -1
-local script_dir=debug.getinfo(1,'S').source:sub(2):match('^(.*[/\\])') or ''
 local monitor_path=script_dir..'../JKK_Shared/Modules/JKK_Monitor.lua'
 local Monitor=reaper.file_exists(monitor_path) and dofile(monitor_path) or nil
 
 local function add_monitor()
-    if not Monitor then reaper.ShowMessageBox('Install JKK Shared from ReaPack.','JKK Visualizer',0);return end
     local ok,err=Monitor.ensure(reaper.EnumProjects(-1),true)
     if not ok then reaper.ShowMessageBox(err,'JKK Monitor',0) end
 end
@@ -100,8 +126,8 @@ options = reaper.gmem_attach('JKK_Monitor_v1')
 PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1")
 local function read_perf_lite() PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1") end
 
-if not reaper.ImGui_CreateImageFromSize or not reaper.ImGui_Image_SetPixels_Array or not JKK_Theme then
-    reaper.ShowMessageBox('Install ReaImGui 0.10 or newer and JKK Shared from ReaPack.','JKK Visualizer',0)
+if not reaper.ImGui_CreateImageFromSize or not reaper.ImGui_Image_SetPixels_Array then
+    reaper.ShowMessageBox('Install ReaImGui 0.10 or newer from ReaPack.','JKK Visualizer',0)
     return
 end
 local Chrome=dofile(script_dir..'../JKK_Shared/Modules/JKK_WindowChrome.lua')

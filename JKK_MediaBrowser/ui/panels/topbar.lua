@@ -448,7 +448,11 @@ function M.draw_title(ctx,model,state)
   end
   center_title_text()
   if state.theme and state.theme.PushText then state.theme.PushText(ctx,'accent') end
-  r.ImGui_Text(ctx,'JKK MEDIA BROWSER')
+  if chrome and chrome.title then
+    chrome.title(ctx,'JKK MEDIA BROWSER','mediabrowser',r.ImGui_GetContentRegionAvail(ctx))
+  else
+    r.ImGui_Text(ctx,'JKK MEDIA BROWSER')
+  end
   if state.theme and state.theme.PopText then state.theme.PopText(ctx) end
   r.ImGui_SameLine(ctx,0,9)
   center_title_text()

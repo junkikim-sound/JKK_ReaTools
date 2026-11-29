@@ -13,9 +13,10 @@ local icons = {
     variator='Variator', track_manager='TrackManager', palette='ColorPalette',
     capture='GlobalSampler', xy_pad='XYPad', theme='Theme', search='Search',
     startup='Setting', folder_items_setup='Setting', mediabrowser='MediaBrowser',
-    visualizer='Visualizer', reatools='Home',
+    visualizer='Visualizer', visualizer_editor='Visualizer', reatools='Home',
 }
 local images = setmetatable({}, {__mode='k'})
+local title_clicks = setmetatable({}, {__mode='k'})
 
 function M.icon(ctx, id, size, tint)
     local name = icons[id]
@@ -109,6 +110,73 @@ function M.center_on_double_click(ctx, left, top, width, height)
     R.ImGui_SetWindowPos(ctx, cx - w / 2, cy - h / 2)
 end
 
+function M.update_available(id)
+    local updates = rawget(_G, 'JKK_UpdateNotice')
+    return updates and updates.notice(id)
+end
+
+-- Keep left mouse handling on the window background so that title dragging
+-- and the existing double-click handlers work even while the dot is visible.
+function M.title(ctx, title, id, max_width, color, notice)
+    notice = notice or M.update_available(id)
+    if not notice then
+        R.ImGui_Text(ctx, title)
+        return
+    end
+    local updates = rawget(_G, 'JKK_UpdateNotice')
+    local x, y = R.ImGui_GetCursorScreenPos(ctx)
+    local text_width, height = R.ImGui_CalcTextSize(ctx, title)
+    local radius = math.max(2, height * 0.17)
+    local dot_space = radius * 3 + 2
+    local width = math.max(1, math.min(max_width or math.huge, text_width + dot_space))
+    if width < dot_space then
+        R.ImGui_Text(ctx, title)
+        return
+    end
+    local nav = R.ImGui_ButtonFlags_EnableNav and R.ImGui_ButtonFlags_EnableNav() or 0
+    if nav ~= 0 and R.ImGui_ConfigFlags_NavEnableKeyboard then
+        local flags_key = R.ImGui_ConfigVar_Flags()
+        local flags = math.tointeger(R.ImGui_GetConfigVar(ctx, flags_key)) or 0
+        local keyboard = R.ImGui_ConfigFlags_NavEnableKeyboard()
+        if flags & keyboard == 0 then R.ImGui_SetConfigVar(ctx, flags_key, flags | keyboard) end
+    end
+    local activated = R.ImGui_InvisibleButton(ctx, '##jkk_update_title_' .. id, width, height,
+        nav | R.ImGui_ButtonFlags_MouseButtonMiddle())
+    local dl = R.ImGui_GetWindowDrawList(ctx)
+    local dot_x = x + width - radius - 1
+    R.ImGui_DrawList_PushClipRect(dl, x, y, x + width - dot_space, y + height, true)
+    R.ImGui_DrawList_AddText(dl, x, y, color or R.ImGui_GetStyleColor(ctx, R.ImGui_Col_Text()), title)
+    R.ImGui_DrawList_PopClipRect(dl)
+    R.ImGui_DrawList_AddCircleFilled(dl, dot_x, y + radius + 1, radius, 0xED5454FF)
+
+    local hovered, focused = R.ImGui_IsItemHovered(ctx), R.ImGui_IsItemFocused(ctx)
+    if hovered or focused then R.ImGui_SetTooltip(ctx, updates.tooltip(notice)) end
+    local click = title_clicks[ctx]
+    if not click then click = {}; title_clicks[ctx] = click end
+    local now = R.time_precise()
+    if activated and focused and not R.ImGui_IsMouseReleased(ctx, 2) then
+        click.pending = nil
+        pcall(updates.open)
+    elseif R.ImGui_IsMouseDoubleClicked(ctx, 0) then
+        click.down, click.pending = nil, nil
+    elseif hovered and R.ImGui_IsMouseClicked(ctx, 0) then
+        click.down = now
+    elseif R.ImGui_IsMouseDragging(ctx, 0) then
+        click.down = nil
+    elseif R.ImGui_IsMouseReleased(ctx, 0) then
+        if click.down and hovered then
+            local interval = R.ImGui_ConfigVar_MouseDoubleClickTime
+                and R.ImGui_GetConfigVar(ctx, R.ImGui_ConfigVar_MouseDoubleClickTime()) or 0.3
+            click.pending = click.down + interval
+        end
+        click.down = nil
+    end
+    if click.pending and now >= click.pending then
+        click.pending = nil
+        pcall(updates.open)
+    end
+end
+
 -- Returns true when the user presses the custom close button.
 -- No BeginChild/EndChild or window scope is introduced, so it can be used
 -- safely in each standalone script's existing ImGui_Begin/End scope.
@@ -136,7 +204,8 @@ function M.header(ctx, title, id, subtitle)
     M.icon(ctx, id, math.max(16, R.ImGui_GetTextLineHeight(ctx) + 3), title_color)
     R.ImGui_AlignTextToFramePadding(ctx)
     R.ImGui_PushStyleColor(ctx, R.ImGui_Col_Text(), title_color)
-    R.ImGui_Text(ctx, tostring(title):upper())
+    local title_x = R.ImGui_GetCursorPosX(ctx)
+    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2, title_color)
     R.ImGui_PopStyleColor(ctx, 1)
     if subtitle and subtitle ~= '' then
         local sub_color = 0x9A9A9AFF

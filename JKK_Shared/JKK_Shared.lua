@@ -1,5 +1,5 @@
 -- @description JKK Shared
--- @version 1.0.2
+-- @version 1.0.3
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
@@ -38,6 +38,8 @@
 --   [nomain] Modules/JKK_Startup_Core.lua
 --   [nomain] Modules/JKK_Theme_Core.lua
 --   [nomain] Modules/JKK_UndoLabels.lua
+--   [nomain] Modules/JKK_UpdateNotice.lua
+--   [nomain] Modules/JKK_UpdateWorker.lua
 --   [nomain] Modules/JKK_WindowChrome.lua
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png
 -- @author Junki Kim

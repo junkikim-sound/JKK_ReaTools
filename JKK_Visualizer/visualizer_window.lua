@@ -31,6 +31,12 @@ function Window:begin()
     local dock=r.ImGui_GetWindowDockID(ctx)
     if self.docked then self.last_dock=dock end
     if not self.docked and self.chrome.header(ctx,'JKK Visualizer','visualizer') then self.open=false end
+    if self.docked then
+        local notice=self.chrome.update_available('visualizer')
+        if notice then
+            self.chrome.title(ctx,'JKK VISUALIZER','visualizer',r.ImGui_GetContentRegionAvail(ctx),nil,notice)
+        end
+    end
     local w,h=r.ImGui_GetContentRegionAvail(ctx);w,h=math.max(1,math.floor(w)),math.max(1,math.floor(h))
     local x,y=r.ImGui_GetCursorScreenPos(ctx)
     self.redraw=self.dirty or g.w~=w or g.h~=h;self.dirty=false
