@@ -343,20 +343,6 @@ end
 ------------------------------------------------------------
 -- UI: Track Controller
 ------------------------------------------------------------
-local function db_to_slider_pos(db)
-    if db <= 0 then
-        return ((db + 100.0) * 0.75) / 100.0
-    end
-    return 0.75 + (db / MAX_DB) * 0.25
-end
-
-local function slider_pos_to_db(pos)
-    if pos <= 0.75 then
-        return (pos / 0.75) * 100.0 + MIN_DB
-    end
-    return ((pos - 0.75) / 0.25) * MAX_DB
-end
-
 -- A fixed, non-scrolling popup instead of BeginCombo. ReaImGui's combo
 -- HeightLargest is only a size hint: its popup may still create a scrollbar.
 -- These two short lists must NEVER scroll, even when the popup is open.
@@ -485,14 +471,14 @@ local function DrawTrackBatchController(ctx)
     -- Volume
     BeginLabeledRow("Volume")
     reaper.ImGui_SetNextItemWidth(ctx, volume_slider_width)
-    local vol_format = (volume_db <= MIN_DB) and "-inf dB" or string.format("%.1f dB", volume_db)
-    local changed_vol, new_slider_pos = reaper.ImGui_SliderDouble(
-        ctx, "##TrackVolume", db_to_slider_pos(volume_db), 0.0, 1.0, vol_format
+    local changed_vol, new_volume_db = reaper.ImGui_DragDouble(
+        ctx, "##TrackVolume", volume_db, 0.1, MIN_DB, MAX_DB, "%.2f dB",
+        reaper.ImGui_SliderFlags_AlwaysClamp()
     )
     if changed_vol then
         SliderUndoBegin(Undo.Label("track.set_selected_tracks_volume"))
         BeginEdit()
-        volume_db = slider_pos_to_db(new_slider_pos)
+        volume_db = new_volume_db
         if relative then
             Action_RelVolume()
         else

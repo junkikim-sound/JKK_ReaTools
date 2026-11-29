@@ -1,7 +1,8 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
+-- @changelog Queue의 오류를 해결했습니다.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 -- @about
@@ -1465,7 +1466,10 @@ local function BuildQueueMatrix(tab)
   return nil
 end
 
-local function AddTabToQueue(tab, previews, items_to_process)
+local function AddTabToQueue(tab)
+  -- The preview can reuse the previous frame's targets during mouse gestures.
+  local previews, items_to_process = GeneratePreviewList(tab, true)
+  if #items_to_process == 0 then return end
   local names = {}
   for i, p in ipairs(previews or {}) do names[i] = p.name end
   queue:Add(tab, items_to_process, BuildQueueMatrix(tab), {
@@ -1996,7 +2000,7 @@ local function Main()
       if (render_btn_clicked or trigger_enter_render) and not main_btn_disabled then
         if tab.add_to_queue then
           -- JKK 큐에 현재 탭 설정 + 대상을 스냅샷으로 추가 (렌더는 큐 목록의 Render Queue에서)
-          AddTabToQueue(tab, previews, items_to_process)
+          AddTabToQueue(tab)
         else
           PerformRender(tab, items_to_process)
           if tab.open_folder then OpenFolder(ResolveOutputDirectory(tab.file_directory)) end

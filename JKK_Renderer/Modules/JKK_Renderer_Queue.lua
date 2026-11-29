@@ -320,21 +320,31 @@ function Q:Draw(ctx, H)
 
   -- Header: 제목 / 요약 ............ [Clear Done] [Clear All] [Render Queue (n)]
   local start_x = r.ImGui_GetCursorPosX(ctx)
+  local screen_x = r.ImGui_GetCursorScreenPos(ctx)
   local full_w = r.ImGui_GetContentRegionAvail(ctx)
   r.ImGui_SetCursorPosY(ctx, r.ImGui_GetCursorPosY(ctx) + 4)
   r.ImGui_SetCursorPosX(ctx, 16)
   r.ImGui_AlignTextToFramePadding(ctx)
   r.ImGui_TextColored(ctx, GetColor("accent"), "Render Queue")
   r.ImGui_SameLine(ctx)
-  local info = string.format("(%d)   %d checked", #self.entries, checked_n)
+  local info = string.format("(%d)", #self.entries)
   if done_n > 0 then info = info .. string.format(" / %d done", done_n) end
   if failed_n > 0 then info = info .. string.format(" / %d failed", failed_n) end
   r.ImGui_TextDisabled(ctx, info)
 
   local btn_w_small, btn_w_main, gap = 92, 140, 6
-  local buttons_w = btn_w_small * 2 + btn_w_main + gap * 2 + 8
-  r.ImGui_SameLine(ctx)
-  r.ImGui_SetCursorPosX(ctx, math.max(r.ImGui_GetCursorPosX(ctx), start_x + full_w - buttons_w))
+  local buttons_w = btn_w_small * 2 + btn_w_main + gap * 2
+  local stack_buttons = buttons_w > full_w
+  if stack_buttons then
+    btn_w_small = math.min(btn_w_small, math.max(1, (full_w - gap) * 0.5))
+    btn_w_main = math.min(btn_w_main, full_w)
+    buttons_w = btn_w_small * 2 + gap
+  end
+  local buttons_x = start_x + full_w - buttons_w
+  if r.ImGui_GetItemRectMax(ctx) + gap <= screen_x + full_w - buttons_w then
+    r.ImGui_SameLine(ctx)
+  end
+  r.ImGui_SetCursorPosX(ctx, math.max(start_x, buttons_x))
 
   H.PushButton(ctx, "primary")
   local no_clear_done = running or done_n == 0
@@ -357,7 +367,11 @@ function Q:Draw(ctx, H)
   end
   H.PopButton(ctx)
 
-  r.ImGui_SameLine(ctx, 0, gap)
+  if stack_buttons then
+    r.ImGui_SetCursorPosX(ctx, start_x + full_w - btn_w_main)
+  else
+    r.ImGui_SameLine(ctx, 0, gap)
+  end
   if running then
     H.PushButton(ctx, "highlight")
     if r.ImGui_Button(ctx, "Stop##q_stop", btn_w_main) then H.on_stop() end

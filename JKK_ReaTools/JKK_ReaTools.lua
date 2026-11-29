@@ -1,7 +1,8 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.4
+-- @changelog 트랙 볼륨 조절이 더 트랙 조절스러워졌습니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
