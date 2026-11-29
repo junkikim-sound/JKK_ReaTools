@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="JKK_ReaTools" commit="8d0176b926fbb54db01c65ae2adf9f3a7cd161ed">
+<index version="1" name="JKK_ReaTools" commit="b3d41722966c96fa299584e0f76485f92efa3544">
   <category name="Extensions/JKK_FileDrag">
     <reapack name="JKK_FileDrag.ext" type="extension" desc="JKK FileDrag - native file drag for JKK Media Browser (Windows)">
       <metadata>
@@ -1575,6 +1575,17 @@
         <source file="Modules/JKK_Variator_Random.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Random.lua</source>
         <source file="Modules/JKK_Variator_Session.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Session.lua</source>
         <source file="Modules/JKK_Variator_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_UI.lua</source>
+      </version>
+      <version name="1.0.2" author="Junki Kim" time="2026-11-29T09:54:22Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/JKK_Variator.lua</source>
+        <source file="Modules/JKK_Variator_Item.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Item.lua</source>
+        <source file="Modules/JKK_Variator_Layout.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Layout.lua</source>
+        <source file="Modules/JKK_Variator_Math.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Math.lua</source>
+        <source file="Modules/JKK_Variator_Model.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Model.lua</source>
+        <source file="Modules/JKK_Variator_Preview.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Preview.lua</source>
+        <source file="Modules/JKK_Variator_Random.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Random.lua</source>
+        <source file="Modules/JKK_Variator_Session.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_Session.lua</source>
+        <source file="Modules/JKK_Variator_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/b3d41722966c96fa299584e0f76485f92efa3544/JKK_Variator/Modules/JKK_Variator_UI.lua</source>
       </version>
     </reapack>
   </category>
