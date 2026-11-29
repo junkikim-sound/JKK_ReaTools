@@ -891,6 +891,8 @@ function M.draw(ctx, model, state)
   r.ImGui_Separator(ctx)
   SearchTabs.draw(ctx,state,model)
   local character=CharacterControls.draw(ctx,model,state)
+  local map_view=character.config.view=='map'
+  if not map_view and state._sound_map_audition then SoundMap.stop(state) end
   MetadataCSV.modal(ctx,state,model)
   local new_count=require('ui.database.rescan_new_results').active_count(state)
   if new_count~=nil then
@@ -908,7 +910,6 @@ function M.draw(ctx, model, state)
   local path_strip_h=0
   -- Galaxy: reserve the strip even with nothing selected, so selecting a
   -- point never adds a line under the map (no scrollbar, no map jump).
-  local map_view=character and character.config and character.config.view=='map'
   local reserve_for_map=map_view and state.layout_profiles and state.layout_profiles.show_path_bar~=false
   if not state._narrow_ui and (reserve_for_map or PathBreadcrumb.should_draw(model,state)) then
     local line_h=type(r.ImGui_GetTextLineHeight)=='function' and r.ImGui_GetTextLineHeight(ctx) or 16
@@ -916,7 +917,7 @@ function M.draw(ctx, model, state)
     if available_h-path_strip_h>60 then available_h=available_h-path_strip_h else path_strip_h=0 end
   end
   if available_w<=1 or available_h<=1 then return end
-  if character.config.view=='map' then
+  if map_view then
     local map_x,map_y=r.ImGui_GetCursorScreenPos(ctx)
     SoundMap.draw(ctx,model,state,character,available_w,available_h,M)
     -- Same placement as under the table: at the reserved line, not after

@@ -93,9 +93,21 @@ function M.import(path,allowed_paths,blank_policy)
   local data=f:read('*a');f:close()
   if #data>50*1024*1024 then return nil,'CSV larger than 50 MiB: split the batch' end
   local rows,why=parse_csv(data);if not rows then return nil,why end
-  local expected=header()
-  if not rows[1] or #rows[1]~=#expected then return nil,'CSV header does not match JKK WAV Metadata V1 template' end
-  for i,h in ipairs(expected) do if rows[1][i]~=h then return nil,'CSV column '..i..' does not match JKK WAV Metadata V1: '..h end end
+  local columns=rows[1]
+  if not columns then return nil,'CSV header is missing' end
+  local allowed,positions,metadata_keys={}, {}, {}
+  for _,key in ipairs(header()) do allowed[key]=true end
+  for i,key in ipairs(columns) do
+    if not allowed[key] then return nil,('CSV column %d: unknown header %q'):format(i,key) end
+    if positions[key] then return nil,('CSV column %d: duplicate header %q'):format(i,key) end
+    positions[key]=i
+  end
+  for _,key in ipairs({'JKK_SCHEMA','FILE_PATH'}) do
+    if not positions[key] then return nil,'CSV header is missing required column: '..key end
+  end
+  for _,key in ipairs(keys) do
+    if positions[key] then metadata_keys[#metadata_keys+1]=key end
+  end
   local casefold=package.config:sub(1,1)=='\\'
   local function norm(path)
     local text=tostring(path or ''):gsub('\\','/')
@@ -108,9 +120,9 @@ function M.import(path,allowed_paths,blank_policy)
   local preview,preview_limit={},150
   for i=2,#rows do
     local row=rows[i]
-    if #row~=#expected then return nil,'CSV row '..i..': expected '..#expected..' columns, got '..#row end
-    if row[1]~=M.version then return nil,'CSV row '..i..' uses a different schema version' end
-    local filepath=row[2]
+    if #row~=#columns then return nil,'CSV row '..i..': expected '..#columns..' columns, got '..#row end
+    if row[positions.JKK_SCHEMA]~=M.version then return nil,'CSV row '..i..' uses a different schema version' end
+    local filepath=row[positions.FILE_PATH]
     local normalized=norm(filepath)
     if seen[normalized] then return nil,'CSV contains duplicate file path at row '..i end
     seen[normalized]=true
@@ -118,11 +130,11 @@ function M.import(path,allowed_paths,blank_policy)
     if not item then return nil,'CSV row '..i..': WAV is not in currently loaded JKK database: '..filepath end
     if not tostring(filepath):lower():match('%.wav$') then return nil,'CSV row '..i..': only WAV files are writable' end
     -- Compare against the CURRENT WAV (not a stale exported CSV).
-    local current,why=Wav.read(filepath,keys)
+    local current,why=Wav.read(filepath,metadata_keys)
     if not current then return nil,'CSV row '..i..': '..tostring(why) end
     local edits={}
-    for n,key in ipairs(keys) do
-      local value=row[n+2]
+    for _,key in ipairs(metadata_keys) do
+      local value=row[positions[key]]
       if key~='ID3:APIC' and key~='ID3:APIC_TYPE' then
         if value~='' then
           if value~=(current[key] or '') then

@@ -78,6 +78,10 @@ function M.apply(state, model, slot)
   state.metadata_locked = slot.metadata_locked == true
   state.facet_chip_locks = copy(slot.facet_chip_locks or {})
   state.sound_character=require('sound_character.service').sanitize(copy(slot.sound_character))
+  local galaxy=state._sound_map_runtime
+  if state._sound_map_audition and (state.sound_character.view~='map' or not galaxy or galaxy.tab~=slot.id) then
+    require('ui.panels.center.sound_map').stop(state)
+  end
   if model._sound_character then model._sound_character.config=state.sound_character end
   model.folder_filter = slot.folder_filter
   model.metadata_filter = copy(slot.metadata_filter)
