@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="JKK_ReaTools" commit="62956e142cb89a04f50c78613a97a495634614f0">
+<index version="1" name="JKK_ReaTools" commit="a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e">
   <category name="Extensions/JKK_FileDrag">
     <reapack name="JKK_FileDrag.ext" type="extension" desc="JKK FileDrag - native file drag for JKK Media Browser (Windows)">
       <metadata>
@@ -65,6 +65,15 @@
         <source file="Modules/capture_style.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Capture/Modules/capture_style.lua</source>
         <source file="Modules/capture_view.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Capture/Modules/capture_view.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/JKK_Capture.lua</source>
+        <source type="effect" file="JKK_Capture.jsfx">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/JKK_Capture.jsfx</source>
+        <source file="Modules/capture_buffer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/Modules/capture_buffer.lua</source>
+        <source file="Modules/capture_orientation.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/Modules/capture_orientation.lua</source>
+        <source file="Modules/capture_particles.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/Modules/capture_particles.lua</source>
+        <source file="Modules/capture_style.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/Modules/capture_style.lua</source>
+        <source file="Modules/capture_view.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Capture/Modules/capture_view.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_ColorPalette">
@@ -81,6 +90,10 @@
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_ColorPalette/JKK_ColorPalette.lua</source>
         <source file="Modules/JKK_ColorPalette_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_ColorPalette/Modules/JKK_ColorPalette_UI.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ColorPalette/JKK_ColorPalette.lua</source>
+        <source file="Modules/JKK_ColorPalette_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ColorPalette/Modules/JKK_ColorPalette_UI.lua</source>
       </version>
     </reapack>
   </category>
@@ -102,6 +115,13 @@
         <source main="main" file="Actions/JKK_FolderItems_Toggle.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_FolderItems/Actions/JKK_FolderItems_Toggle.lua</source>
         <source file="Modules/JKK_FolderItems_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_FolderItems/Modules/JKK_FolderItems_Core.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_FolderItems/JKK_FolderItems_Setup.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_Create.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_FolderItems/Actions/JKK_FolderItems_Create.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_GroupTracks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_FolderItems/Actions/JKK_FolderItems_GroupTracks.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_Toggle.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_FolderItems/Actions/JKK_FolderItems_Toggle.lua</source>
+        <source file="Modules/JKK_FolderItems_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_FolderItems/Modules/JKK_FolderItems_Core.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Home">
@@ -121,6 +141,12 @@
         <source file="Modules/Icons/Icon_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Home/Modules/Icons/Icon_Search.png</source>
         <source file="Modules/JKK_Home_Projects.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Home/Modules/JKK_Home_Projects.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Home/JKK_Home.lua</source>
+        <source file="Modules/Icons/Icon_Favorites_mini.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Home/Modules/Icons/Icon_Favorites_mini.png</source>
+        <source file="Modules/Icons/Icon_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Home/Modules/Icons/Icon_Search.png</source>
+        <source file="Modules/JKK_Home_Projects.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Home/Modules/JKK_Home_Projects.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Loopmaker">
@@ -137,6 +163,9 @@
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_Loopmaker/JKK_Loopmaker.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Loopmaker/JKK_Loopmaker.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_MediaBrowser">
@@ -146,7 +175,7 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Sound library browser for REAPER. The startup wizard checks ReaImGui, SWS, js_ReaScriptAPI, JKK SQLite and JKK FileDrag. Install JKK Shared to use the shared theme.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Sound library browser for REAPER. Requires JKK Shared and ReaImGui. The startup wizard also checks SWS, js_ReaScriptAPI, JKK SQLite and JKK FileDrag.\par}
 }
 ]]></description>
       </metadata>
@@ -584,6 +613,223 @@
         <source file="assets/icons/Icon_Table_View.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/4fccadaeb8f871ac4f737765669ca5c26145d9f6/JKK_MediaBrowser/assets/icons/Icon_Table_View.png</source>
         <source file="ui/project/source_replace.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/4fccadaeb8f871ac4f737765669ca5c26145d9f6/JKK_MediaBrowser/ui/project/source_replace.lua</source>
       </version>
+      <version name="1.0.4" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/JKK_MediaBrowser.lua</source>
+        <source platform="darwin64" file="../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib</source>
+        <source platform="darwin-arm64" file="../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib</source>
+        <source platform="darwin64" file="../Extensions/JKK_SQLite/JKK_SQLite.ext">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/Extensions/JKK_SQLite/JKK_SQLite.ext</source>
+        <source platform="darwin-arm64" file="../Extensions/JKK_SQLite/JKK_SQLite.ext">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/Extensions/JKK_SQLite/JKK_SQLite.ext</source>
+        <source file="assets/icons/Icon_Favorite.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Favorite.png</source>
+        <source file="assets/icons/Icon_Folder_Database.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Folder_Database.png</source>
+        <source file="assets/icons/Icon_Folder_Project.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Folder_Project.png</source>
+        <source file="assets/icons/Icon_Lock_Off.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Lock_Off.png</source>
+        <source file="assets/icons/Icon_Lock_On.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Lock_On.png</source>
+        <source file="assets/icons/Icon_Play_Loop.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Play_Loop.png</source>
+        <source file="assets/icons/Icon_Play_Play.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Play_Play.png</source>
+        <source file="assets/icons/Icon_Play_Random.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Play_Random.png</source>
+        <source file="assets/icons/Icon_Play_Reverse.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Play_Reverse.png</source>
+        <source file="assets/icons/Icon_Refresh.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Refresh.png</source>
+        <source file="assets/icons/Icon_SameFolder.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_SameFolder.png</source>
+        <source file="assets/icons/Icon_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Search.png</source>
+        <source file="assets/icons/Icon_Setting.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Setting.png</source>
+        <source file="assets/icons/Icon_Window_Close.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Window_Close.png</source>
+        <source file="assets/icons/Icon_Window_Maximize.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Window_Maximize.png</source>
+        <source file="assets/icons/Icon_Window_PanelLayout_Top.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Window_PanelLayout_Top.png</source>
+        <source file="assets/icons/Icon_Window_PanelLayout.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Window_PanelLayout.png</source>
+        <source file="assets/icons/Icon_Window_Restore.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Window_Restore.png</source>
+        <source file="assets/icons/JKK_Nav_Down.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/JKK_Nav_Down.png</source>
+        <source file="assets/icons/JKK_Nav_Left.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/JKK_Nav_Left.png</source>
+        <source file="assets/icons/JKK_Nav_Right.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/JKK_Nav_Right.png</source>
+        <source file="assets/icons/JKK_Nav_Up.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/JKK_Nav_Up.png</source>
+        <source file="assets/midi_instruments/bell_C4.wav">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/midi_instruments/bell_C4.wav</source>
+        <source file="assets/midi_instruments/keys_C4.wav">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/midi_instruments/keys_C4.wav</source>
+        <source file="assets/midi_instruments/pluck_C4.wav">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/midi_instruments/pluck_C4.wav</source>
+        <source file="audio/midi_renderer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/audio/midi_renderer.lua</source>
+        <source file="audio/preview.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/audio/preview.lua</source>
+        <source file="database/catalog/db_discovery.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/catalog/db_discovery.lua</source>
+        <source file="database/catalog/db_editor.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/catalog/db_editor.lua</source>
+        <source file="database/catalog/filelist_parser.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/catalog/filelist_parser.lua</source>
+        <source file="database/catalog/jkk_store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/catalog/jkk_store.lua</source>
+        <source file="database/integration/native_integration.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/integration/native_integration.lua</source>
+        <source file="database/integration/reaper_ini_removal.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/integration/reaper_ini_removal.lua</source>
+        <source file="database/integration/reaper_ini_writer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/integration/reaper_ini_writer.lua</source>
+        <source file="database/metadata/bit_depth_reader.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/bit_depth_reader.lua</source>
+        <source file="database/metadata/column_config.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/column_config.lua</source>
+        <source file="database/metadata/csv_exchange.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/csv_exchange.lua</source>
+        <source file="database/metadata/db_refresh.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/db_refresh.lua</source>
+        <source file="database/metadata/media_types.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/media_types.lua</source>
+        <source file="database/metadata/metadata_groups.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/metadata_groups.lua</source>
+        <source file="database/metadata/metadata_reader.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/metadata_reader.lua</source>
+        <source file="database/metadata/native_data_fields.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/native_data_fields.lua</source>
+        <source file="database/metadata/user_column_tags.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/user_column_tags.lua</source>
+        <source file="database/metadata/wav_writer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/metadata/wav_writer.lua</source>
+        <source file="database/search/facets.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/facets.lua</source>
+        <source file="database/search/folder_tree.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/folder_tree.lua</source>
+        <source file="database/search/indexer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/indexer.lua</source>
+        <source file="database/search/query_parser.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/query_parser.lua</source>
+        <source file="database/search/search.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/search.lua</source>
+        <source file="database/search/thesaurus.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/search/thesaurus.lua</source>
+        <source file="database/sqlite/bridge.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/bridge.lua</source>
+        <source file="database/sqlite/catalog_writes.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/catalog_writes.lua</source>
+        <source file="database/sqlite/catalog.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/catalog.lua</source>
+        <source file="database/sqlite/filelist_codec.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/filelist_codec.lua</source>
+        <source file="database/sqlite/filelist_export.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/filelist_export.lua</source>
+        <source file="database/sqlite/filelist_import.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/filelist_import.lua</source>
+        <source file="database/sqlite/foreign_catalog.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/foreign_catalog.lua</source>
+        <source file="database/sqlite/query.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/query.lua</source>
+        <source file="database/sqlite/result_set.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/result_set.lua</source>
+        <source file="database/sqlite/schema.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/schema.lua</source>
+        <source file="database/sqlite/search_index.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/database/sqlite/search_index.lua</source>
+        <source main="main" file="JKK_Cache_Manager.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/JKK_Cache_Manager.lua</source>
+        <source file="JKK_MediaBrowser_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/JKK_MediaBrowser_Core.lua</source>
+        <source main="main" file="JKK_MediaBrowser_Exit_Resident.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/JKK_MediaBrowser_Exit_Resident.lua</source>
+        <source main="main" file="JKK_MediaBrowser_Reveal_Source.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/JKK_MediaBrowser_Reveal_Source.lua</source>
+        <source file="native/audio_batch.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/native/audio_batch.lua</source>
+        <source platform="win64" file="native/jkk_audio_batch.exe">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/native/jkk_audio_batch.exe</source>
+        <source file="settings/cache_preferences.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/settings/cache_preferences.lua</source>
+        <source file="settings/layout_profiles.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/settings/layout_profiles.lua</source>
+        <source file="settings/left_sections.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/settings/left_sections.lua</source>
+        <source file="settings/reset.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/settings/reset.lua</source>
+        <source file="setup/dependencies.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/setup/dependencies.lua</source>
+        <source file="setup/extension_installer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/setup/extension_installer.lua</source>
+        <source file="setup/sha256.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/setup/sha256.lua</source>
+        <source file="setup/wizard.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/setup/wizard.lua</source>
+        <source file="sound_character/analyzer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/sound_character/analyzer.lua</source>
+        <source file="sound_character/features.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/sound_character/features.lua</source>
+        <source file="sound_character/service.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/sound_character/service.lua</source>
+        <source file="sound_character/store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/sound_character/store.lua</source>
+        <source file="storage/backup_store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/storage/backup_store.lua</source>
+        <source file="storage/cold_snapshot.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/storage/cold_snapshot.lua</source>
+        <source file="storage/generated_reports.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/storage/generated_reports.lua</source>
+        <source file="storage/paths.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/storage/paths.lua</source>
+        <source file="storage/user_data.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/storage/user_data.lua</source>
+        <source file="ui/actions/arrange_dragdrop.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/arrange_dragdrop.lua</source>
+        <source file="ui/actions/daw_transfer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/daw_transfer.lua</source>
+        <source file="ui/actions/native_file_drag.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/native_file_drag.lua</source>
+        <source file="ui/actions/open_parent_folder.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/open_parent_folder.lua</source>
+        <source file="ui/actions/send_peak_guard.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/send_peak_guard.lua</source>
+        <source file="ui/actions/source_reveal.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/actions/source_reveal.lua</source>
+        <source file="ui/app.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/app.lua</source>
+        <source file="ui/components/cache_popup_anchor.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/cache_popup_anchor.lua</source>
+        <source file="ui/components/child_window_guard.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/child_window_guard.lua</source>
+        <source file="ui/components/confirm_dialog.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/confirm_dialog.lua</source>
+        <source file="ui/components/list_clipper.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/list_clipper.lua</source>
+        <source file="ui/components/mini_popup.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/mini_popup.lua</source>
+        <source file="ui/components/splitter.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/components/splitter.lua</source>
+        <source file="ui/data/ucs_list.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/data/ucs_list.lua</source>
+        <source file="ui/database/cold_snapshot_writer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/database/cold_snapshot_writer.lua</source>
+        <source file="ui/database/database_update.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/database/database_update.lua</source>
+        <source file="ui/database/index_reload.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/database/index_reload.lua</source>
+        <source file="ui/database/rescan_new_results.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/database/rescan_new_results.lua</source>
+        <source file="ui/i18n_ko.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/i18n_ko.lua</source>
+        <source file="ui/i18n.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/i18n.lua</source>
+        <source file="ui/input/blank_selection_release.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/input/blank_selection_release.lua</source>
+        <source file="ui/input/shortcut_chords.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/input/shortcut_chords.lua</source>
+        <source file="ui/input/shortcuts.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/input/shortcuts.lua</source>
+        <source file="ui/input/wheel_sensitivity.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/input/wheel_sensitivity.lua</source>
+        <source file="ui/layout/display_settings.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/layout/display_settings.lua</source>
+        <source file="ui/layout/panel_anim.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/layout/panel_anim.lua</source>
+        <source file="ui/layout/profile_controls.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/layout/profile_controls.lua</source>
+        <source file="ui/layout/setup_layout.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/layout/setup_layout.lua</source>
+        <source file="ui/layout/workspace_geometry.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/layout/workspace_geometry.lua</source>
+        <source file="ui/media/artwork.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/media/artwork.lua</source>
+        <source file="ui/media/icons.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/media/icons.lua</source>
+        <source file="ui/media/media_format.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/media/media_format.lua</source>
+        <source file="ui/media/monitor_fx.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/media/monitor_fx.lua</source>
+        <source file="ui/metadata/csv_ui.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/metadata/csv_ui.lua</source>
+        <source file="ui/metadata/edit_actions.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/metadata/edit_actions.lua</source>
+        <source file="ui/model/browser_model.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/model/browser_model.lua</source>
+        <source file="ui/model/sqlite_engine.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/model/sqlite_engine.lua</source>
+        <source file="ui/navigation/middle_ellipsis.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/navigation/middle_ellipsis.lua</source>
+        <source file="ui/navigation/miller_model.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/navigation/miller_model.lua</source>
+        <source file="ui/navigation/miller_view.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/navigation/miller_view.lua</source>
+        <source file="ui/navigation/nav_layout.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/navigation/nav_layout.lua</source>
+        <source file="ui/navigation/top_panel.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/navigation/top_panel.lua</source>
+        <source file="ui/notifications/job_result_notice.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/notifications/job_result_notice.lua</source>
+        <source file="ui/panels/bottom.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/bottom.lua</source>
+        <source file="ui/panels/center.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center.lua</source>
+        <source file="ui/panels/center/character_controls.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/character_controls.lua</source>
+        <source file="ui/panels/center/proportional_columns.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/proportional_columns.lua</source>
+        <source file="ui/panels/center/result_marquee.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/result_marquee.lua</source>
+        <source file="ui/panels/center/result_random.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/result_random.lua</source>
+        <source file="ui/panels/center/result_sort.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/result_sort.lua</source>
+        <source file="ui/panels/center/result_waveform.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/result_waveform.lua</source>
+        <source file="ui/panels/center/results_fallback_paging.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/results_fallback_paging.lua</source>
+        <source file="ui/panels/center/results_scrollbar.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/results_scrollbar.lua</source>
+        <source file="ui/panels/center/sound_map.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/center/sound_map.lua</source>
+        <source file="ui/panels/left.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left.lua</source>
+        <source file="ui/panels/left/collections_store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/collections_store.lua</source>
+        <source file="ui/panels/left/collections.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/collections.lua</source>
+        <source file="ui/panels/left/create_database_name.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/create_database_name.lua</source>
+        <source file="ui/panels/left/favorites_store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/favorites_store.lua</source>
+        <source file="ui/panels/left/favorites.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/favorites.lua</source>
+        <source file="ui/panels/left/folder_aliases.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/folder_aliases.lua</source>
+        <source file="ui/panels/left/folder_search_aliases.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/folder_search_aliases.lua</source>
+        <source file="ui/panels/left/hearing_session.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/hearing_session.lua</source>
+        <source file="ui/panels/left/history.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/left/history.lua</source>
+        <source file="ui/panels/right.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/right.lua</source>
+        <source file="ui/panels/topbar.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/panels/topbar.lua</source>
+        <source file="ui/project/current_project.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/project/current_project.lua</source>
+        <source file="ui/project/find_usage.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/project/find_usage.lua</source>
+        <source file="ui/project/missing_candidates.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/project/missing_candidates.lua</source>
+        <source file="ui/search/chips.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/chips.lua</source>
+        <source file="ui/search/navigation.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/navigation.lua</source>
+        <source file="ui/search/path_breadcrumb.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/path_breadcrumb.lua</source>
+        <source file="ui/search/suggestion_row_style.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/suggestion_row_style.lua</source>
+        <source file="ui/search/suggestions.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/suggestions.lua</source>
+        <source file="ui/search/tabs.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/tabs.lua</source>
+        <source file="ui/search/ucs_popup.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/search/ucs_popup.lua</source>
+        <source file="ui/selection_profiler.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/selection_profiler.lua</source>
+        <source file="ui/shell/resident_bridge.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/shell/resident_bridge.lua</source>
+        <source file="ui/shell/search_bridge.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/shell/search_bridge.lua</source>
+        <source file="ui/shell/startup_init.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/shell/startup_init.lua</source>
+        <source file="ui/shell/startup_loading_view.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/shell/startup_loading_view.lua</source>
+        <source file="ui/shell/startup_splash.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/shell/startup_splash.lua</source>
+        <source file="ui/state/session_state.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/state/session_state.lua</source>
+        <source file="ui/theme/media_theme.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/theme/media_theme.lua</source>
+        <source file="ui/theme/peak_colors.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/theme/peak_colors.lua</source>
+        <source file="ui/theme/theme_bridge.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/theme/theme_bridge.lua</source>
+        <source file="ui/theme/theme_palette.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/theme/theme_palette.lua</source>
+        <source file="ui/window/chrome.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/chrome.lua</source>
+        <source file="ui/window/focus_return.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/focus_return.lua</source>
+        <source file="ui/window/focus.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/focus.lua</source>
+        <source file="ui/window/layer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/layer.lua</source>
+        <source file="ui/window/monitor.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/monitor.lua</source>
+        <source file="ui/window/safety.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/safety.lua</source>
+        <source file="ui/window/viewport_safe.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/window/viewport_safe.lua</source>
+        <source file="ui/windows/column_manager.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/column_manager.lua</source>
+        <source file="ui/windows/database_manager.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/database_manager.lua</source>
+        <source file="ui/windows/db_integration.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/db_integration.lua</source>
+        <source file="ui/windows/settings_cache.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_cache.lua</source>
+        <source file="ui/windows/settings_general.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_general.lua</source>
+        <source file="ui/windows/settings_midi.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_midi.lua</source>
+        <source file="ui/windows/settings_shortcuts.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_shortcuts.lua</source>
+        <source file="ui/windows/settings_system.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_system.lua</source>
+        <source file="ui/windows/settings_table.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_table.lua</source>
+        <source file="ui/windows/settings_theme.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_theme.lua</source>
+        <source file="ui/windows/settings_thesaurus.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings_thesaurus.lua</source>
+        <source file="ui/windows/settings.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/windows/settings.lua</source>
+        <source file="visualizer/cache/cache_manager.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/cache/cache_manager.lua</source>
+        <source file="visualizer/cache/cache_policy.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/cache/cache_policy.lua</source>
+        <source file="visualizer/cache/cache_registry.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/cache/cache_registry.lua</source>
+        <source file="visualizer/cache/spectrogram_cache.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/cache/spectrogram_cache.lua</source>
+        <source file="visualizer/core/engine.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/engine.lua</source>
+        <source file="visualizer/core/peak_rebuild.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/peak_rebuild.lua</source>
+        <source file="visualizer/core/region_peak_autobuild.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/region_peak_autobuild.lua</source>
+        <source file="visualizer/core/renderer.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/renderer.lua</source>
+        <source file="visualizer/core/variations.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/variations.lua</source>
+        <source file="visualizer/core/waveform.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/core/waveform.lua</source>
+        <source file="visualizer/midi/piano_roll.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/midi/piano_roll.lua</source>
+        <source file="visualizer/spectrogram/fft.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/spectrogram/fft.lua</source>
+        <source file="visualizer/spectrogram/spectrogram.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/spectrogram/spectrogram.lua</source>
+        <source file="visualizer/spectrogram/wav_reader.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/visualizer/spectrogram/wav_reader.lua</source>
+        <source file="assets/icons/Icon_CSV_Export.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_CSV_Export.png</source>
+        <source file="assets/icons/Icon_CSV_Import.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_CSV_Import.png</source>
+        <source file="assets/icons/Icon_Favorite_Delete.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Favorite_Delete.png</source>
+        <source file="assets/icons/Icon_Galaxy_View.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Galaxy_View.png</source>
+        <source file="assets/icons/Icon_Table_View.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/assets/icons/Icon_Table_View.png</source>
+        <source file="ui/project/source_replace.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_MediaBrowser/ui/project/source_replace.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Profiler">
@@ -592,6 +838,11 @@
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_Profiler/JKK_Profiler.lua</source>
         <source file="process_sampler.ps1">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Profiler/process_sampler.ps1</source>
         <source file="profiler_metrics.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Profiler/profiler_metrics.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Profiler/JKK_Profiler.lua</source>
+        <source file="process_sampler.ps1">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Profiler/process_sampler.ps1</source>
+        <source file="profiler_metrics.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Profiler/profiler_metrics.lua</source>
       </version>
     </reapack>
   </category>
@@ -654,6 +905,30 @@
         <source file="Modules/JKK_ReaTools_NEW_TrackTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/29e4f7290b11399a5d1657f1139460e07d8b5dd4/JKK_ReaTools/Modules/JKK_ReaTools_NEW_TrackTool.lua</source>
         <source file="Modules/JKK_TakeMarker_Peaks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/29e4f7290b11399a5d1657f1139460e07d8b5dd4/JKK_ReaTools/Modules/JKK_TakeMarker_Peaks.lua</source>
       </version>
+      <version name="1.0.3" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/JKK_ReaTools.lua</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Home.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Home.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Note.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Note.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renamer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Renamer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renderer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Renderer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Search.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Setting.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Setting.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Theme.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Theme.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Variator.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Variator.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_XYPad.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_XYPad.png</source>
+        <source file="Modules/JKK_ReaTools_Launcher.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_Launcher.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_ItemTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_NEW_ItemTool.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_RenamerLite.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_NEW_RenamerLite.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_TrackTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_NEW_TrackTool.lua</source>
+        <source file="Modules/JKK_TakeMarker_Peaks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_TakeMarker_Peaks.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Renamer">
@@ -672,6 +947,11 @@
         <source file="Modules/JKK_Renamer_Engine.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Renamer/Modules/JKK_Renamer_Engine.lua</source>
         <source file="Modules/JKK_Renamer_QueueUI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Renamer/Modules/JKK_Renamer_QueueUI.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renamer/JKK_Renamer.lua</source>
+        <source file="Modules/JKK_Renamer_Engine.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renamer/Modules/JKK_Renamer_Engine.lua</source>
+        <source file="Modules/JKK_Renamer_QueueUI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renamer/Modules/JKK_Renamer_QueueUI.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Renderer">
@@ -688,6 +968,10 @@
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_Renderer/JKK_Renderer.lua</source>
         <source file="Modules/JKK_Renderer_Queue.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Renderer/Modules/JKK_Renderer_Queue.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renderer/JKK_Renderer.lua</source>
+        <source file="Modules/JKK_Renderer_Queue.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renderer/Modules/JKK_Renderer_Queue.lua</source>
       </version>
     </reapack>
   </category>
@@ -736,6 +1020,41 @@
         <source file="Modules/JKK_Search_Query.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Search/Modules/JKK_Search_Query.lua</source>
         <source file="Modules/JKK_Search_Store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Search/Modules/JKK_Search_Store.lua</source>
         <source file="Modules/JKK_Search_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Search/Modules/JKK_Search_UI.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/JKK_Search.lua</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Actions.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Actions.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_AddTag.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_AddTag.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_AllResult.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_AllResult.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Close.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Close.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Collapse.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Collapse.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Effects.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Effects.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Expand.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Expand.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Favorites_mini.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Favorites_mini.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Favorites.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Favorites.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_FXChains.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_FXChains.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Instruments.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Instruments.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Items.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Items.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Markers.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Markers.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_MediaBrowser.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_MediaBrowser.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_New.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_New.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Recent.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Recent.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Refresh.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Refresh.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Search.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Setting.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Setting.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_SidePanel.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_SidePanel.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Tag.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Tag.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_Tracks.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_Tracks.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_TrackTemplates.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_TrackTemplates.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_ViewCompact.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_ViewCompact.png</source>
+        <source file="Modules/Icons/JKK_Search/Icon_ViewDetailed.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/Icons/JKK_Search/Icon_ViewDetailed.png</source>
+        <source file="Modules/JKK_Search_Actions.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_Actions.lua</source>
+        <source file="Modules/JKK_Search_Index.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_Index.lua</source>
+        <source file="Modules/JKK_Search_Library.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_Library.lua</source>
+        <source file="Modules/JKK_Search_MediaBrowser.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_MediaBrowser.lua</source>
+        <source file="Modules/JKK_Search_Query.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_Query.lua</source>
+        <source file="Modules/JKK_Search_Store.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_Store.lua</source>
+        <source file="Modules/JKK_Search_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Search/Modules/JKK_Search_UI.lua</source>
       </version>
     </reapack>
   </category>
@@ -873,6 +1192,49 @@
         <source file="Modules/JKK_WindowChrome.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/62956e142cb89a04f50c78613a97a495634614f0/JKK_Shared/Modules/JKK_WindowChrome.lua</source>
         <source file="Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/62956e142cb89a04f50c78613a97a495634614f0/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png</source>
       </version>
+      <version name="1.0.3" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source type="effect" file="jkk_monitor.jsfx">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/jkk_monitor.jsfx</source>
+        <source main="main" file="JKK_Startup_Run.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/JKK_Startup_Run.lua</source>
+        <source main="main" file="JKK_Startup.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/JKK_Startup.lua</source>
+        <source file="Modules/Icons/JKK_Close.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_Close.png</source>
+        <source file="Modules/Icons/JKK_Nav_Down.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_Nav_Down.png</source>
+        <source file="Modules/Icons/JKK_Nav_Left.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_Nav_Left.png</source>
+        <source file="Modules/Icons/JKK_Nav_Right.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_Nav_Right.png</source>
+        <source file="Modules/Icons/JKK_Nav_Up.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_Nav_Up.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Home.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Home.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Note.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Note.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renamer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Renamer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renderer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Renderer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Search.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Setting.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Setting.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Theme.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Theme.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Variator.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Variator.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_XYPad.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_XYPad.png</source>
+        <source file="Modules/Icons/Launcher_Random.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/Launcher_Random.png</source>
+        <source file="Modules/JKK_CallbackMeter.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_CallbackMeter.lua</source>
+        <source file="Modules/JKK_ColorPalette_Data.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_ColorPalette_Data.lua</source>
+        <source file="Modules/JKK_Dependencies.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Dependencies.lua</source>
+        <source file="Modules/JKK_GestureUndo.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_GestureUndo.lua</source>
+        <source file="Modules/JKK_I18n.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_I18n.lua</source>
+        <source file="Modules/JKK_MiniPopup.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_MiniPopup.lua</source>
+        <source file="Modules/JKK_Monitor.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Monitor.lua</source>
+        <source file="Modules/JKK_Renamer_UCSList.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Renamer_UCSList.lua</source>
+        <source file="Modules/JKK_Renamer_WildcardList.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Renamer_WildcardList.lua</source>
+        <source file="Modules/JKK_SelectionManager.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_SelectionManager.lua</source>
+        <source file="Modules/JKK_Startup_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Startup_Core.lua</source>
+        <source file="Modules/JKK_Theme_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_Theme_Core.lua</source>
+        <source file="Modules/JKK_UndoLabels.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_UndoLabels.lua</source>
+        <source file="Modules/JKK_UpdateNotice.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_UpdateNotice.lua</source>
+        <source file="Modules/JKK_UpdateWorker.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_UpdateWorker.lua</source>
+        <source file="Modules/JKK_WindowChrome.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/JKK_WindowChrome.lua</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Theme">
@@ -888,6 +1250,9 @@
       </metadata>
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_Theme/JKK_Theme.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Theme/JKK_Theme.lua</source>
       </version>
     </reapack>
   </category>
@@ -908,6 +1273,13 @@
         <source main="main" file="Actions/JKK_TrackManager_TrackActivation.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_TrackManager/Actions/JKK_TrackManager_TrackActivation.lua</source>
         <source file="Modules/JKK_TrackManager_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_TrackManager/Modules/JKK_TrackManager_Core.lua</source>
         <source file="Modules/JKK_TrackManager_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_TrackManager/Modules/JKK_TrackManager_UI.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_TrackManager/JKK_TrackManager.lua</source>
+        <source main="main" file="Actions/JKK_TrackManager_Open.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_TrackManager/Actions/JKK_TrackManager_Open.lua</source>
+        <source main="main" file="Actions/JKK_TrackManager_TrackActivation.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_TrackManager/Actions/JKK_TrackManager_TrackActivation.lua</source>
+        <source file="Modules/JKK_TrackManager_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_TrackManager/Modules/JKK_TrackManager_Core.lua</source>
+        <source file="Modules/JKK_TrackManager_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_TrackManager/Modules/JKK_TrackManager_UI.lua</source>
       </version>
     </reapack>
   </category>
@@ -933,6 +1305,17 @@
         <source file="Modules/JKK_Variator_Session.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Variator/Modules/JKK_Variator_Session.lua</source>
         <source file="Modules/JKK_Variator_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Variator/Modules/JKK_Variator_UI.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/JKK_Variator.lua</source>
+        <source file="Modules/JKK_Variator_Item.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Item.lua</source>
+        <source file="Modules/JKK_Variator_Layout.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Layout.lua</source>
+        <source file="Modules/JKK_Variator_Math.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Math.lua</source>
+        <source file="Modules/JKK_Variator_Model.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Model.lua</source>
+        <source file="Modules/JKK_Variator_Preview.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Preview.lua</source>
+        <source file="Modules/JKK_Variator_Random.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Random.lua</source>
+        <source file="Modules/JKK_Variator_Session.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_Session.lua</source>
+        <source file="Modules/JKK_Variator_UI.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Variator/Modules/JKK_Variator_UI.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Visualizer">
@@ -940,6 +1323,10 @@
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
         <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Visualizer/LOGO.png</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
+        <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/LOGO.png</source>
       </version>
     </reapack>
     <reapack name="JKK_Visualizer.lua" type="script">
@@ -958,6 +1345,12 @@
         <source file="visualizer_canvas.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Visualizer/visualizer_canvas.lua</source>
         <source file="visualizer_window.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/aa3ba3e36e5059fc4cb449e55bfef836381fdf41/JKK_Visualizer/visualizer_window.lua</source>
       </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/JKK_Visualizer.lua</source>
+        <source type="effect" file="JKK_Visualizer.jsfx">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/JKK_Visualizer.jsfx</source>
+        <source file="visualizer_canvas.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/visualizer_canvas.lua</source>
+        <source file="visualizer_window.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Visualizer/visualizer_window.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_XYPad">
@@ -973,6 +1366,9 @@
       </metadata>
       <version name="1.0.0" author="Junki Kim" time="2026-11-29T08:24:50Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/df197357a16c12b6532c216f6482d70a035aaacf/JKK_XYPad/JKK_XYPad.lua</source>
+      </version>
+      <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_XYPad/JKK_XYPad.lua</source>
       </version>
     </reapack>
   </category>
@@ -993,8 +1389,9 @@ English
 {\pard \ql \f0 \sa180 \li0 \fi0 JKK ReaTools\u45716 ? {\b REAPER\u50857 ? ReaScript \u46020 ?\u44396 ? \u47784 ?\u51020 ?}\u51077 ?\u45768 ?\u45796 ?. \u54532 ?\u47196 ?\u51229 ?\u53944 ?\u50752 ? \u49324 ?\u50868 ?\u46300 ? \u46972 ?\u51060 ?\u48652 ?\u47084 ?\u47532 ?\u47484 ? \u53456 ?\u49353 ?\u54616 ?\u44256 ?, \u53944 ?\u47001 ?\u183 ?\u50500 ?\u51060 ?\u53596 ?\u51012 ? \u54200 ?\u51665 ?\u54616 ?\u44256 ?, \u54952 ?\u44284 ?\u51020 ?\u51012 ? \u48320 ?\u54805 ?\u54616 ?\u44144 ?\u45208 ? \u47116 ?\u45908 ?\u47553 ?\u54624 ? \u49688 ? \u51080 ?\u49845 ?\u45768 ?\u45796 ?. \u54596 ?\u50836 ?\u54620 ? \u46020 ?\u44396 ?\u47564 ? \u44264 ?\u46972 ? \u49444 ?\u52824 ?\u54624 ? \u49688 ? \u51080 ?\u49845 ?\u45768 ?\u45796 ?.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 \u49444 ?\u52824 ?\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab REAPER\u50640 ?\u49436 ? {\b Extensions \u8594 ? ReaPack \u8594 ? Import repositories}\u47484 ? \u50676 ?\u44256 ?, JKK \u48176 ?\u54252 ? \u51200 ?\u51109 ?\u49548 ?\u51032 ? {\f1 index.xml} {\b Raw \u51452 ?\u49548 ?}\u47484 ? \u46321 ?\u47197 ?\u54633 ?\u45768 ?\u45796 ?.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab ReaPack\u50640 ?\u49436 ? {\b ReaImGui 0.10 \u51060 ?\u49345 ?}, {\b JKK Shared}, \u49324 ?\u50857 ?\u54624 ? JKK \u54056 ?\u53412 ?\u51648 ?\u47484 ? \u49444 ?\u52824 ?\u54633 ?\u45768 ?\u45796 ?.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab ReaPack\u50640 ?\u49436 ? {\b JKK Shared 1.0.3 \u51060 ?\u49345 ?}, {\b ReaImGui 0.10 \u51060 ?\u49345 ?}, \u49324 ?\u50857 ?\u54624 ? JKK \u54056 ?\u53412 ?\u51648 ?\u47484 ? \u49444 ?\u52824 ?\u54633 ?\u45768 ?\u45796 ?.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab {\b Actions \u8594 ? Show action list}\u50640 ?\u49436 ? {\f1 JKK}\u47484 ? \u44160 ?\u49353 ?\u54644 ? \u50896 ?\u54616 ?\u45716 ? \u50529 ?\u49496 ?\u51012 ? \u49892 ?\u54665 ?\u54616 ?\u44144 ?\u45208 ? \u45800 ?\u52629 ?\u53412 ?\u47484 ? \u51648 ?\u51221 ?\u54633 ?\u45768 ?\u45796 ?.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 REAPER\u47484 ? \u49884 ?\u51089 ?\u54620 ? \u46244 ? \u52395 ? JKK \u50529 ?\u49496 ?\u51060 ? \u50629 ?\u45936 ?\u51060 ?\u53944 ?\u47484 ? \u54869 ?\u51064 ?\u54633 ?\u45768 ?\u45796 ?. \u50545 ? \u51228 ?\u47785 ?\u50640 ? \u48744 ?\u44036 ? \u51216 ?\u51060 ? \u48372 ?\u51060 ?\u47732 ? \u51228 ?\u47785 ?\u51060 ?\u45208 ? \u51216 ?\u51012 ? \u45580 ?\u47084 ? ReaPack\u51012 ? \u50685 ?\u45768 ?\u45796 ?. \u49352 ? \u48260 ?\u51204 ?\u51060 ? \u47785 ?\u47197 ?\u50640 ? \u50630 ?\u51004 ?\u47732 ? {\b Display \u8594 ? Refresh repositories}\u47484 ? \u45572 ?\u47493 ?\u45768 ?\u45796 ?. \u50629 ?\u45936 ?\u51060 ?\u53944 ?\u47484 ? \u51201 ?\u50857 ?\u54620 ? \u46244 ? \u50545 ?\u51012 ? \u45796 ?\u49884 ? \u49892 ?\u54665 ?\u54633 ?\u45768 ?\u45796 ?. SQLite\u45208 ? FileDrag\u47484 ? \u50629 ?\u45936 ?\u51060 ?\u53944 ?\u54664 ?\u45796 ?\u47732 ? REAPER\u47484 ? \u45796 ?\u49884 ? \u49884 ?\u51089 ?\u54633 ?\u45768 ?\u45796 ?.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | \u49324 ?\u50857 ?\u54624 ? \u44592 ?\u45733 ? | \u52628 ?\u44032 ? \u44396 ?\u49457 ? | | --- | --- | | Media Browser \u48120 ?\u47532 ? \u46307 ?\u44592 ? \u48143 ? \u54869 ?\u51109 ? \u44592 ?\u45733 ? | \u49884 ?\u51089 ? \u47560 ?\u48277 ?\u49324 ?\u51032 ? \u50504 ?\u45236 ?\u50640 ? \u46384 ?\u46972 ? SWS\u50752 ? js_ReaScriptAPI\u47484 ? \u49444 ?\u52824 ?\u54633 ?\u45768 ?\u45796 ?. Windows x64\u50640 ?\u49436 ?\u45716 ? JKK SQLite\u50752 ? JKK FileDrag\u47484 ? \u49440 ?\u53469 ?\u51201 ?\u51004 ?\u47196 ? \u49444 ?\u52824 ?\u54620 ? \u46244 ? REAPER\u47484 ? \u45796 ?\u49884 ? \u49884 ?\u51089 ?\u54633 ?\u45768 ?\u45796 ?. | | Capture \u183 ? Visualizer | REAPER\u51032 ? {\b Monitoring FX} \u52404 ?\u51064 ?\u50640 ? JKK Shared\u50640 ? \u54252 ?\u54632 ?\u46108 ? {\b JKK Monitor}\u47484 ? \u52628 ?\u44032 ?\u54633 ?\u45768 ?\u45796 ?. \u49884 ?\u44033 ?\u54868 ? \u44396 ?\u49457 ?\u51012 ? \u54200 ?\u51665 ?\u54616 ?\u47140 ?\u47732 ? {\b JKK Visualizer Editor}\u46020 ? \u49444 ?\u52824 ?\u54633 ?\u45768 ?\u45796 ?. | | Loopmaker \u183 ? Item Tool \u183 ? Startup | \u51068 ?\u48512 ? \u47116 ?\u45908 ? \u44592 ?\u45733 ?\u44284 ? REAPER \u49884 ?\u51089 ? \u49884 ? \u51088 ?\u46041 ? \u49892 ?\u54665 ? \u50672 ?\u44208 ?\u50640 ?\u45716 ? SWS\u44032 ? \u54596 ?\u50836 ?\u54633 ?\u45768 ?\u45796 ?. |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 \u46020 ?\u44396 ? \u54620 ?\u45576 ?\u50640 ? \u48372 ?\u44592 ?\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | \u46020 ?\u44396 ? | \u51452 ?\u50836 ? \u44592 ?\u45733 ? | | --- | --- | | JKK Home | \u52572 ?\u44540 ? \u54532 ?\u47196 ?\u51229 ?\u53944 ?, \u54532 ?\u47196 ?\u51229 ?\u53944 ? \u53596 ?\u54540 ?\u47551 ?, \u46321 ?\u47197 ? \u54260 ?\u45908 ?\u50752 ? \u54532 ?\u47196 ?\u51229 ?\u53944 ? \u47700 ?\u47784 ?\u47484 ? \u53456 ?\u49353 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Search | REAPER\u51032 ? FX, \u50529 ?\u49496 ?, \u53596 ?\u54540 ?\u47551 ?, \u53944 ?\u47001 ?, \u50500 ?\u51060 ?\u53596 ?, \u47560 ?\u52964 ?\u183 ?\u47532 ?\u51204 ?\u51012 ? \u44160 ?\u49353 ?\u54616 ?\u44256 ? \u44208 ?\u44284 ?\u50640 ? \u47582 ?\u45716 ? \u46041 ?\u51089 ?\u51012 ? \u49892 ?\u54665 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Media Browser | \u49324 ?\u50868 ?\u46300 ? \u46972 ?\u51060 ?\u48652 ?\u47084 ?\u47532 ?\u47484 ? \u44160 ?\u49353 ?\u54616 ?\u44256 ?, \u48120 ?\u47532 ? \u46307 ?\u44256 ?, Arrange\u47196 ? \u44032 ?\u51256 ?\u50741 ?\u45768 ?\u45796 ?. | | JKK ReaTools | \u49440 ?\u53469 ?\u54620 ? \u53944 ?\u47001 ?\u183 ?\u50500 ?\u51060 ?\u53596 ?\u51032 ? \u49549 ?\u49457 ?, \u53580 ?\u51060 ?\u53356 ?, \u48516 ?\u54624 ?, \u44036 ?\u44201 ?, \u51060 ?\u47492 ?, \u49353 ?\u51012 ? \u54620 ? \u54056 ?\u45328 ?\u50640 ?\u49436 ? \u54200 ?\u51665 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Track Manager | \u53944 ?\u47001 ? \u54364 ?\u49884 ?\u47484 ? TCP\u50752 ? MCP\u50640 ?\u49436 ? \u46384 ?\u47196 ? \u44288 ?\u47532 ?\u54616 ?\u44256 ? Solo, Mute, FX, \u45433 ?\u51020 ? \u45824 ?\u44592 ? \u49345 ?\u53468 ?\u47484 ? \u51228 ?\u50612 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Folder Items | \u44217 ?\u52824 ?\u45716 ? \u51088 ?\u49885 ? \u50500 ?\u51060 ?\u53596 ?\u51032 ? \u49884 ?\u44036 ? \u48276 ?\u50948 ?\u47484 ? \u49345 ?\u50948 ? \u54260 ?\u45908 ? \u50500 ?\u51060 ?\u53596 ?\u51004 ?\u47196 ? \u47564 ?\u46308 ?\u44256 ?, \u54260 ?\u45908 ?\u47484 ? \u51217 ?\u44144 ?\u45208 ? \u54204 ?\u52824 ?\u47728 ? \u44288 ?\u47144 ? \u50500 ?\u51060 ?\u53596 ?\u51012 ? \u44536 ?\u47353 ?\u51004 ?\u47196 ? \u54200 ?\u51665 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Color Palette | \u53944 ?\u47001 ?, \u50500 ?\u51060 ?\u53596 ?, \u47560 ?\u52964 ?\u183 ?\u47532 ?\u51204 ?\u50640 ? \u54036 ?\u47112 ?\u53944 ? \u49353 ?\u51012 ? \u51201 ?\u50857 ?\u54616 ?\u44256 ? \u49324 ?\u50857 ?\u51088 ? \u54036 ?\u47112 ?\u53944 ?\u47484 ? \u44288 ?\u47532 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Renamer | \u51060 ?\u47492 ?\u51012 ? \u51068 ?\u44292 ? \u54200 ?\u51665 ?\u54633 ?\u45768 ?\u45796 ?. Advanced\u50640 ?\u49436 ?\u45716 ? \u52824 ?\u54872 ?, \u49341 ?\u51077 ?, \u45824 ?\u49548 ?\u47928 ?\u51088 ?, \u48264 ?\u54840 ? \u47588 ?\u44592 ?\u44592 ? \u46321 ?\u51012 ? \u49692 ?\u49436 ?\u45824 ?\u47196 ? \u51201 ?\u50857 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Loopmaker | \u53356 ?\u47196 ?\u49828 ?\u54168 ?\u51060 ?\u46300 ? \u47336 ?\u54532 ?\u47484 ? \u47564 ?\u46308 ?\u44144 ?\u45208 ? \u50668 ?\u47084 ? \u49548 ?\u49828 ?\u47484 ? \u49884 ?\u53248 ?\u49828 ?\u47196 ? \u48176 ?\u50676 ?\u54616 ?\u44256 ? Arrange\u50640 ?\u49436 ? \u48120 ?\u47532 ? \u46307 ?\u49845 ?\u45768 ?\u45796 ?. | | JKK Variator | \u48380 ?\u47464 ?, \u54060 ?, \u54588 ?\u52824 ?, \u51116 ?\u49373 ? \u49549 ?\u46020 ?\u44032 ? \u45796 ?\u47480 ? \u50724 ?\u46356 ?\u50724 ? \u54980 ?\u48372 ?\u47484 ? \u49373 ?\u49457 ?\u54616 ?\u44256 ? \u48708 ?\u44368 ?\u183 ?\u54869 ?\u51221 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK XY Pad | \u50668 ?\u47084 ? FX \u54028 ?\u46972 ?\u48120 ?\u53552 ?\u47484 ? X\u183 ?Y\u52629 ?\u50640 ? \u47588 ?\u54609 ?\u54644 ? \u54620 ? \u48264 ?\u50640 ? \u51312 ?\u51208 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Capture | Monitoring FX\u47484 ? \u44144 ?\u52828 ? \u52572 ?\u44540 ? \u49828 ?\u53580 ?\u47112 ?\u50724 ? \u50724 ?\u46356 ?\u50724 ?\u50640 ?\u49436 ? \u54596 ?\u50836 ?\u54620 ? \u44396 ?\u44036 ?\u51012 ? \u44264 ?\u46972 ? Arrange\u50640 ? \u49341 ?\u51077 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Visualizer | JKK Monitor \u49888 ?\u54840 ?\u47484 ? \u49884 ?\u44033 ?\u54868 ?\u54633 ?\u45768 ?\u45796 ?. Visualizer Editor\u50640 ?\u49436 ? \u54364 ?\u49884 ? \u50836 ?\u49548 ?\u50752 ? \u47112 ?\u51060 ?\u50500 ?\u50883 ?\u51012 ? \u44396 ?\u49457 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Renderer | \u47116 ?\u45908 ? \u49548 ?\u49828 ?, \u48276 ?\u50948 ?, \u54028 ?\u51068 ?\u47749 ?, \u47112 ?\u48296 ? \u52376 ?\u47532 ?, \u47700 ?\u53440 ?\u45936 ?\u51060 ?\u53552 ?\u47484 ? \u49444 ?\u51221 ?\u54616 ?\u44256 ? \u51593 ?\u49884 ? \u47116 ?\u45908 ?\u54616 ?\u44144 ?\u45208 ? \u53328 ?\u50640 ? \u52628 ?\u44032 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Theme | \u44277 ?\u50976 ? \u53580 ?\u47560 ?\u47484 ? \u49324 ?\u50857 ?\u54616 ?\u45716 ? JKK \u52285 ?\u51032 ? \u49353 ?\u49345 ?\u44284 ? \u49828 ?\u53440 ?\u51068 ?\u51012 ? \u54200 ?\u51665 ?\u54616 ?\u44256 ? \u54532 ?\u47532 ?\u49483 ?\u51012 ? \u51200 ?\u51109 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Shared | \u44277 ?\u50857 ? \u47784 ?\u46280 ?, JKK Monitor, \u49884 ?\u51089 ? \u49884 ? \u49892 ?\u54665 ?\u54624 ? \u50529 ?\u49496 ? \u47785 ?\u47197 ?\u51012 ? \u44288 ?\u47532 ?\u54616 ?\u45716 ? JKK Startup\u51012 ? \u51228 ?\u44277 ?\u54633 ?\u45768 ?\u45796 ?. | | JKK Profiler | REAPER\u51032 ? CPU\u183 ?\u47700 ?\u47784 ?\u47532 ?, \u46300 ?\u47213 ?\u50500 ?\u50883 ?, \u53944 ?\u47001 ? \u48512 ?\u54616 ?\u50752 ? \u44228 ?\u52769 ?\u46108 ? JKK \u49828 ?\u53356 ?\u47549 ?\u53944 ?\u51032 ? \u53084 ?\u48177 ?\u51012 ? \u54869 ?\u51064 ?\u54633 ?\u45768 ?\u45796 ?. |\par}
@@ -1008,8 +1405,9 @@ English
 {\pard \ql \f0 \sa180 \li0 \fi0 JKK ReaTools is a collection of {\b ReaScripts for REAPER}. Browse projects and sound libraries, edit tracks and items, design sound variations, and render outputs. Install only the packages you need.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Installation\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab In REAPER, open {\b Extensions \u8594 ? ReaPack \u8594 ? Import repositories} and add the {\b Raw URL} for {\f1 index.xml} from the JKK distribution repository.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab In ReaPack, install {\b ReaImGui 0.10 or later}, {\b JKK Shared}, and the JKK packages you want.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab In ReaPack, install {\b JKK Shared 1.0.3 or later}, {\b ReaImGui 0.10 or later}, and the JKK packages you want.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab Open {\b Actions \u8594 ? Show action list}, search for {\f1 JKK}, and run the desired action or assign it a shortcut.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The first JKK action after REAPER starts checks for updates. A red dot next to the app title opens ReaPack when you click the title or dot. If the new version does not appear, choose {\b Display \u8594 ? Refresh repositories}. Apply the update and reopen the app. Restart REAPER after updating SQLite or FileDrag.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | Feature | Additional setup | | --- | --- | | Media Browser preview and extended features | Follow the setup wizard for SWS and js_ReaScriptAPI. On Windows x64, optionally install JKK SQLite and JKK FileDrag, then restart REAPER. | | Capture and Visualizer | Add {\b JKK Monitor}, included in JKK Shared, to REAPER\u8217's {\b Monitoring FX} chain. Install {\b JKK Visualizer Editor} to edit the display. | | Loopmaker, Item Tool, and Startup | Some render operations and automatic launch integration require SWS. |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Tools at a glance\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | Tool | Main features | | --- | --- | | JKK Home | Browse recent projects, project templates, registered folders, and project memos. | | JKK Search | Find REAPER FX, actions, templates, tracks, items, markers, and regions, then activate the result. | | JKK Media Browser | Search sound libraries, audition sounds, and bring them into Arrange. | | JKK ReaTools | Edit selected track and item properties, takes, splits, spacing, names, and colors from one panel. | | JKK Track Manager | Manage TCP and MCP visibility independently and control solo, mute, FX, and record arm. | | JKK Folder Items | Create parent items from overlapping child item spans, and edit related items as a group when working with collapsed folders. | | JKK Color Palette | Color tracks, items, markers, and regions, and manage custom palettes. | | JKK Renamer | Batch-rename project objects. Advanced mode chains operations such as replace, insert, case changes, and numbering. | | JKK Loopmaker | Build crossfaded loops or arrange sources into sequences and preview them in Arrange. | | JKK Variator | Generate, compare, and commit audio variations in volume, pan, pitch, and playback rate. | | JKK XY Pad | Map multiple FX parameters to the X and Y axes and control them together. | | JKK Capture | Select a passage of recent stereo audio from Monitoring FX and insert it into Arrange. | | JKK Visualizer | Visualize the JKK Monitor signal. Configure display elements and layout in Visualizer Editor. | | JKK Renderer | Set source, bounds, filenames, level processing, and metadata, then render immediately or queue the job. | | JKK Theme | Edit colors and styles for windows that use the shared theme and save presets. | | JKK Shared | Provides shared modules, JKK Monitor, and JKK Startup for managing a launch action list. | | JKK Profiler | Inspect REAPER CPU, memory, dropouts, track load, and instrumented JKK script callbacks. |\par}
