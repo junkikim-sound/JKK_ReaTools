@@ -268,13 +268,13 @@ LoadConfig(true)
 ----------------------------------------------------------
 local ctx_font_cache = setmetatable({}, { __mode = "k" })
 
-local function EnsureContextFonts(ctx)
+local function EnsureContextFonts(ctx, role)
     if not ctx then return nil end
     local entry = ctx_font_cache[ctx]
     if not entry then entry = {}; ctx_font_cache[ctx] = entry end
 
-    local function setup_font(role_key)
-        local family = cfg["font_"..role_key.."_family"] or "Arial"
+    local function setup_font(role_key, family_role)
+        local family = cfg["font_"..(family_role or role_key).."_family"] or "Arial"
         if entry[role_key.."_family"] ~= family or not entry[role_key.."_font"] then
             if entry[role_key.."_font"] and RPR.ImGui_Detach then pcall(RPR.ImGui_Detach, ctx, entry[role_key.."_font"]) end
             entry[role_key.."_font"] = RPR.ImGui_CreateFont(family, 32)
@@ -286,19 +286,21 @@ local function EnsureContextFonts(ctx)
     setup_font("base")
     setup_font("topbar")
     setup_font("heading")
+    -- Input uses the topbar family with its own cached font object.
+    if role == "input" then setup_font("input", "topbar") end
 
     return entry
 end
 
 local function PushFont(ctx, scale, role)
-    local entry = EnsureContextFonts(ctx)
+    local entry = EnsureContextFonts(ctx, role)
     if not entry then return end
 
     local font_obj, base_size
     if role == "heading" then
         font_obj = entry.heading_font; base_size = cfg.font_heading_size
     elseif role == "topbar" or role == "input" then
-        font_obj = entry.topbar_font; base_size = cfg.font_topbar_size
+        font_obj = entry[role.."_font"]; base_size = cfg.font_topbar_size
     else
         font_obj = entry.base_font; base_size = cfg.font_base_size
     end
