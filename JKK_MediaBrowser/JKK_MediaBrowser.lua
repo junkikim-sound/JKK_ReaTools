@@ -1,5 +1,5 @@
 -- @description JKK Media Browser
--- @version 1.0.6
+-- @version 1.0.61
 -- @changelog Update Core
 -- @provides
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

@@ -439,8 +439,9 @@ function M.draw_title(ctx,model,state)
       r.ImGui_SetCursorPosY(ctx,title_y+title_pad)
     end
   end
+  local title_accent=state.theme and state.theme.GetColor('accent')
   local icon_drawn=chrome and chrome.icon and
-    chrome.icon(ctx,'mediabrowser',17,state.theme and state.theme.GetColor('accent') or 0xFFFFFFFF)
+    chrome.icon(ctx,'mediabrowser',17,title_accent or 0xFFFFFFFF,title_accent)
   if not icon_drawn and title_pad>0 and type(r.ImGui_Dummy)=='function' then
     -- No icon: a zero-width row anchor keeps the row's top y for SameLine.
     r.ImGui_Dummy(ctx,0,(r.ImGui_GetFrameHeight and r.ImGui_GetFrameHeight(ctx)) or 0)
@@ -449,7 +450,7 @@ function M.draw_title(ctx,model,state)
   center_title_text()
   if state.theme and state.theme.PushText then state.theme.PushText(ctx,'accent') end
   if chrome and chrome.title then
-    chrome.title(ctx,'JKK MEDIA BROWSER','mediabrowser',r.ImGui_GetContentRegionAvail(ctx))
+    chrome.title(ctx,'JKK MEDIA BROWSER','mediabrowser',r.ImGui_GetContentRegionAvail(ctx),title_accent)
   else
     r.ImGui_Text(ctx,'JKK MEDIA BROWSER')
   end
