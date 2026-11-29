@@ -196,11 +196,10 @@ function M.snapshot(proj, item)
     end
     local src_len = R.GetMediaSourceLength(src)
     local n = R.GetTakeNumStretchMarkers(take)
-    local slope_used = false
     for i = 0, n - 1 do
         local _, pos, srcpos = R.GetTakeStretchMarker(take, i)
-        snap.markers[#snap.markers + 1] = { pos = pos, srcpos = srcpos }
-        if R.GetTakeStretchMarkerSlope and math.abs(R.GetTakeStretchMarkerSlope(take, i)) > 1e-9 then slope_used = true end
+        local slope = R.GetTakeStretchMarkerSlope(take, i)
+        snap.markers[#snap.markers + 1] = { pos = pos, srcpos = srcpos, slope = slope }
     end
     local mono = true
     for i = 2, #snap.markers do
@@ -212,8 +211,6 @@ function M.snapshot(proj, item)
         snap.dynrate_block = "section source"
     elseif snap.loopsrc and src_len and (snap.soffs < -1e-9 or snap.soffs + snap.len * snap.rate > src_len + 1e-6) then
         snap.dynrate_block = "looped source"
-    elseif slope_used then
-        snap.dynrate_block = "existing stretch marker slopes"
     elseif not mono then
         snap.dynrate_block = "existing stretch markers are not increasing"
     end
@@ -300,28 +297,34 @@ local function calibrate_offset(take, snap)
     return snap.sm_offset
 end
 
-local function write_stretch(take, snap, plan)
+local function write_stretch(item, take, snap, plan)
     local offset = 0
     if #snap.markers == 0 then
         offset = calibrate_offset(take, snap)
         if not offset then return "stretch marker probe failed" end
     end
-    local markers, err = VMath.compose_markers(plan.tm, snap.rate, snap.markers, offset)
-    if not markers then return err end
+    local markers = plan.stretch
     local n = R.GetTakeNumStretchMarkers(take)
     if n > 0 then R.DeleteTakeStretchMarkers(take, 0, n) end
+    R.SetMediaItemTakeInfo_Value(take, "D_PLAYRATE", plan.rate)
+    R.SetMediaItemInfo_Value(item, "D_LENGTH", plan.length)
     for _, m in ipairs(markers) do
-        local idx = R.SetTakeStretchMarker(take, -1, m.pos, m.srcpos)
+        local idx = R.SetTakeStretchMarker(take, -1, m.pos, m.srcpos + offset)
         if not idx or idx < 0 then return "stretch marker rejected by REAPER" end
     end
     if R.GetTakeNumStretchMarkers(take) ~= #markers then return "stretch marker count mismatch" end
+    for i = 1, #markers - 1 do
+        if markers[i].slope ~= 0 and not R.SetTakeStretchMarkerSlope(take, i - 1, markers[i].slope) then
+            return "stretch marker slope rejected by REAPER"
+        end
+    end
     for i, m in ipairs(markers) do
         local _, pos, srcpos = R.GetTakeStretchMarker(take, i - 1)
-        if not close(pos, m.pos) or not close(srcpos, m.srcpos) then
+        local slope = R.GetTakeStretchMarkerSlope(take, i - 1)
+        if not close(pos, m.pos) or not close(srcpos, m.srcpos + offset) or not close(slope, m.slope) then
             return "stretch marker verification failed"
         end
     end
-    return nil
 end
 
 local function write_env(take, param, snap, plan)
@@ -335,24 +338,28 @@ local function write_env(take, param, snap, plan)
     }
     local orig = nil
     if snap.env_exists[param] then
-        local r0, tm = snap.rate, plan.tm
-        local function fwd(tau_o) return tm and (VMath.tm_forward(tm, tau_o / r0) * r0) or tau_o end
-        local function inv(tau) return tm and (VMath.tm_inverse(tm, tau / r0) * r0) or tau end
+        local stretch = plan.stretch
         local taus = {}
         for i = 0, R.CountEnvelopePoints(env) - 1 do
             local _, time = R.GetEnvelopePoint(env, i)
-            taus[#taus + 1] = fwd(time)
+            if stretch then
+                time = VMath.position_at(stretch, VMath.source_at(snap.markers, time))
+            end
+            taus[#taus + 1] = time
         end
         orig = {
             taus = taus,
             eval = function(tau)
-                local _, v = R.Envelope_Evaluate(env, inv(tau), 48000, 1)
+                if stretch then
+                    tau = VMath.position_at(snap.markers, VMath.source_at(stretch, tau))
+                end
+                local _, v = R.Envelope_Evaluate(env, tau, 48000, 1)
                 return v
             end,
         }
     end
     -- All original values are sampled before anything is deleted.
-    local pts, clamped = VMath.build_env_points(param, plan.env[param], plan.tau_end, orig, conv)
+    local pts, clamped = VMath.build_env_points(param, plan.env[param], plan.length * plan.rate, orig, conv)
     R.DeleteEnvelopePointRange(env, -1e9, 1e9)
     for _, p in ipairs(pts) do
         R.InsertEnvelopePoint(env, p.time, p.value, p.shape, 0, false, true)
@@ -373,17 +380,10 @@ function M.write(item, snap, plan, opts)
     R.SetMediaItemTakeInfo_Value(take, "D_PAN", plan.pan)
     R.SetMediaItemTakeInfo_Value(take, "D_PITCH", plan.pitch)
     R.SetMediaItemTakeInfo_Value(take, "B_PPITCH", plan.ppitch)
-    R.SetMediaItemTakeInfo_Value(take, "D_PLAYRATE", plan.rate)
-    if plan.tm then
-        -- marker calibration happens at the original length, before resizing
-        local e = nil
-        if #snap.markers == 0 and not snap.sm_offset then
-            if not calibrate_offset(take, snap) then e = "stretch marker probe failed" end
-        end
-        R.SetMediaItemInfo_Value(item, "D_LENGTH", plan.length)
-        e = e or write_stretch(take, snap, plan)
-        if e then errors.playrate = e end
+    if plan.stretch then
+        errors.playrate = write_stretch(item, take, snap, plan)
     else
+        R.SetMediaItemTakeInfo_Value(take, "D_PLAYRATE", plan.rate)
         R.SetMediaItemInfo_Value(item, "D_LENGTH", plan.length)
     end
     R.SetMediaItemInfo_Value(item, "D_FADEINLEN", plan.fadein)

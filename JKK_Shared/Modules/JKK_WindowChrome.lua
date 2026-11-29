@@ -35,9 +35,15 @@ function M.icon(ctx, id, size, tint)
     end
     local x,y=R.ImGui_GetCursorScreenPos(ctx)
     local line=R.ImGui_GetFrameHeight(ctx)
+    local top=y+(line-size)/2
     R.ImGui_DrawList_AddImage(R.ImGui_GetWindowDrawList(ctx),image,
-        x,y+(line-size)/2,x+size,y+(line+size)/2,0,0,1,1,tint or 0xFFFFFFFF)
+        x,top,x+size,top+size,0,0,1,1,tint or 0xFFFFFFFF)
     R.ImGui_Dummy(ctx,size,line)
+    if R.ImGui_IsItemHovered(ctx) and R.ImGui_IsMouseHoveringRect(ctx,x,top,x+size,top+size) then
+        local updates = rawget(_G, 'JKK_UpdateNotice')
+        local notice = updates and updates.notice(id)
+        if notice then R.ImGui_SetTooltip(ctx, updates.tooltip(notice)) end
+    end
     R.ImGui_SameLine(ctx,0,7)
     return true
 end
@@ -143,14 +149,18 @@ function M.title(ctx, title, id, max_width, color, notice)
     local activated = R.ImGui_InvisibleButton(ctx, '##jkk_update_title_' .. id, width, height,
         nav | R.ImGui_ButtonFlags_MouseButtonMiddle())
     local dl = R.ImGui_GetWindowDrawList(ctx)
-    local dot_x = x + width - radius - 1
-    R.ImGui_DrawList_PushClipRect(dl, x, y, x + width - dot_space, y + height, true)
+    local dot_x, dot_y = x + width - radius - 1, y + radius + 1
+    local text_end = x + width - dot_space
+    R.ImGui_DrawList_PushClipRect(dl, x, y, text_end, y + height, true)
     R.ImGui_DrawList_AddText(dl, x, y, color or R.ImGui_GetStyleColor(ctx, R.ImGui_Col_Text()), title)
     R.ImGui_DrawList_PopClipRect(dl)
-    R.ImGui_DrawList_AddCircleFilled(dl, dot_x, y + radius + 1, radius, 0xED5454FF)
+    R.ImGui_DrawList_AddCircleFilled(dl, dot_x, dot_y, radius, 0xED5454FF)
 
     local hovered, focused = R.ImGui_IsItemHovered(ctx), R.ImGui_IsItemFocused(ctx)
-    if hovered or focused then R.ImGui_SetTooltip(ctx, updates.tooltip(notice)) end
+    if hovered and (R.ImGui_IsMouseHoveringRect(ctx, x, y, text_end, y + height)
+        or R.ImGui_IsMouseHoveringRect(ctx, dot_x-radius, dot_y-radius, dot_x+radius, dot_y+radius)) then
+        R.ImGui_SetTooltip(ctx, updates.tooltip(notice))
+    end
     local click = title_clicks[ctx]
     if not click then click = {}; title_clicks[ctx] = click end
     local now = R.time_precise()

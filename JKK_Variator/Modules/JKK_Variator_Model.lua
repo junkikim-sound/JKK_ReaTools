@@ -167,7 +167,21 @@ function Model:resolve(unit, src_index)
     local lock = self.locks[unit]
     if lock then
         local frozen = lock[self.sources[src_index].uid]
-        if frozen then return frozen end
+        if frozen then
+            local playrate = frozen.res.playrate
+            local limit = self.settings.params.playrate.pmax
+            if playrate.kind ~= "dynamic" or playrate.n <= limit then return frozen end
+
+            local limited = deep_copy(frozen)
+            if limit == 0 then
+                limited.res.playrate = { kind = "static", d = playrate.pts[1].d }
+            else
+                local pts = {}
+                for i = 1, limit do pts[i] = playrate.pts[i] end
+                limited.res.playrate = { kind = "dynamic", n = limit, pts = pts, curve = playrate.curve }
+            end
+            return limited
+        end
     end
     return self:resolve_live(unit, src_index)
 end
