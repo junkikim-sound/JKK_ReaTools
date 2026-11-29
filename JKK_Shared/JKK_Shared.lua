@@ -1,5 +1,5 @@
 -- @description JKK Shared
--- @version 1.0
+-- @version 1.0.1
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

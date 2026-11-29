@@ -8,6 +8,9 @@ local RUN_KEY = "running"
 local PROJECT_MODE = "loadlastproj"
 local source = debug.getinfo(1, "S").source:sub(2):gsub("\\", "/")
 local root = source:match("^(.*)/JKK_Shared/Modules/[^/]+$")
+if root then
+    root = root:gsub("/[^/]+/%.%.$", "")
+end
 
 M.runner_path = "JKK_Shared/JKK_Startup_Run.lua"
 M.defaults = {
