@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="JKK_ReaTools" commit="0b6a2795b12247e5cfc7c95c8043c21e22b74485">
+<index version="1" name="JKK_ReaTools" commit="194594a24b036b84da4dbcaa88598e0b68768623">
   <category name="Extensions/JKK_FileDrag">
     <reapack name="JKK_FileDrag.ext" type="extension" desc="JKK FileDrag - native file drag for JKK Media Browser (Windows)">
       <metadata>
@@ -2237,6 +2237,31 @@
         <source file="Modules/JKK_ReaTools_NEW_TrackTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_ReaTools_NEW_TrackTool.lua</source>
         <source file="Modules/JKK_TakeMarker_Peaks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_ReaTools/Modules/JKK_TakeMarker_Peaks.lua</source>
       </version>
+      <version name="1.0.4" author="Junki Kim" time="2026-11-29T14:25:35Z">
+        <changelog><![CDATA[트랙 볼륨 조절이 더 트랙 조절스러워졌습니다.]]></changelog>
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/JKK_ReaTools.lua</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Home.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Home.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Note.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Note.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renamer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Renamer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Renderer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Renderer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Search.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Search.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Setting.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Setting.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Theme.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Theme.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Variator.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Variator.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png</source>
+        <source file="Modules/Icons/JKK_ReaTools/Launcher_XYPad.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/Icons/JKK_ReaTools/Launcher_XYPad.png</source>
+        <source file="Modules/JKK_ReaTools_Launcher.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_ReaTools_Launcher.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_ReaTools_NEW_ColorPaletteLite.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_ItemTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_ReaTools_NEW_ItemTool.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_RenamerLite.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_ReaTools_NEW_RenamerLite.lua</source>
+        <source file="Modules/JKK_ReaTools_NEW_TrackTool.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_ReaTools_NEW_TrackTool.lua</source>
+        <source file="Modules/JKK_TakeMarker_Peaks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_ReaTools/Modules/JKK_TakeMarker_Peaks.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="JKK_Renamer">
@@ -2280,6 +2305,11 @@
       <version name="1.0.1" author="Junki Kim" time="2026-11-29T08:43:03Z">
         <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renderer/JKK_Renderer.lua</source>
         <source file="Modules/JKK_Renderer_Queue.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/a9d9b12c318b2f61d2d61ef6493f1ed02d924a4e/JKK_Renderer/Modules/JKK_Renderer_Queue.lua</source>
+      </version>
+      <version name="1.0.2" author="Junki Kim" time="2026-11-29T14:25:35Z">
+        <changelog><![CDATA[Queue의 오류를 해결했습니다.]]></changelog>
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_Renderer/JKK_Renderer.lua</source>
+        <source file="Modules/JKK_Renderer_Queue.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/194594a24b036b84da4dbcaa88598e0b68768623/JKK_Renderer/Modules/JKK_Renderer_Queue.lua</source>
       </version>
     </reapack>
   </category>
