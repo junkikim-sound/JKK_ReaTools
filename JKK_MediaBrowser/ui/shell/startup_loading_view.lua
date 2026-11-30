@@ -1,8 +1,27 @@
 -- @noindex
 -- Phase 6 first-session loading presentation. EDIT THIS FILE to customize
 -- placement, typography, logo slot, progress and control spacing.
--- No extra ImGui window/context, image resource, blocking layout or timers.
+-- Uses the shared logo in the existing ImGui context; no extra window or timers.
 local M={}
+local source=(debug.getinfo(1,'S').source or ''):gsub('^@',''):gsub('\\','/')
+local root=source:match('^(.*)/JKK_MediaBrowser/ui/shell/[^/]+$')
+local logo_path=root and (root..'/JKK_Shared/Modules/Icons/JKK_LOGO.png')
+local logo_ctx,logo_image
+local function get_logo(ctx,r)
+  if logo_ctx~=ctx then logo_ctx=ctx;logo_image=nil end
+  if logo_image and type(r.ImGui_ValidatePtr)=='function' then
+    local ok,valid=pcall(r.ImGui_ValidatePtr,logo_image,'ImGui_Image*')
+    if not ok or not valid then logo_image=nil end
+  end
+  if not logo_image and logo_path and type(r.ImGui_CreateImage)=='function' then
+    local ok,image=pcall(r.ImGui_CreateImage,logo_path)
+    if ok and image then
+      if type(r.ImGui_Attach)=='function' and not pcall(r.ImGui_Attach,ctx,image) then return nil end
+      logo_image=image
+    end
+  end
+  return logo_image
+end
 M.STYLE={width=330,height=218,outer_w=374,outer_h=254,logo_w=72,logo_h=56,progress_h=8,
   gap=12,button_w=106,accent_text='JKK MEDIA BROWSER'}
 function M.window_size() return M.STYLE.outer_w,M.STYLE.outer_h end
@@ -37,23 +56,16 @@ function M.draw(ctx,r,state,stage,fraction)
       r.ImGui_SetCursorPosX(ctx,cx+dx);r.ImGui_SetCursorPosY(ctx,cy+dy)
     end
   end
-  -- Logo mounting slot: deliberately image-free until a user-owned logo is
-  -- selected. Replace this placeholder with a DrawList image if desired.
-  pos((width-s.logo_w)/2,0)
-  if type(r.ImGui_Dummy)=='function' then
-    local px,py
-    if type(r.ImGui_GetCursorScreenPos)=='function' then px,py=r.ImGui_GetCursorScreenPos(ctx) end
-    r.ImGui_Dummy(ctx,s.logo_w,s.logo_h)
-    if type(r.ImGui_GetWindowDrawList)=='function' and type(r.ImGui_DrawList_AddRect)=='function'
-       and type(px)=='number' and type(py)=='number' then
-      local list=r.ImGui_GetWindowDrawList(ctx)
-      r.ImGui_DrawList_AddRect(list,px,py,px+s.logo_w,py+s.logo_h,0x77777766,8,0,1)
-      if type(r.ImGui_DrawList_AddText)=='function' then
-        r.ImGui_DrawList_AddText(list,px+s.logo_w/2-17,py+s.logo_h/2-6,0x888888BB,'LOGO')
-      end
-    end
+  local logo=get_logo(ctx,r)
+  if logo and type(r.ImGui_Image)=='function' then
+    local iw,ih=r.ImGui_Image_GetSize(logo)
+    local scale=math.min(s.logo_w/math.max(1,iw),s.logo_h/math.max(1,ih))
+    local lw,lh=iw*scale,ih*scale
+    pos((width-lw)/2,(s.logo_h-lh)/2)
+    r.ImGui_Image(ctx,logo,lw,lh)
   else
-    r.ImGui_TextDisabled(ctx,'[ LOGO ]')
+    pos((width-s.logo_w)/2,0)
+    if type(r.ImGui_Dummy)=='function' then r.ImGui_Dummy(ctx,s.logo_w,s.logo_h) end
   end
   pos(0,70);draw_text_center(r,ctx,s.accent_text,width)
   pos(0,99);draw_text_center(r,ctx,'Preparing your library',width)

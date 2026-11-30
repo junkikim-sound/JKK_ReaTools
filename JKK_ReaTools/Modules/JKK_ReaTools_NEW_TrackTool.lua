@@ -11,6 +11,9 @@ local function S(v) return v * (JKK_UI_SCALE or 1) end
 
 -- JKK_ReaTools가 먼저 로드한 SelectionManager 참조 (단독 로드 시 폴백 포함)
 local script_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
+local i18n_path = script_dir .. "../../JKK_Shared/Modules/JKK_I18n.lua"
+local I18n = reaper.file_exists(i18n_path) and dofile(i18n_path) or nil
+local T = (I18n and I18n.T) or function(text) return text end
 local Undo = dofile(script_dir .. "../../JKK_Shared/Modules/JKK_UndoLabels.lua")
 local GestureUndo = _G.JKK_GestureUndo or dofile(script_dir .. "../../JKK_Shared/Modules/JKK_GestureUndo.lua")
 local sel_path = script_dir .. "../../JKK_Shared/Modules/JKK_SelectionManager.lua"
@@ -32,6 +35,23 @@ end
 ------------------------------------------------------------
 local MAX_DB = 12.0
 local MIN_DB = -100.0
+
+-- Fader travel uses the fourth root of linear gain: the useful range near
+-- unity gets more travel, while very quiet levels occupy less space.
+local FADER_MIN = 0
+local FADER_MAX = 10 ^ (MAX_DB / 80)
+local function VolumeDBToFader(db)
+    if db == -math.huge then return 0 end
+    return (10 ^ (math.max(MIN_DB, math.min(MAX_DB, db)) / 80) - FADER_MIN)
+        / (FADER_MAX - FADER_MIN)
+end
+local function FaderToVolumeDB(position)
+    if position <= 0 then return -math.huge end
+    local gain_root = FADER_MIN + math.max(0, math.min(1, position)) * (FADER_MAX - FADER_MIN)
+    return math.max(MIN_DB, 80 * math.log(gain_root) / math.log(10))
+end
+local volume_text_edit = false
+local volume_text_focus = false
 
 local volume_db = 0.0
 local pan_val = 0.0
@@ -81,9 +101,10 @@ local function RelEach(fn)
 end
 
 local function Action_RelVolume()
-    local delta_db = volume_db - rel_start.vol_db
+    local delta_db = volume_db - math.max(MIN_DB, rel_start.vol_db)
     RelEach(function(b)
-        local lin = (b.vol > 1e-8) and math.min(b.vol * 10 ^ (delta_db / 20), REL_MAX_VOL_LIN) or 0
+        local lin = volume_db == -math.huge and 0
+            or ((b.vol > 1e-8) and math.min(b.vol * 10 ^ (delta_db / 20), REL_MAX_VOL_LIN) or 0)
         reaper.SetMediaTrackInfo_Value(b.track, "D_VOL", lin)
     end)
 end
@@ -107,8 +128,8 @@ local function ReadSelectedTrackValues()
     local linear_vol = reaper.GetMediaTrackInfo_Value(track, "D_VOL")
     volume_db = (linear_vol > 0)
         and (20.0 * math.log(linear_vol) / math.log(10))
-        or MIN_DB
-    volume_db = math.max(MIN_DB, math.min(volume_db, MAX_DB))
+        or -math.huge
+    if linear_vol > 0 then volume_db = math.max(MIN_DB, math.min(volume_db, MAX_DB)) end
 
     pan_val = reaper.GetMediaTrackInfo_Value(track, "D_PAN")
     width_val = reaper.GetMediaTrackInfo_Value(track, "D_WIDTH")
@@ -432,8 +453,8 @@ local function DrawTrackBatchController(ctx)
         local linear_vol = reaper.GetMediaTrackInfo_Value(selected_track, "D_VOL")
         volume_db = (linear_vol > 0)
             and (20.0 * math.log(linear_vol) / math.log(10))
-            or MIN_DB
-        volume_db = math.max(MIN_DB, math.min(volume_db, MAX_DB))
+            or -math.huge
+        if linear_vol > 0 then volume_db = math.max(MIN_DB, math.min(volume_db, MAX_DB)) end
         pan_val = reaper.GetMediaTrackInfo_Value(selected_track, "D_PAN")
         width_val = reaper.GetMediaTrackInfo_Value(selected_track, "D_WIDTH")
         track_channels = reaper.GetMediaTrackInfo_Value(selected_track, "I_NCHAN") or track_channels
@@ -471,10 +492,29 @@ local function DrawTrackBatchController(ctx)
     -- Volume
     BeginLabeledRow("Volume")
     reaper.ImGui_SetNextItemWidth(ctx, volume_slider_width)
-    local changed_vol, new_volume_db = reaper.ImGui_DragDouble(
-        ctx, "##TrackVolume", volume_db, 0.1, MIN_DB, MAX_DB, "%.2f dB",
-        reaper.ImGui_SliderFlags_AlwaysClamp()
-    )
+    local changed_vol, new_volume_db
+    if volume_text_edit then
+        if volume_text_focus then
+            reaper.ImGui_SetKeyboardFocusHere(ctx)
+            volume_text_focus = false
+        end
+        changed_vol, new_volume_db = reaper.ImGui_InputDouble(ctx, "##TrackVolumeDB", math.max(MIN_DB, volume_db), 0, 0, "%.2f dB")
+        new_volume_db = math.max(MIN_DB, math.min(MAX_DB, new_volume_db))
+        if reaper.ImGui_IsItemDeactivated(ctx) then volume_text_edit = false end
+    else
+        local changed, position = reaper.ImGui_SliderDouble(
+            ctx, "##TrackVolume", VolumeDBToFader(volume_db), 0, 1,
+            volume_db == -math.huge and "-inf dB" or string.format("%.2f dB", volume_db),
+            reaper.ImGui_SliderFlags_AlwaysClamp() | reaper.ImGui_SliderFlags_NoInput()
+        )
+        -- Keep Ctrl+click numeric entry in dB, rather than exposing fader position.
+        if reaper.ImGui_IsItemClicked(ctx, 0)
+            and reaper.ImGui_IsKeyDown(ctx, reaper.ImGui_Mod_Ctrl()) then
+            volume_text_edit, volume_text_focus = true, true
+            changed = false
+        end
+        changed_vol, new_volume_db = changed, FaderToVolumeDB(position)
+    end
     if changed_vol then
         SliderUndoBegin(Undo.Label("track.set_selected_tracks_volume"))
         BeginEdit()
@@ -510,7 +550,7 @@ local function DrawTrackBatchController(ctx)
         reaper.SetExtState("JKK_TrackTool", "apply_all_tracks", apply_all_tracks and "1" or "0", true)
     end
     if reaper.ImGui_IsItemHovered(ctx) then
-        reaper.ImGui_SetTooltip(ctx, "Check to apply 0.5dB rounding to all tracks in the project")
+        reaper.ImGui_SetTooltip(ctx, T("Check to apply 0.5dB rounding to all tracks in the project"))
     end
 
     -- Pan

@@ -27,6 +27,41 @@ local function centered(ctx,message,disabled)
   if r.ImGui_CalcTextSize then center(ctx,(r.ImGui_CalcTextSize(ctx,message))) end
   if disabled then r.ImGui_TextDisabled(ctx,message) else r.ImGui_Text(ctx,message) end
 end
+M.center=center
+-- Measure before drawing so the whole body is centered on its first frame.
+function M.lines(ctx,message,width)
+  local r=reaper
+  local out,line={},''
+  for paragraph in (tostring(message or '')..'\n'):gmatch('(.-)\n') do
+    line=''
+    for char in paragraph:gmatch(utf8.charpattern) do
+      if line~='' and r.ImGui_CalcTextSize(ctx,line..char)>width then
+        local before,after=line:match('^(.*)%s+([^%s]*)$')
+        if before and before~='' then out[#out+1]=before;line=after..char
+        else out[#out+1]=line;line=char end
+      else line=line..char end
+    end
+    out[#out+1]=line
+  end
+  return out
+end
+function M.body_start(ctx,height)
+  local r=reaper
+  local _,avail=r.ImGui_GetContentRegionAvail(ctx)
+  r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)+math.max(0,(avail-height)/2))
+end
+function M.text_lines(ctx,lines,disabled)
+  local r=reaper
+  local x,y=r.ImGui_GetCursorPosX(ctx),r.ImGui_GetCursorPosY(ctx)
+  local lh=r.ImGui_GetTextLineHeight(ctx)
+  for i,line in ipairs(lines) do
+    r.ImGui_SetCursorPosX(ctx,x)
+    r.ImGui_SetCursorPosY(ctx,y+(i-1)*lh)
+    centered(ctx,line,disabled)
+  end
+  r.ImGui_SetCursorPosX(ctx,x)
+  r.ImGui_SetCursorPosY(ctx,y+#lines*lh)
+end
 function M.draw(ctx,state,opts)
   local r=reaper
   local id=assert(opts.id)
@@ -46,10 +81,19 @@ function M.draw(ctx,state,opts)
     if opts.draw_body then
       submitted=opts.draw_body(ctx,center)
     else
-      centered(ctx,opts.question,false)
+      local width=r.ImGui_GetContentRegionAvail(ctx)
+      local question=M.lines(ctx,opts.question,width-24)
+      local note=opts.note and M.lines(ctx,opts.note,width-24) or nil
+      local lh=r.ImGui_GetTextLineHeight(ctx)
+      M.body_start(ctx,#question*lh+(note and (#note*lh+6) or 0)+10+32)
+      M.text_lines(ctx,question,false)
+      if note then
+        r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)+6)
+        M.text_lines(ctx,note,true)
+      end
     end
-    if opts.note then centered(ctx,opts.note,true) end
-    if type(r.ImGui_Spacing)=='function' then r.ImGui_Spacing(ctx) end
+    if opts.draw_body and opts.note then centered(ctx,opts.note,true) end
+    r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)+10)
     center(ctx,212)
     local styled=state.theme and type(state.theme.PushButton)=='function' and
       pcall(state.theme.PushButton,ctx,'confirm')

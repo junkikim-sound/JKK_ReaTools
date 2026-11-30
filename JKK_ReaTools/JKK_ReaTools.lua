@@ -1,8 +1,8 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.51
--- @changelog 도킹 관련 헤더 수정
+-- @version 1.0.6
+-- @changelog Update TrackTool controller
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
@@ -61,9 +61,42 @@ if not shared_deps.require_reaimgui() then return end
 local RPR = reaper
 local WindowChrome = dofile(jkk_shared_dir .. 'JKK_WindowChrome.lua')
 
+local update_banner_dismissed = false
+
+local function DrawUpdateToolbarNotice(ctx, height)
+    if update_banner_dismissed then return false end
+    local updates = rawget(_G, 'JKK_UpdateNotice')
+    local notice = updates and updates.notice('reatools')
+    if not notice then return false end
+
+    local label = 'Update available - v' .. notice.latest
+    local close_width = height
+    local body_width = RPR.ImGui_CalcTextSize(ctx, label) + 22
+    local width = body_width + 2 + close_width
+    local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
+    local clicked = RPR.ImGui_InvisibleButton(ctx, '##JKK_UpdateBanner', body_width, height)
+    local hovered = RPR.ImGui_IsItemHovered(ctx)
+    local dl = RPR.ImGui_GetWindowDrawList(ctx)
+    RPR.ImGui_DrawList_AddRectFilled(dl, x, y, x + width, y + height,
+        hovered and 0xED54542C or 0xED545418, 3)
+    RPR.ImGui_DrawList_AddCircleFilled(dl, x + 8, y + height * 0.5, 2.5, 0xED5454FF)
+    RPR.ImGui_DrawList_PushClipRect(dl, x + 17, y, x + body_width - 3, y + height, true)
+    RPR.ImGui_DrawList_AddText(dl, x + 17, y + (height - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5,
+        RPR.ImGui_GetStyleColor(ctx, RPR.ImGui_Col_Text()), label)
+    RPR.ImGui_DrawList_PopClipRect(dl)
+    if hovered then WindowChrome.update_tooltip(ctx, notice) end
+    if clicked and updates and updates.open then updates.open() end
+    RPR.ImGui_SameLine(ctx, 0, 2)
+    if WindowChrome.close_button(ctx, '##JKK_UpdateBannerClose', close_width, height) then
+        update_banner_dismissed = true -- This window session only.
+    end
+    return true
+end
+
 -- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
 if reaper.set_action_options then reaper.set_action_options(1 | 4) end
 reaper.atexit(function()
+    reaper.DeleteExtState("JKK_ReaTools", "heartbeat", false)
     if reaper.set_action_options then reaper.set_action_options(8) end
 end)
 local ctx = RPR.ImGui_CreateContext("JKK_ReaTools")
@@ -862,9 +895,6 @@ local function DrawPanelHeader(panel_id)
     Theme.PopFont(ctx)
     RPR.ImGui_PopStyleColor(ctx, 3)
 
-    if RPR.ImGui_IsItemHovered(ctx) then
-        RPR.ImGui_SetTooltip(ctx, T("Drag onto another panel title to swap their places."))
-    end
     -- Drawn after the drag/drop handlers below, which must stay bound to the title button.
     local function DrawModeToggle()
         if not show_mode_toggle then return end
@@ -919,9 +949,6 @@ local function DrawSplitter(index, left_id, right_id, fill, height, splitter_wid
     if RPR.ImGui_IsItemDeactivated(ctx) then
         splitter_dragging = false
         SavePanelBaseWidths()
-    end
-    if hovered and not active then
-        RPR.ImGui_SetTooltip(ctx, "Drag to resize")
     end
 end
 
@@ -1174,8 +1201,11 @@ local function DrawTopBar(docked)
         return clicked, nil
     end
 
+    -- Docked windows use an inline notice; undocked windows keep the header's update dot.
+    RPR.ImGui_SetCursorPos(ctx, row_x, row_y)
+    local update_drawn = docked and DrawUpdateToolbarNotice(ctx, icon_h)
     if home_startup then
-        RPR.ImGui_SameLine(ctx, 0, S(4))
+        if update_drawn then RPR.ImGui_SameLine(ctx, 0, S(4)) end
         local home_state = -1
         if home_command > 0 then
             if RPR.GetToggleCommandStateEx then
@@ -1192,7 +1222,7 @@ local function DrawTopBar(docked)
         end
     end
 
-    RPR.ImGui_SameLine(ctx, 0, S(4))
+    if home_startup or update_drawn then RPR.ImGui_SameLine(ctx, 0, S(4)) end
     local memo_on = panel_visible.A
     local memo_clicked, memo_tip
     if launcher and launcher.IconButton then
@@ -1219,7 +1249,7 @@ local function DrawTopBar(docked)
     if launcher and launcher.IconButton then
         local drew, hovered
         drew, project_dir_clicked, hovered = launcher.IconButton(
-            ctx, "##JKK_OpenProjectDirectory", "Launcher_ProjectDirectory", icon_h,
+            ctx, "##JKK_OpenProjectDirectory", "Launcher_ProjectFolder", icon_h,
             "Open project directory", nil, icon_offset_y)
         project_dir_tip = hovered and "Open project directory" or nil
         if not drew then
@@ -1450,6 +1480,11 @@ end
 ---------------------------------------------------------
 local Main
 local function draw_cycle()
+    RPR.SetExtState("JKK_ReaTools", "heartbeat", tostring(RPR.time_precise()), false)
+    if RPR.GetExtState("JKK_ReaTools", "request_focus") == "1" then
+        RPR.DeleteExtState("JKK_ReaTools", "request_focus", false)
+        RPR.ImGui_SetNextWindowFocus(ctx)
+    end
     if launcher and launcher.PollTCPFX then launcher.PollTCPFX() end
     if GestureUndo then GestureUndo.FrameStart() end
     -- Maintain inactive track invariants in either Item or Track mode.

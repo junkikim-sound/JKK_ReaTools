@@ -587,7 +587,7 @@ end
 
 local function has_project_blocks(blocks)
   for _, b in ipairs(blocks or {}) do
-    if b.kind == 'project' or (b.kind == 'folder' and b.project_only) then return true end
+    if b.kind == 'project' or (b.kind == 'folder' and (b.project_only or b.unreal_only)) then return true end
   end
   return false
 end
@@ -595,7 +595,8 @@ end
 -- Project overlay items (virtual, not in SQLite): evaluated by the Lua engine
 -- on a view of the model whose library is empty, so only overlay items count.
 local function project_matches(model, query, options)
-  if not has_project_blocks(model.filter_blocks) or #(model.project_items or {}) == 0 then return {} end
+  if not has_project_blocks(model.filter_blocks) or
+      (#(model.project_items or {}) == 0 and #(model.unreal_items or {}) == 0) then return {} end
   local view = setmetatable({
     index = { items = {}, stats = { item_count = 0 }, path_to_item = {}, path_to_items = {} },
     result_limit = nil, results = {}, filters = {},
@@ -968,7 +969,9 @@ function M.open_scope(model, scope, options)
     if options.members_only then view_ids = scope == 'matched' and view.full_catalog_ids or view.catalog_ids end
   end
   if options.members_only then extra = nil end
-  local virtual = model.project_items_by_id or {}
+  local virtual = setmetatable({}, {__index=function(_,id)
+    return (model.unreal_items_by_id or {})[id] or (model.project_items_by_id or {})[id]
+  end})
   local member_count = view_ids and #view_ids or rs and (scope == 'matched' and rs.total or rs:count()) or 0
   local total = member_count + (not view_ids and extra and #extra or 0)
   local path_fields = [[lf.id, coalesce(lf.path_override, f.path), lf.duration, lf.sample_rate, lf.channels, lf.size, lf.mtime]]

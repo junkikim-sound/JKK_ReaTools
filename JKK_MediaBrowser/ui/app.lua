@@ -1016,6 +1016,7 @@ function M.start(script_dir,options)
       pcall(DatabaseUpdate.cancel,state)
       pcall(DBManager.cancel_pending,state)
       pcall(DBIntegration.cancel_pending,state)
+      pcall(require('ui.project.unreal_project').close,state,model,true)
       return
     end
     -- Exit the Resident Core only on full shutdown or fatal UI failure.
@@ -1037,6 +1038,7 @@ function M.start(script_dir,options)
     pcall(DBIntegration.cancel_pending,state)
     pcall(Artwork.close, ctx, state, not was_valid or state._ui_fatal_error)
     ArrangeDrag.cancel(state)
+    pcall(require('ui.project.unreal_project').close,state,model,true)
 
     -- Detach explicitly before destroying the context so the attached resource
     -- references can be released cleanly. Context destruction is still guarded
@@ -1168,6 +1170,7 @@ function M.start(script_dir,options)
     -- Stop audition immediately, but retain its configuration and current
     -- visualizer/index objects for a truly warm reopen.
     if state.audio_preview then pcall(state.audio_preview.stop,state.audio_preview) end
+    pcall(require('ui.project.unreal_project').close,state)
     pcall(ArrangeDrag.cancel,state,r)
     pcall(DawTransfer.cancel_pending)
     pcall(DatabaseUpdate.cancel,state)
@@ -1333,6 +1336,7 @@ function M.start(script_dir,options)
     if state._startup_ready and not state.setup_required then
       pcall(SearchBridge.tick,state,model)
       CurrentProject.tick(state,model)
+      require('ui.project.unreal_catalog').tick(state,model)
       FindUsage.tick(state)
       MissingCandidates.tick(state,model)
     end
@@ -1768,6 +1772,7 @@ function M.start(script_dir,options)
       pcall(ArrangeDrag.cancel,state,r)
       pcall(DawTransfer.cancel_pending)
       pcall(StartupInit.cancel,state,model)
+      pcall(require('ui.project.unreal_project').close,state,model,true)
     end)
   end
   local script_path=debug.getinfo(1,'S').source:sub(2):gsub('\\','/')

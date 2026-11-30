@@ -1,7 +1,7 @@
 -- @description JKK Shared
--- @version 1.0.44
+-- @version 1.0.5
 -- @changelog
---   Update Media browser topbar font
+--   Update Icons
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

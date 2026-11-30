@@ -19,9 +19,11 @@ local module_source=debug.getinfo(1,'S').source:sub(2)
 local root=module_source:match('^(.*)[/\\]audio[/\\][^/\\]+$') or '.'
 local ASSETS=join(join(root,'assets'),'midi_instruments')
 local PRESETS={
- {id='keys',name='Soft Keys (C4)',file='keys_C4.wav'},
- {id='pluck',name='Pluck (C4)',file='pluck_C4.wav'},
- {id='bell',name='Bell (C4)',file='bell_C4.wav'},
+ {id='piano',name='Piano',file='JKK_MIDIPREVIEW_PIANO_C4.wav'},
+ {id='sine_key',name='Sine key',file='JKK_MIDIPREVIEW_SINEKEY_C4.wav'},
+ {id='pluck_01',name='Pluck 01',file='JKK_MIDIPREVIEW_PLUCK_01_C4.wav'},
+ {id='pluck_02',name='Pluck 02',file='JKK_MIDIPREVIEW_PLUCK_02_C4.wav'},
+ {id='koto',name='Koto',file='JKK_MIDIPREVIEW_KOTO_C4.wav'},
 }
 function M.presets() return PRESETS end
 function M.preset_path(id)

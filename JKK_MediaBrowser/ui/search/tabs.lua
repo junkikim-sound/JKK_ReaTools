@@ -309,7 +309,8 @@ function M.label_for(slot,state,model)
     elseif b.kind=='folder' then
       local folder=tostring(b.path or '')
       local aliases=state and state.folder_aliases
-      add(folders,(aliases and aliases[folder]) or folder:match('[^/\\]+$') or folder)
+      add(folders,b.unreal_only and ('Unreal: '..(b.label or 'All Assets')) or
+        (aliases and aliases[folder]) or folder:match('[^/\\]+$') or folder)
     elseif b.kind=='metadata' or b.kind=='facet' then
       add(metas,b.value or b.text)
     elseif b.kind=='collection' then

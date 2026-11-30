@@ -190,6 +190,10 @@ function M.blocked(ctx,state,allow_search_suggestions)
   -- AnyPopup query misses it. The frame snapshot also blocks the ESC event
   -- after the popup clears its state during the same draw pass.
   if state._find_usage or state._find_usage_modal_block_frame then return true end
+  if state._unreal_escape_held then
+    if not r.ImGui_IsKeyDown(ctx,r.ImGui_Key_Escape()) then state._unreal_escape_held=nil end
+    return true -- consume the popup's Escape through release; keep the browser open
+  end
   if state._find_usage_escape_held then
     -- Keep the popup's ESC away from the global Hide Browser shortcut until
     -- the physical key is released (and suppress that release frame too).

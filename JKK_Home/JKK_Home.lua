@@ -1,6 +1,6 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png
@@ -43,6 +43,48 @@ if not shared_deps.require_reaimgui() then return end
 
 local Theme = dofile(shared .. "JKK_Theme_Core.lua")
 local Chrome = dofile(shared .. "JKK_WindowChrome.lua")
+local Updates = rawget(_G, 'JKK_UpdateNotice')
+local folder_update_path = dir .. '../JKK_FolderItems/JKK_FolderItems_Setup.lua'
+if Updates then
+    Updates.watch('home_folder_items', folder_update_path)
+    -- Shared's startup scripts are @noindex: resolve their owning ReaPack
+    -- package rather than expecting an @version header on the startup action.
+    if R.ReaPack_GetOwner and R.ReaPack_GetEntryInfo and R.ReaPack_FreeEntry then
+        local ok, entry = pcall(R.ReaPack_GetOwner, shared .. 'JKK_Dependencies.lua', '')
+        if ok and entry then
+            local info = {pcall(R.ReaPack_GetEntryInfo, entry)}
+            R.ReaPack_FreeEntry(entry)
+            if info[1] and info[2] and info[3] == 'JKK_ReaTools'
+                and type(info[4]) == 'string' and type(info[5]) == 'string' and type(info[8]) == 'string' then
+                Updates.watch('home_shared', shared .. 'JKK_Dependencies.lua',
+                    {key=info[4] .. '/' .. info[5], installed=info[8]})
+            end
+        end
+    end
+end
+
+local home_update_entries = {
+    {id='home', title='JKK HOME', target='JKK Home'},
+    {id='home_shared', title='SHARED (STARTUP)', target='JKK Shared (Startup)'},
+    {id='home_folder_items', title='FOLDER ITEMS', target='JKK Folder Items'},
+}
+local function home_update_notice(entry)
+    local current = Updates and Updates.notice(entry.id)
+    if current then
+        return {target=entry.target, installed=current.installed, latest=current.latest, changelog=current.changelog}
+    end
+end
+local function home_update_options()
+    local options = {notice=home_update_notice(home_update_entries[1]), extra={}}
+    for i=2,#home_update_entries do
+        local entry = home_update_entries[i]
+        local update = home_update_notice(entry)
+        if update then
+            options.extra[#options.extra+1] = {id=entry.id, title=entry.title, notice=update}
+        end
+    end
+    return options
+end
 local Startup = dofile(shared .. "JKK_Startup_Core.lua")
 local Projects = dofile(dir .. "Modules/JKK_Home_Projects.lua")
 local ctx = R.ImGui_CreateContext(title)
@@ -781,7 +823,7 @@ end
 
 local function draw()
     action_height = math.max(button_height.value, R.ImGui_GetTextLineHeight(ctx) + 4)
-    if Chrome.header(ctx, title, "home") then open = false end
+    if Chrome.header(ctx, title, "home", nil, home_update_options()) then open = false end
     local search_active = draw_search()
     R.ImGui_Separator(ctx)
 

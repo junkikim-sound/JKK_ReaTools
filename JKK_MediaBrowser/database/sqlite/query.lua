@@ -208,6 +208,7 @@ end
 function Builder:block_pred(b)
   local ctx = self.ctx
   if b.kind == 'folder' then
+    if b.unreal_only then return '0' end -- Unreal rows live in the Lua overlay only
     if b.project_only then
       if not self.project_set then return '0' end
       local member = self:in_path_set(self.project_set, ctx.windows)
@@ -329,7 +330,11 @@ local function compile_blocks(self, blocks)
       where = '(' .. other .. ' AND ' .. member .. ')'
     end
   end
-  return where, required, project_only and has_project, has_project_block
+  local only_unreal=#groups.folder>0 and #project_blocks==0
+  for _,b in ipairs(groups.folder) do
+    if not b.unreal_only or is_not(b.op) then only_unreal=false end
+  end
+  return where, required, (project_only and has_project) or only_unreal, has_project_block
 end
 
 -- query_parser AST (legacy path when filter blocks are not used).

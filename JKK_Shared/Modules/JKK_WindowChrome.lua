@@ -23,15 +23,26 @@ local function title_accent(theme)
 end
 
 local function show_update_tooltip(ctx, updates, notice)
-    local tooltip = notice and updates.tooltip(notice)
-    if not tooltip or not R.ImGui_BeginTooltip(ctx) then return end
-    local heading, changelog = tooltip:match('^([^\n]+)\n?(.*)$')
-    R.ImGui_TextColored(ctx, title_accent(rawget(_G, 'JKK_Theme')), heading)
-    if changelog ~= '' then R.ImGui_TextColored(ctx, 0xFFFFFFFF, changelog) end
-    R.ImGui_EndTooltip(ctx)
+    if type(notice) ~= 'table' then return end
+    local tooltip = updates and updates.tooltip(notice)
+    if not tooltip then return end
+    R.ImGui_PushStyleVar(ctx, R.ImGui_StyleVar_WindowPadding(), 14, 10)
+    if R.ImGui_BeginTooltip(ctx) then
+        local heading, changelog = tooltip:match('^([^\n]+)\n?(.*)$')
+        if notice.target then heading = notice.target .. ' | ' .. heading end
+        R.ImGui_TextColored(ctx, title_accent(rawget(_G, 'JKK_Theme')), heading)
+        if changelog ~= '' then R.ImGui_TextColored(ctx, 0xFFFFFFFF, changelog) end
+        R.ImGui_EndTooltip(ctx)
+    end
+    R.ImGui_PopStyleVar(ctx, 1)
 end
 
-function M.icon(ctx, id, size, tint)
+-- All update entry points share the header tooltip's colors and padding.
+function M.update_tooltip(ctx, notice)
+    show_update_tooltip(ctx, rawget(_G, 'JKK_UpdateNotice'), notice)
+end
+
+function M.icon(ctx, id, size, tint, notice)
     local name = icons[id]
     if not name or not (R.ImGui_CreateImage and R.file_exists) then return false end
     local path = module_dir .. 'Icons/JKK_ReaTools/Launcher_' .. name .. '.png'
@@ -54,7 +65,7 @@ function M.icon(ctx, id, size, tint)
     R.ImGui_Dummy(ctx,size,line)
     if R.ImGui_IsItemHovered(ctx) and R.ImGui_IsMouseHoveringRect(ctx,x,top,x+size,top+size) then
         local updates = rawget(_G, 'JKK_UpdateNotice')
-        local notice = updates and updates.notice(id)
+        if type(notice) ~= 'table' then notice = updates and updates.notice(id) end
         show_update_tooltip(ctx, updates, notice)
     end
     R.ImGui_SameLine(ctx,0,7)
@@ -176,8 +187,10 @@ function M.title(ctx, title, id, max_width, color, notice, row_height)
         or R.ImGui_IsMouseHoveringRect(ctx, dot_x-radius, dot_y-radius, dot_x+radius, dot_y+radius)) then
         show_update_tooltip(ctx, updates, notice)
     end
-    local click = title_clicks[ctx]
-    if not click then click = {}; title_clicks[ctx] = click end
+    local clicks = title_clicks[ctx]
+    if not clicks then clicks = {}; title_clicks[ctx] = clicks end
+    local click = clicks[id]
+    if not click then click = {}; clicks[id] = click end
     local now = R.time_precise()
     if activated and focused and not R.ImGui_IsMouseReleased(ctx, 2) then
         click.pending = nil
@@ -207,7 +220,7 @@ end
 -- safely in each standalone script's existing ImGui_Begin/End scope.
 -- subtitle (optional): muted text right after the title (e.g. "Selected 3 Items").
 -- Callers that omit it get exactly the previous header.
-function M.header(ctx, title, id, subtitle)
+function M.header(ctx, title, id, subtitle, update_options)
     local theme = rawget(_G, 'JKK_Theme')
     -- Renderer uses 14 px. Follow the configured heading family/size from
     -- that baseline (the default Theme heading size is 15 px).
@@ -223,13 +236,23 @@ function M.header(ctx, title, id, subtitle)
     -- Match ReaTools panel headings (e.g. Controller) using the active
     -- JKK Theme's Important Text / text_accent color, not a fixed swatch.
     local title_color = title_accent(theme)
-    M.icon(ctx, id, math.max(16, R.ImGui_GetTextLineHeight(ctx) + 3), title_color)
+    M.icon(ctx, id, math.max(16, R.ImGui_GetTextLineHeight(ctx) + 3), title_color,
+        update_options and update_options.notice)
     R.ImGui_AlignTextToFramePadding(ctx)
     R.ImGui_PushStyleColor(ctx, R.ImGui_Col_Text(), title_color)
     local title_x = R.ImGui_GetCursorPosX(ctx)
-    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2, title_color,
-        nil, id == 'reatools' and button_size or nil)
+    local extra_width = 0
+    local extra_updates = update_options and update_options.extra or {}
+    for _, entry in ipairs(extra_updates) do
+        extra_width = extra_width + R.ImGui_CalcTextSize(ctx, entry.title) + 28
+    end
+    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2 - extra_width, title_color,
+        update_options and update_options.notice, id == 'reatools' and button_size or nil)
     R.ImGui_PopStyleColor(ctx, 1)
+    for _, entry in ipairs(extra_updates) do
+        R.ImGui_SameLine(ctx, 0, 14)
+        M.title(ctx, entry.title, entry.id, nil, title_color, entry.notice)
+    end
     if subtitle and subtitle ~= '' then
         local sub_color = 0x9A9A9AFF
         if theme and type(theme.GetColor) == 'function' then
@@ -246,6 +269,78 @@ function M.header(ctx, title, id, subtitle)
     if title_font then theme.PopFont(ctx) end
     R.ImGui_Separator(ctx)
     return close
+end
+
+-- Canvas overlays reserve no layout space. Prepare before canvas input and draw
+-- after canvas rendering so the notice stays on top, including cached frames.
+function M.prepare_update_overlay(ctx, id, state, x, y, w, h)
+    if state.dismissed then return end
+    local notice = M.update_available(id)
+    if not notice then return end
+    local label = 'Update available'
+    local text_w, text_h = R.ImGui_CalcTextSize(ctx, label)
+    local height = math.min(h - 8, math.max(22, text_h + 8))
+    local width = math.min(w - 8, text_w + height + 30)
+    if height < 16 or width < height + 24 then return end
+    local left, top = x + w - width - 4, y + h - height - 4
+    local hovered = R.ImGui_IsWindowHovered(ctx)
+        and R.ImGui_IsMouseHoveringRect(ctx, left, top, left + width, top + height)
+    -- A drag that began on the audio canvas keeps ownership until release.
+    local down = false
+    for button = 0, 2 do
+        down = down or R.ImGui_IsMouseDown(ctx, button)
+        if not hovered and R.ImGui_IsMouseClicked(ctx, button) then state.canvas_pressed = true end
+    end
+    if state.canvas_pressed then
+        hovered = false
+        if not down then state.canvas_pressed = nil end
+    end
+    local close_hovered = hovered and R.ImGui_IsMouseHoveringRect(ctx,
+        left + width - height, top, left + width, top + height)
+    local was_pressed = state.pressed
+    if hovered and R.ImGui_IsMouseClicked(ctx, 0) then
+        state.pressed = close_hovered and 'close' or 'open'
+    end
+    local action
+    if R.ImGui_IsMouseReleased(ctx, 0) then
+        if hovered and state.pressed == (close_hovered and 'close' or 'open') then action = state.pressed end
+        state.pressed = nil
+    end
+    return {x=left, y=top, w=width, h=height, text_h=text_h, label=label,
+        hovered=hovered, close_hovered=close_hovered, blocked=hovered or was_pressed or state.pressed,
+        action=action, state=state, notice=notice}
+end
+
+function M.draw_update_overlay(ctx, overlay)
+    if not overlay then return end
+    local o, dl = overlay, R.ImGui_GetWindowDrawList(ctx)
+    R.ImGui_DrawList_AddRectFilled(dl, o.x, o.y, o.x+o.w, o.y+o.h, 0x202026EB, 5)
+    R.ImGui_DrawList_AddCircleFilled(dl, o.x+9, o.y+o.h/2, 2.5, 0xED5454FF)
+    R.ImGui_DrawList_PushClipRect(dl, o.x+18, o.y, o.x+o.w-o.h-2, o.y+o.h, true)
+    R.ImGui_DrawList_AddText(dl, o.x+18, o.y+(o.h-o.text_h)/2, 0xF2F2F2FF, o.label)
+    R.ImGui_DrawList_PopClipRect(dl)
+    local cx, cy, pad = o.x+o.w-o.h/2, o.y+o.h/2, 3
+    local tint = o.close_hovered and 0xFFFFFFFF or 0xAAAAAAFF
+    R.ImGui_DrawList_AddLine(dl, cx-pad, cy-pad, cx+pad, cy+pad, tint, 1.5)
+    R.ImGui_DrawList_AddLine(dl, cx+pad, cy-pad, cx-pad, cy+pad, tint, 1.5)
+    if o.hovered then
+        R.ImGui_SetMouseCursor(ctx, R.ImGui_MouseCursor_Hand())
+        if o.close_hovered then
+            R.ImGui_PushStyleVar(ctx, R.ImGui_StyleVar_WindowPadding(), 14, 10)
+            if R.ImGui_BeginTooltip(ctx) then
+                R.ImGui_Text(ctx, 'Dismiss for this session')
+                R.ImGui_EndTooltip(ctx)
+            end
+            R.ImGui_PopStyleVar(ctx, 1)
+        else
+            M.update_tooltip(ctx, o.notice)
+        end
+    end
+    if o.action == 'close' then o.state.dismissed = true end
+    if o.action == 'open' then
+        local updates = rawget(_G, 'JKK_UpdateNotice')
+        if updates and updates.open then updates.open() end
+    end
 end
 
 return M

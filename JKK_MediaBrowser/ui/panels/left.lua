@@ -27,6 +27,7 @@ local ChildGuard=require('ui.components.child_window_guard')
 local WindowChrome=require('ui.window.chrome')
 local NewDbName=require('ui.panels.left.create_database_name')
 local Project=require('ui.project.current_project')
+local UnrealProject=require('ui.project.unreal_project')
 local Icons=require('ui.media.icons') -- assets/icons with text fallbacks
 
 -- Create Database matches the fixed-size Favorite deletion confirmation.
@@ -397,7 +398,7 @@ local function draw_toggle(ctx, node, expanded)
   -- in place of the arrow: assets/icons/Icon_Folder_Project.png and
   -- Icon_Folder_Database.png. Until those files exist, the arrow stays.
   -- (The Database Folder row passes the literal {has_children=true}.)
-  local root_icon=(node.node and node.node.project_scope=='root') and 'folder_project'
+  local root_icon=node.root_icon or (node.node and node.node.project_scope=='root') and 'folder_project'
     or (node.node==nil and node.path==nil and node.has_children==true) and 'folder_database' or nil
   if root_icon and Icons.available(ctx,root_icon) then
     local size=r.ImGui_GetFrameHeight and r.ImGui_GetFrameHeight(ctx) or 20
@@ -581,6 +582,15 @@ end
 -- Opens on the LAST drawn item (BeginPopupContextItem); right-click never selects.
 local DatabaseUpdate=require('ui.database.database_update')
 
+local function show_current_project_menu(ctx,state)
+  local shown=(state.layout_profiles or {}).show_project_folder~=false
+  if reaper.ImGui_MenuItem(ctx,':: Show Current Project',nil,shown) then
+    state.layout_profiles.show_project_folder=not shown
+    if not shown then Project.resume(state) end
+    if state.save_layout_profiles then state.save_layout_profiles() end
+  end
+end
+
 local function folder_context_menu(ctx, model, state, node, original)
   local r = reaper
   -- Project folders get a lightweight read-only popup, never MediaDB rescan,
@@ -594,6 +604,8 @@ local function folder_context_menu(ctx, model, state, node, original)
       if err then state.notice=err end
     end
     if node.project_scope=='root' then
+      show_current_project_menu(ctx,state)
+      UnrealProject.visibility_menu(ctx,state)
       if r.ImGui_Selectable(ctx,':: Show Missing Sources') then
         Chips.show_project_status(state,model,'missing')
       end
@@ -698,13 +710,27 @@ local function folder_context_menu(ctx, model, state, node, original)
 end
 M.folder_context_menu=folder_context_menu
 
+local function root_action_button(ctx,caption,id,row_h)
+  local r=reaper
+  center_left_cell(ctx,row_h)
+  if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
+  local width=math.max(66,(r.ImGui_CalcTextSize(ctx,'Refresh'))+18,
+    (r.ImGui_CalcTextSize(ctx,'Add Path'))+18)
+  local avail=r.ImGui_GetContentRegionAvail(ctx)
+  r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.max(0,avail-width-3))
+  return r.ImGui_Button(ctx,caption..'##'..id,width,0)
+end
+
 local function draw_folder_row(ctx, model, state, row)
   local r = reaper
   local node = row.node
-  local expanded = state.expanded_folders[node.path] == true
-  local count = subtree_file_count(node)
+  local actions=row.actions -- alternate catalog behavior; rendering stays identical
+  local expanded = (state.expanded_folders or {})[node.path] == true
+  if actions then expanded=row.expanded==true end
+  local count = actions and actions.count(state,model,node) or subtree_file_count(node)
   local original = node.name ~= "" and node.name or node.path
   local name = node.project_scope and original or Aliases.get(state.folder_aliases, node.path, original)
+  if actions then name=original end
   local label = name
   local row_h=left_row_height(ctx)
   begin_left_row(ctx,row_h)
@@ -712,7 +738,8 @@ local function draw_folder_row(ctx, model, state, row)
   -- The same folder can appear in the Current Project tree AND in the
   -- database tree. Using the bare path as the ImGui ID made both rows share
   -- one ID ("2 visible items with conflicting ID"), so prefix by tree.
-  r.ImGui_PushID(ctx, (node.project_scope and 'project:' or 'db:')..tostring(node.path))
+  r.ImGui_PushID(ctx, (actions and ('unreal:'..row.scope..'|') or
+    node.project_scope and 'project:' or 'db:')..tostring(node.path))
   local folder_indent = LEFT_ITEM_INDENT + (row.depth * 14)
   if folder_indent > 0 and r.ImGui_Indent then
     r.ImGui_Indent(ctx, folder_indent)
@@ -720,19 +747,23 @@ local function draw_folder_row(ctx, model, state, row)
 
   if row.has_children then
     if draw_toggle(ctx, row, expanded) then
-      local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
-      local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
-      local changed
-      if ctrl then
-        changed=M.toggle_sibling_folders(state.expanded_folders,row,not expanded)
+      if actions then
+        actions.toggle(state,node.path)
       else
-        state.expanded_folders[node.path]=not expanded or nil
-        changed=true
-      end
-      if changed then
-        state._folder_expansion_revision=(state._folder_expansion_revision or 0)+1
-        save_expanded_folders(state)
-      end
+        local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
+        local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
+        local changed
+        if ctrl then
+          changed=M.toggle_sibling_folders(state.expanded_folders,row,not expanded)
+        else
+          state.expanded_folders[node.path]=not expanded or nil
+          changed=true
+        end
+        if changed then
+          state._folder_expansion_revision=(state._folder_expansion_revision or 0)+1
+          save_expanded_folders(state)
+        end
+        end
     end
   else
     if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
@@ -772,7 +803,7 @@ local function draw_folder_row(ctx, model, state, row)
   -- A normal ImGui Selectable may only activate on mouse release. Seed the
   -- drag anchor on mouse DOWN, otherwise dragging across rows can never
   -- build a range before the first Selectable reports activation.
-  if hovered and type(r.ImGui_IsMouseClicked)=='function' and r.ImGui_IsMouseClicked(ctx,0) then
+  if not actions and hovered and type(r.ImGui_IsMouseClicked)=='function' and r.ImGui_IsMouseClicked(ctx,0) then
     local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
     local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
     local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
@@ -783,32 +814,36 @@ local function draw_folder_row(ctx, model, state, row)
     end
   end
   if activated then
-    local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
-    local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
-    local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
-    local paths={node.path}
-    if not node.project_scope and shift and type(state.folder_visible_paths)=='table' and state.folder_anchor_path then
-      paths=M.folder_range(state.folder_visible_paths,state.folder_anchor_path,node.path)
-      if #paths==0 then paths={node.path} end
-    end
-    local _,err
-    if node.project_scope or node.path==Project.ROOT then
-      _,err=Chips.select_project(state,model,(node.project_scope=='root' or node.path==Project.ROOT) and nil or node.path,
-        {append=ctrl,toggle=ctrl and not shift})
+    if actions then
+      actions.select(state,model,node.path)
     else
-      _,err=Chips.select_folders(state,model,paths,{append=ctrl,toggle=ctrl and not shift})
+      local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
+      local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
+      local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
+      local paths={node.path}
+      if not node.project_scope and shift and type(state.folder_visible_paths)=='table' and state.folder_anchor_path then
+        paths=M.folder_range(state.folder_visible_paths,state.folder_anchor_path,node.path)
+        if #paths==0 then paths={node.path} end
+      end
+      local _,err
+      if node.project_scope or node.path==Project.ROOT then
+        _,err=Chips.select_project(state,model,(node.project_scope=='root' or node.path==Project.ROOT) and nil or node.path,
+          {append=ctrl,toggle=ctrl and not shift})
+      else
+        _,err=Chips.select_folders(state,model,paths,{append=ctrl,toggle=ctrl and not shift})
+      end
+      if not shift then state.folder_anchor_path=node.path end
+      -- A plain click can become a click-drag range in the current frame.
+      -- Ctrl/Shift navigation remains a distinct operation.
+      state.folder_drag_anchor=(not node.project_scope and not ctrl and not shift) and node.path or nil
+      state.folder_drag_last_path=node.path
+      if err then state.notice=err end
     end
-    if not shift then state.folder_anchor_path=node.path end
-    -- A plain click can become a click-drag range in the current frame.
-    -- Ctrl/Shift navigation remains a distinct operation.
-    state.folder_drag_anchor=(not node.project_scope and not ctrl and not shift) and node.path or nil
-    state.folder_drag_last_path=node.path
-    if err then state.notice=err end
   end
   -- On a held mouse drag, the Selectable that started the drag may own the
   -- active ID; IsItemHovered can therefore be false on subsequent rows.
   -- Detect the pointer inside the native row rectangle when available.
-  if not node.project_scope and state.folder_drag_anchor and type(r.ImGui_IsMouseDown)=='function' and
+  if not actions and not node.project_scope and state.folder_drag_anchor and type(r.ImGui_IsMouseDown)=='function' and
      r.ImGui_IsMouseDown(ctx,0) and type(r.ImGui_IsMouseDragging)=='function' and
      r.ImGui_IsMouseDragging(ctx,0) and state.folder_drag_last_path~=node.path then
     local hit=hovered
@@ -831,32 +866,26 @@ local function draw_folder_row(ctx, model, state, row)
     end
   end
   local selected=is_folder_selected(model,state,node.path,node.project_scope)
+  if actions then selected=actions.is_selected(state,node.path) end
   highlight_left_row(ctx,selected,hovered,state)
-  folder_context_menu(ctx, model, state, node, original)
+  if actions then actions.context_menu(ctx,state,node)
+  else folder_context_menu(ctx, model, state, node, original) end
 
   if folder_indent > 0 and r.ImGui_Unindent then
     r.ImGui_Unindent(ctx, folder_indent)
   end
   r.ImGui_TableSetColumnIndex(ctx,1)
-  center_left_cell(ctx,row_h)
-  if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
   if node.project_scope=='root' then
-    -- The action column is wide enough for its full caption. Align its
-    -- right edge with the other right-column values, regardless of theme.
-    local caption='Refresh'
-    local text_w=(r.ImGui_CalcTextSize and tonumber((r.ImGui_CalcTextSize(ctx,caption)))) or 50
-    local width=math.max(66,text_w+18)
-    if r.ImGui_GetContentRegionAvail and r.ImGui_GetCursorPosX and r.ImGui_SetCursorPosX then
-      local avail=tonumber((r.ImGui_GetContentRegionAvail(ctx))) or width
-      r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.max(0,avail-width-3))
-    end
-    if r.ImGui_Button(ctx,'Refresh##project_refresh',width,0) then Project.invalidate(state) end
+    if root_action_button(ctx,'Refresh','project_refresh',row_h) then Project.invalidate(state) end
   else
+    center_left_cell(ctx,row_h)
+    if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
     left_text_right(ctx,count,selected or hovered)
   end
   r.ImGui_PopID(ctx)
 end
 
+local draw_left_item_selectable
 local function draw_folders(ctx,model,state)
   local r=reaper
   toggle_state=state
@@ -911,6 +940,14 @@ local function draw_folders(ctx,model,state)
       end
     end
   end
+  UnrealProject.tree(ctx,model,state,{
+    begin_left_row=begin_left_row,left_row_height=left_row_height,
+    draw_toggle=draw_toggle,nudge_root_label=nudge_root_label,
+    root_action_button=root_action_button,
+    highlight_left_row=highlight_left_row,
+    draw_left_item_selectable=draw_left_item_selectable,
+    draw_folder_row=draw_folder_row,
+  })
   begin_left_row(ctx,row_h)
   -- The library root is a separate collapsible tree branch, parallel to
   -- Current Project. Its label still selects the normal Library index.
@@ -1125,7 +1162,7 @@ local function content_height(ctx,saved,remaining)
     math.min(math.max(SECTION_MIN_HEIGHT,tonumber(saved) or 145),
       avail-remaining*SECTION_REMAINING_RESERVE))
 end
-local function draw_left_item_selectable(ctx, label, row_h)
+draw_left_item_selectable=function(ctx, label, row_h)
   local r=reaper
   if r.ImGui_GetCursorPosX and r.ImGui_SetCursorPosX then
     r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+LEFT_ITEM_INDENT)
@@ -1180,7 +1217,20 @@ local function draw_folder_section(ctx,model,state,remaining)
   section(ctx,'FOLDER DIRECTORY',state.theme,nil,nil,'folders',state)
   local height=content_height(ctx,state.layout_profiles.left_folder_height or 245,remaining)
   local visible,child_scope=begin_section_child(ctx,'folder_tree',height)
-  if visible then draw_folders(ctx,model,state) end
+  if visible then
+    draw_folders(ctx,model,state)
+    -- NoOpenOverItems keeps folder-specific menus independent. This popup
+    -- belongs to the scrollable folder child, including its empty space.
+    local flags=1
+    if r.ImGui_PopupFlags_NoOpenOverItems then flags=flags | r.ImGui_PopupFlags_NoOpenOverItems() end
+    if r.ImGui_BeginPopupContextWindow and
+        r.ImGui_BeginPopupContextWindow(ctx,'##folder_directory_empty_context',flags) then
+      show_current_project_menu(ctx,state)
+      UnrealProject.visibility_menu(ctx,state)
+      r.ImGui_EndPopup(ctx)
+    end
+    UnrealProject.dialogs(ctx,state)
+  end
   end_section_child(ctx,child_scope)
   return height
 end

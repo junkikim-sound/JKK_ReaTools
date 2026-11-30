@@ -296,10 +296,11 @@ function M.run_worker()
     r.defer(poll)
 end
 
-function M.watch(id, path)
+function M.watch(id, path, package_info)
     if not id or not path then return end
-    local key = path:gsub('\\', '/'):match('([^/]+/[^/]+%.lua)$')
-    if key then watches[id] = watches[id] or { path = path, key = key, next_read = 0 } end
+    local key = package_info and package_info.key or path:gsub('\\', '/'):match('([^/]+/[^/]+%.lua)$')
+    if key then watches[id] = watches[id] or { path = path, key = key, next_read = 0,
+        installed = package_info and package_info.installed } end
 end
 
 local function read_notice(watch)
@@ -310,7 +311,7 @@ local function read_notice(watch)
     if not file then return end
     local header = file:read(8192) or ''
     file:close()
-    local installed = ('\n' .. header:gsub('^\239\187\191', '')):match('\n[ \t]*%-%-[ \t]*@version[ \t]+([^%s]+)')
+    local installed = watch.installed or ('\n' .. header:gsub('^\239\187\191', '')):match('\n[ \t]*%-%-[ \t]*@version[ \t]+([^%s]+)')
     local installed_parts = installed and version_parts(installed)
     if installed_parts and is_newer(latest_parts, installed_parts) then
         return { installed = installed, latest = latest, changelog = r.GetExtState(changelog_section, watch.key) }

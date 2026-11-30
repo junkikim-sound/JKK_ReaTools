@@ -9,6 +9,7 @@ local MetadataGroups=require('database.metadata.metadata_groups')
 local IndexReload=require('ui.database.index_reload')
 local SetupLayout=require('ui.layout.setup_layout')
 local Grid=require('ui.windows.settings_table')
+local WindowChrome=require('ui.window.chrome')
 local M={}
 -- ================================================================
 -- EDIT HERE: DATABASE & INTEGRATION TABLE DIMENSIONS (pixels)
@@ -19,9 +20,17 @@ local DB_TABLE_WIDTHS = {
   IMPORT = {CHECK=45, DATABASE=300},
   EXPORT = {CHECK=45, DATABASE=300},
   -- Change these five pixel widths to customize the fixed, non-draggable table.
-  METADATA = {JKK=60, REAPER=60, LABEL=160, KEY=250, FALLBACK=160},
+  METADATA = {JKK=40, REAPER=40, LABEL=120, KEY=210, FALLBACK=120},
 }
 local IMPORT_EXPORT_TABLE_HEIGHT = 180
+-- Setup Step 1 source buttons (REAPER / Soundminer / BaseHead), centered.
+local IMPORT_SOURCE_BUTTON_W = 150
+local IMPORT_SOURCE_BUTTON_GAP = 8
+-- Import from REAPER popup footer buttons, centered.
+local PICKER_BUTTON_W = 130
+local PICKER_BUTTON_GAP = 8
+-- Dim color behind the import/export popups (0xRRGGBBAA; last byte = darkness).
+local PICKER_DIM_COLOR = 0x00000099
 
 local function info(s) return tostring(s or '') end
 local function is_ctrl_down(ctx)
@@ -62,6 +71,14 @@ local function center_header_cell(ctx,label)
     r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+(avail-width)*0.5)
   end
   r.ImGui_Text(ctx,label)
+end
+-- Move the cursor so a row of total_w pixels is centered in the available width.
+local function centered_row(ctx,total_w)
+  local r=reaper
+  local avail=r.ImGui_GetContentRegionAvail and tonumber((r.ImGui_GetContentRegionAvail(ctx))) or 0
+  if avail>total_w and r.ImGui_SetCursorPosX and r.ImGui_GetCursorPosX then
+    r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.floor((avail-total_w)*0.5))
+  end
 end
 local function flat_begin(ctx,state,id,cols,height,outer_width,headers,resizable,center_two)
   local r=reaper
@@ -461,11 +478,13 @@ local function import_picker(ctx,state,model,setup)
     r.ImGui_TextDisabled(ctx,T('Could not read the source database list. ')..why)
   end
   local disabled=selected_count(s,natives)==0 or s.queue~=nil
+  r.ImGui_Spacing(ctx)
+  centered_row(ctx,PICKER_BUTTON_W*2+PICKER_BUTTON_GAP)
   if disabled then r.ImGui_BeginDisabled(ctx,true) end
-  if action(ctx,state,T('Import selected'),0,30) then do_import(state,model,natives,setup and 'setup' or 'settings') end
+  if action(ctx,state,'Import Selected',PICKER_BUTTON_W,30) then do_import(state,model,natives,setup and 'setup' or 'settings') end
   if disabled then r.ImGui_EndDisabled(ctx) end
-  r.ImGui_SameLine(ctx)
-  if r.ImGui_Button(ctx,T('Refresh'),0,30) then
+  r.ImGui_SameLine(ctx,0,PICKER_BUTTON_GAP)
+  if r.ImGui_Button(ctx,'Refresh',PICKER_BUTTON_W,30) then
     refresh_native(s)
     s.selected={}
   end
@@ -595,9 +614,29 @@ local function draw_transfer_picker(ctx,state,model,setup)
   local picker=s.picker
   if not picker then return end
   r.ImGui_SetNextWindowSize(ctx,500,0,r.ImGui_Cond_Appearing())
-  local visible,open=r.ImGui_BeginPopupModal(ctx,picker.title,true,r.ImGui_WindowFlags_AlwaysAutoResize())
+  -- The modal captures these colors when it begins: dark dim behind it (not
+  -- the theme's light gray) and the regular window background, not PopupBg.
+  local pushed=0
+  if type(r.ImGui_Col_ModalWindowDimBg)=='function' then
+    r.ImGui_PushStyleColor(ctx,r.ImGui_Col_ModalWindowDimBg(),PICKER_DIM_COLOR);pushed=pushed+1
+  end
+  if type(r.ImGui_GetStyleColor)=='function' and type(r.ImGui_Col_WindowBg)=='function' then
+    r.ImGui_PushStyleColor(ctx,r.ImGui_Col_PopupBg(),r.ImGui_GetStyleColor(ctx,r.ImGui_Col_WindowBg()))
+    pushed=pushed+1
+  end
+  -- Frameless, JKK-style header (accent title + square X), like JKK Search.
+  local visible=r.ImGui_BeginPopupModal(ctx,picker.title,nil,
+    WindowChrome.flags(r.ImGui_WindowFlags_AlwaysAutoResize()))
+  if pushed>0 then r.ImGui_PopStyleColor(ctx,pushed) end
+  local open=true
   if visible then
-    if picker.kind=='reaper' then import_picker(ctx,state,model,setup)
+    if WindowChrome.header(ctx,picker.title,'db_transfer_'..picker.kind,state) then
+      r.ImGui_CloseCurrentPopup(ctx)
+      open=false
+    end
+    if not open then
+      -- closing this frame; skip drawing the body
+    elseif picker.kind=='reaper' then import_picker(ctx,state,model,setup)
     elseif picker.kind=='export' then export_picker(ctx,state,model)
     else foreign_picker(ctx,state,model,setup) end
     if s.queue then
@@ -611,23 +650,37 @@ end
 
 local function draw_import_export(ctx,state,model,setup)
   local r=reaper;local s=fresh(state)
-  heading(ctx,state,T('Import database'))
+  heading(ctx,state,setup and 'STEP 1 - IMPORT DATABASE' or T('Import database'))
   local busy=s.queue~=nil or state.db_index_reload_task~=nil
+  local sqlite=catalog_mode(model)
+  if setup then
+    -- Vertically center the button row in the space left under the heading,
+    -- after reserving room for the lines drawn below it.
+    local _,avail_h=r.ImGui_GetContentRegionAvail(ctx)
+    local line_h=r.ImGui_GetTextLineHeightWithSpacing and r.ImGui_GetTextLineHeightWithSpacing(ctx) or 20
+    local below=(not sqlite and line_h or 0)+(s.status~='' and line_h or 0)
+      +(s.queue and line_h+8 or 0)
+    local offset=math.floor(((tonumber(avail_h) or 0)-30-below)*0.5)
+    if offset>0 and r.ImGui_SetCursorPosY and r.ImGui_GetCursorPosY then
+      r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)+offset)
+    end
+  end
   if busy then r.ImGui_BeginDisabled(ctx,true) end
-  if r.ImGui_Button(ctx,'REAPER',0,30) then
+  -- Three source buttons, centered as one group.
+  centered_row(ctx,IMPORT_SOURCE_BUTTON_W*3+IMPORT_SOURCE_BUTTON_GAP*2)
+  if r.ImGui_Button(ctx,'REAPER',IMPORT_SOURCE_BUTTON_W,30) then
     refresh_native(s)
     s.selected={};s.import_status='';s.status=''
-    show_picker(ctx,s,'reaper',T('Import from REAPER'))
+    show_picker(ctx,s,'reaper','Import from REAPER')
   end
-  local sqlite=catalog_mode(model)
   if not sqlite then r.ImGui_BeginDisabled(ctx,true) end
-  r.ImGui_SameLine(ctx)
-  if r.ImGui_Button(ctx,'Soundminer',0,30) then
+  r.ImGui_SameLine(ctx,0,IMPORT_SOURCE_BUTTON_GAP)
+  if r.ImGui_Button(ctx,'Soundminer',IMPORT_SOURCE_BUTTON_W,30) then
     s.import_status='';s.status=''
     choose_foreign(ctx,s,'soundminer','Soundminer')
   end
-  r.ImGui_SameLine(ctx)
-  if r.ImGui_Button(ctx,'BaseHead',0,30) then
+  r.ImGui_SameLine(ctx,0,IMPORT_SOURCE_BUTTON_GAP)
+  if r.ImGui_Button(ctx,'BaseHead',IMPORT_SOURCE_BUTTON_W,30) then
     s.import_status='';s.status=''
     choose_foreign(ctx,s,'basehead','BaseHead')
   end
@@ -672,7 +725,12 @@ local function columns_step(ctx,state,model,setup)
   end
   local btn_h=34
   local table_h=310
-  if not setup then
+  if setup then
+    local _,avail_h=r.ImGui_GetContentRegionAvail(ctx)
+    -- Wizard buttons live outside this child; let the table fill its remaining
+    -- height instead of leaving unused space below the fixed 310px table.
+    table_h=math.max(1,(tonumber(avail_h) or 310)-spacing_y)
+  else
     local _,avail_h=r.ImGui_GetContentRegionAvail(ctx)
     avail_h=tonumber(avail_h) or 310
     -- There is no result/status row below Apply: reserve only the button.
@@ -953,7 +1011,6 @@ function M.draw_wizard(ctx,state,model)
   local main_w,side_w=205,52
   if s.step==1 then
     centered_buttons(ctx,
-      nil,nil,
       {label='Skip##setup_skip_database',width=side_w,disabled=s.queue~=nil or state.db_index_reload_task~=nil,callback=function()
         s.selected={};ensure_empty_then_metadata(state,model)
       end}
@@ -1052,7 +1109,7 @@ local function database_settings(ctx,state,model)
     if r.ImGui_Button(ctx,'REAPER',import_button_w,button_h) then
       refresh_native(s)
       s.selected={};s.import_status='';s.status=''
-      show_picker(ctx,s,'reaper',T('Import from REAPER'))
+      show_picker(ctx,s,'reaper','Import from REAPER')
     end
     local sqlite=catalog_mode(model)
     if not sqlite then r.ImGui_BeginDisabled(ctx,true) end

@@ -25,6 +25,9 @@ local function close_to(a,b) return math.abs((tonumber(a) or 0)-(tonumber(b) or 
 -- A whole, untransformed file (what a plugin or Explorer would receive).
 function M.is_plain(entry)
   if type(entry)~='table' or type(entry.path)~='string' or entry.path=='' then return false end
+  -- Unreal preview files expire on full Quit. Keep these on the controlled
+  -- Arrange drop path, which copies them into the destination project's Media.
+  if require('audio.unreal_source').is_preview_path(entry.path) then return false end
   if entry.reverse==true then return false end
   if entry.playrate and not close_to(entry.playrate,1) then return false end
   if entry.pitch and not close_to(entry.pitch,0) then return false end

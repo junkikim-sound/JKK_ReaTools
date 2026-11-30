@@ -56,6 +56,7 @@ return {
   [".ReaperFileList is up to date"] = ".ReaperFileList가 최신 상태입니다",
   ["Keep JKK open until saving finishes before switching to FileList."] = "FileList로 전환하기 전에 저장이 끝날 때까지 JKK를 열어 두세요.",
   ["Show Current Project folder"] = "현재 프로젝트 폴더 표시",
+  ["Show Unreal Game Project folder"] = "언리얼 게임 프로젝트 폴더 표시",
   ["Assign a modifier to conflicting plain-letter shortcuts before enabling filename selection.\
 "] = "파일명 선택을 켜기 전에 충돌하는 단일 문자 단축키에 보조 키를 지정하세요.\
 ",

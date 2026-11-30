@@ -47,8 +47,13 @@ end
 
 -- Map the dragged screen interval to audio segments in left-to-right order.
 -- Split at the write cursor (newest/oldest discontinuity) and display wrap.
+function M.selection_bounds(anchor_fraction, fraction)
+    return math.max(0,math.min(1,math.min(anchor_fraction,fraction))),
+        math.max(0,math.min(1,math.max(anchor_fraction,fraction)))
+end
+
 function M.select(view, anchor_fraction, fraction)
-    local a,b=math.max(0,math.min(anchor_fraction,fraction)),math.min(1,math.max(anchor_fraction,fraction))
+    local a,b=M.selection_bounds(anchor_fraction,fraction)
     local cuts={a,b}
     if view.circular then
         for _,cut in ipairs({M.position(view,view.head),view.offset % 1}) do

@@ -1,7 +1,8 @@
 -- @description JKK Media Browser
--- @version 1.0.7
--- @changelog 다중 선택 시 선택 갯수 반환
+-- @version 1.0.8
+-- @changelog Update CSV logic and ADD Unreal shortcut
 -- @provides
+--   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
 --   [darwin-arm64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/JKK_SQLite.ext
@@ -28,9 +29,11 @@
 --   [nomain] assets/icons/JKK_Nav_Left.png
 --   [nomain] assets/icons/JKK_Nav_Right.png
 --   [nomain] assets/icons/JKK_Nav_Up.png
---   [nomain] assets/midi_instruments/bell_C4.wav
---   [nomain] assets/midi_instruments/keys_C4.wav
---   [nomain] assets/midi_instruments/pluck_C4.wav
+--   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_PIANO_C4.wav
+--   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_SINEKEY_C4.wav
+--   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_PLUCK_01_C4.wav
+--   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_PLUCK_02_C4.wav
+--   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_KOTO_C4.wav
 --   [nomain] audio/midi_renderer.lua
 --   [nomain] audio/preview.lua
 --   [nomain] database/catalog/db_discovery.lua
@@ -211,6 +214,8 @@
 --   [nomain] visualizer/spectrogram/wav_reader.lua
 --   [nomain] assets/icons/Icon_CSV_Export.png
 --   [nomain] assets/icons/Icon_CSV_Import.png
+--   [nomain] assets/icons/Icon_Search_Split_On.png
+--   [nomain] assets/icons/Icon_Search_Split_Off.png
 --   [nomain] assets/icons/Icon_Favorite_Delete.png
 --   [nomain] assets/icons/Icon_Galaxy_View.png
 --   [nomain] assets/icons/Icon_Table_View.png

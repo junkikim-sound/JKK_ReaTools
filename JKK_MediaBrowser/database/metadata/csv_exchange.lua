@@ -27,7 +27,7 @@ for i=2,10 do
   end
 end
 M.keys=keys
-M.version='JKK_WAV_METADATA_V1'
+M.version='JKK_Metadata'
 local function escape(value)
   value=tostring(value or '')
   return '"'..value:gsub('"','""')..'"'

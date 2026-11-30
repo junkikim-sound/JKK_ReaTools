@@ -266,21 +266,44 @@ end
 
 -- Source picker lives beside Auto-Play only for MIDI; preset choices require
 -- no file dialog. Choosing Custom WAV opens the dialog once on demand.
+local MIDI_SOURCE_WIDTH=162 -- 116px * 1.4, rounded; shared with toolbar measurement
 local function draw_midi_source_controls(ctx,state,button,scale)
   local r=reaper
   local cfg=state.layout_profiles or {}
-  cfg.midi_preview=cfg.midi_preview or {source='keys',custom_wav='',note_end_mode='release'}
+  cfg.midi_preview=cfg.midi_preview or {source='piano',custom_wav='',note_end_mode='release'}
   local mp=cfg.midi_preview
+  local choices={}
+  local at=1
+  for _,preset in ipairs(MidiRenderer.presets()) do
+    choices[#choices+1]={id=preset.id,name=preset.name}
+    if mp.source==preset.id then at=#choices end
+  end
+  choices[#choices+1]={id='custom',name='Custom WAV'}
+  if mp.source=='custom' then at=#choices end
+  local choose_custom=false
+  local function choose(index)
+    local choice=choices[((index-1)%#choices)+1]
+    if choice.id=='custom' and (mp.custom_wav or '')=='' then
+      choose_custom=true
+    else
+      mp.source=choice.id
+      if state.save_layout_profiles then state.save_layout_profiles() end
+    end
+  end
+  local height=r.ImGui_GetFrameHeight(ctx)
+  local arrow_w=math.floor(27*(scale or 1)+0.5)
   r.ImGui_SameLine(ctx,0,7)
-  r.ImGui_Text(ctx,'Source:')
+  if Icons.button(ctx,state,'midi_source_prev','nav_left','◀',arrow_w,height,{size=12}) then choose(at-1) end
   r.ImGui_SameLine(ctx,0,4)
-  if r.ImGui_SetNextItemWidth then r.ImGui_SetNextItemWidth(ctx,116) end
+  if r.ImGui_SetNextItemWidth then r.ImGui_SetNextItemWidth(ctx,MIDI_SOURCE_WIDTH) end
   local label='Custom WAV'
   for _,preset in ipairs(MidiRenderer.presets()) do
     if mp.source==preset.id then label=preset.name;break end
   end
-  local choose_custom=false
-  if r.ImGui_BeginCombo(ctx,'##midi_toolbar_source',label) then
+  local combo_x,combo_y=r.ImGui_GetCursorScreenPos(ctx)
+  local centered=type(r.ImGui_DrawList_AddText)=='function'
+  local color_pushed=Palette.push_combo_text(ctx,state)
+  if r.ImGui_BeginCombo(ctx,'##midi_toolbar_source',centered and '' or label) then
     for _,preset in ipairs(MidiRenderer.presets()) do
       if r.ImGui_Selectable(ctx,preset.name..'##midi_toolbar_'..preset.id,mp.source==preset.id) then
         mp.source=preset.id
@@ -292,6 +315,17 @@ local function draw_midi_source_controls(ctx,state,button,scale)
     end
     r.ImGui_EndCombo(ctx)
   end
+  Palette.pop_combo_text(ctx,color_pushed)
+  if centered then
+    local tw,th=r.ImGui_CalcTextSize(ctx,label)
+    local face_w=MIDI_SOURCE_WIDTH-height
+    local dl=r.ImGui_GetWindowDrawList(ctx)
+    r.ImGui_DrawList_PushClipRect(dl,combo_x,combo_y,combo_x+face_w,combo_y+height,true)
+    r.ImGui_DrawList_AddText(dl,combo_x+math.max(0,(face_w-tw)*.5),combo_y+(height-th)*.5,Palette.get(state).text,label)
+    r.ImGui_DrawList_PopClipRect(dl)
+  end
+  r.ImGui_SameLine(ctx,0,4)
+  if Icons.button(ctx,state,'midi_source_next','nav_right','▶',arrow_w,height,{size=12}) then choose(at+1) end
   -- Native file dialog starts only after the ReaImGui popup is closed.
   if choose_custom and type(r.GetUserFileNameForRead)=='function' then
     local ok,path=r.GetUserFileNameForRead(mp.custom_wav or '','Choose C4 WAV one-shot','.wav')
@@ -302,17 +336,7 @@ local function draw_midi_source_controls(ctx,state,button,scale)
   end
   r.ImGui_SameLine(ctx,0,5)
   local one_shot=mp.note_end_mode=='one_shot'
-  local styled=false
-  if one_shot and state.theme and type(state.theme.PushButton)=='function' then
-    styled=pcall(state.theme.PushButton,ctx,'confirm')
-  end
-  if one_shot and not styled and r.ImGui_PushStyleColor and r.ImGui_Col_Button then
-    r.ImGui_PushStyleColor(ctx,r.ImGui_Col_Button(),0x77632EFF)
-    styled='fallback'
-  end
-  local pressed=button('One-Shot','midi_note_end_mode',80)
-  if styled=='fallback' then r.ImGui_PopStyleColor(ctx,1)
-  elseif styled then pcall(state.theme.PopButton,ctx) end
+  local pressed=button(one_shot and 'One-shot' or 'Sustain','midi_note_end_mode',80)
   if pressed then
     mp.note_end_mode=one_shot and 'release' or 'one_shot'
     if state.save_layout_profiles then state.save_layout_profiles() end
@@ -510,27 +534,45 @@ end
 -- A single toolbar: Pitch/Rate/Gain left, transport/regions centered in
 -- the entire preview, display mode right. Showing Region must never
 -- reduce the widths of controls already on screen.
-local function transport_width(state,scale)
-  local result=388*scale+20 -- six buttons (one Play/Stop toggle); five 4px gaps
-  result=result+208 -- Region sliders remain visible; Sum Mono lives in the footer.
+local function transport_width(ctx,state,scale)
+  local function scaled(w) return math.floor(w*scale+0.5) end
+  local result=scaled(Icons.available(ctx,'play') and 28 or 56)
+    +scaled(28)+scaled(Icons.available(ctx,'random') and 28 or 80)+scaled(90)
+  if state.midi_active_path then
+    result=result+2*scaled(27)+MIDI_SOURCE_WIDTH+scaled(80)+32
+  else
+    result=result+scaled(28)+scaled(90)+20 -- Reverse, Region, five 4px gaps
+    if type(reaper.ImGui_SliderDouble)=='function' then
+      result=result+2*(98+6) -- fixed-width Region sliders and their gaps
+    end
+  end
   return result
 end
-local function control_geometry(total)
+local function control_geometry(total,ctx,state)
   total=math.max(200,tonumber(total) or 1200)
   local mode_w=math.max(115,math.min(190,total*0.145))
   local right_w=mode_w
   local gap=10
   -- Let the three left-hand sliders use the free space before the
   -- centered transport. On a wide preview this grows each to ~110px;
-  -- on a compact window it gracefully shrinks without shifting Play.
+  -- on a compact window it gracefully shrinks around the centered group.
   local slider_space=math.min(440,math.max(300,total*0.31))
   -- Calculate the same geometry in both Region states; keep existing
   -- slider/transport button widths, allowing overflow on compact windows.
-  local max_transport=math.min(transport_width({layout_profiles={variation_visible=false}},1),
+  local max_transport=math.min(transport_width(ctx,state,1),
     total-2*(slider_space+gap),total-2*(right_w+gap))
-  local factor=clamp((max_transport-20-105)/388,0.35,1)
-  local transport_w=transport_width(nil,factor)
-  local transport_x=math.max(slider_space+gap,(total-transport_w)*0.5)
+  local factor=1
+  if transport_width(ctx,state,factor)>max_transport then
+    local low,high=0.35,1
+    for _=1,16 do
+      local middle=(low+high)*0.5
+      if transport_width(ctx,state,middle)<=max_transport then low=middle else high=middle end
+    end
+    factor=low
+  end
+  local transport_w=transport_width(ctx,state,factor)
+  local transport_x=math.max(0,(total-transport_w)*0.5)
+  slider_space=math.min(slider_space,math.max(0,transport_x-gap))
   return factor,transport_w,transport_x,slider_space,mode_w,right_w,gap
 end
 local function draw_controls_body(ctx,state,preview)
@@ -538,24 +580,19 @@ local function draw_controls_body(ctx,state,preview)
   local total=r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx) or 1200
   local base_x=r.ImGui_GetCursorPosX and r.ImGui_GetCursorPosX(ctx) or nil
   local factor,transport_w,transport_x,slider_space,mode_w,right_w,gap=
-    control_geometry(total)
+    control_geometry(total,ctx,state)
   draw_slider_group(ctx,state,preview,slider_space)
   r.ImGui_SameLine(ctx,0,gap)
   if base_x and r.ImGui_SetCursorPosX then
     r.ImGui_SetCursorPosX(ctx,base_x+transport_x)
   end
   draw_transport_buttons(ctx,state,preview,factor)
-  r.ImGui_SameLine(ctx,0,gap)
-  if base_x and r.ImGui_SetCursorPosX then
-    -- Keep the control positions stable even when Region is toggled.
-    r.ImGui_SetCursorPosX(ctx,base_x+math.max(transport_x+transport_w+gap,total-right_w))
-  end
-  if state.midi_active_path then
-    local renderer=state.midi_browser_renderer
-    if renderer and renderer.job then
-      r.ImGui_TextColored(ctx,theme_color(state,'accent',0xE3DB8EFF),'Rendering MIDI...')
+  if not state.midi_active_path then
+    r.ImGui_SameLine(ctx,0,gap)
+    if base_x and r.ImGui_SetCursorPosX then
+      -- Keep the control positions stable even when Region is toggled.
+      r.ImGui_SetCursorPosX(ctx,base_x+math.max(transport_x+transport_w+gap,total-right_w))
     end
-  else
     draw_visualizer_settings(ctx,state,mode_w)
   end
 end
@@ -576,6 +613,13 @@ local function draw_controls(ctx,state,preview)
     r.ImGui_WindowFlags_HorizontalScrollbar())
   if visible then draw_controls_body(ctx,state,preview) end
   if visible then r.ImGui_EndChild(ctx) end
+end
+
+local function preview_canvas_gap(ctx)
+  local r=reaper
+  if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,1) end
+  -- Reduce the existing gap by 2px without submitting a negative-size item.
+  r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)-2)
 end
 
 local function draw_mode_button(ctx, state, label, mode, width)
@@ -837,11 +881,7 @@ local function draw_info_body(ctx,state,source,preview,width)
   end
   local avail=r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx) or width or 1000
   local start_x=r.ImGui_GetCursorPosX and r.ImGui_GetCursorPosX(ctx)
-  local count_label=count>1 and string.format('(%d)',count) or nil
   local transfer_w=combo_w+arrow_w*2+space*3+button_w
-  if count_label then
-    transfer_w=transfer_w+space+(text_width and text_width(ctx,count_label) or #count_label*7)
-  end
   -- Sum Mono is a separate preview option, never part of the channels table.
   local mono_preview=preview or state.audio_preview
   if state.midi_active_path then
@@ -921,11 +961,6 @@ local function draw_info_body(ctx,state,source,preview,width)
   end
   if styled=='fallback' then r.ImGui_PopStyleColor(ctx,1)
   elseif styled then pcall(state.theme.PopButton,ctx) end
-  if count_label then
-    r.ImGui_SameLine(ctx,0,space)
-    if r.ImGui_AlignTextToFramePadding then r.ImGui_AlignTextToFramePadding(ctx) end
-    r.ImGui_Text(ctx,count_label)
-  end
   if cx and type(r.ImGui_GetWindowDrawList)=='function' and type(r.ImGui_DrawList_AddText)=='function' then
     local tw=r.ImGui_CalcTextSize and r.ImGui_CalcTextSize(ctx,display) or #display*7
     local font_h=r.ImGui_GetTextLineHeight and r.ImGui_GetTextLineHeight(ctx) or 16
@@ -987,19 +1022,29 @@ function M.can_first_paint(engine,item,pending_id)
   return (tonumber(item.technical and item.technical.duration_seconds) or 0)>0
 end
 
+-- Header details share PREVIEW's fixed line; they never submit another layout
+-- item or wrap a long filename into extra rows above the controls.
+local function draw_preview_details(ctx,state,text)
+  local r=reaper
+  local rect=state._preview_header_details
+  if not rect or rect.right<=rect.x then return end
+  text=tostring(text):gsub('[\r\n\t]',' ')
+  local dl=r.ImGui_GetWindowDrawList(ctx)
+  r.ImGui_DrawList_PushClipRect(dl,rect.x,rect.y,rect.right,rect.bottom,true)
+  r.ImGui_DrawList_AddText(dl,rect.x,rect.y,
+    r.ImGui_GetStyleColor(ctx,r.ImGui_Col_TextDisabled()),text)
+  r.ImGui_DrawList_PopClipRect(dl)
+end
+
 local function draw_pending_visualizer(ctx,state,item,preview,palette)
   local r=reaper
   local duration=tonumber(item.technical and item.technical.duration_seconds) or 0
   -- Preserve the normal canvas footprint while native media is pending.
   -- Never display the previous file's waveform.
-  local title_color=theme_color(state,'accent',0xE3DB8EFF)
-  r.ImGui_TextColored(ctx,title_color,'HYBRID VISUALIZER')
-  r.ImGui_SameLine(ctx)
-  r.ImGui_TextDisabled(ctx,string.format('%s  |  %.1f sec',
+  draw_preview_details(ctx,state,string.format('%s  |  %.1f sec',
     tostring(item.filename or ''),duration))
-  if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,5) end
   draw_controls(ctx,state,preview)
-  if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,4) end
+  preview_canvas_gap(ctx)
   local available_w,available_h=r.ImGui_GetContentRegionAvail(ctx)
   local canvas_h=math.max(70,available_h-footer_reserve(ctx))
   local artwork_visible=not state._force_hide_artwork and state.layout_profiles and state.layout_profiles.artwork
@@ -1090,7 +1135,7 @@ local function draw_midi_preview(ctx,state,item,preview,engine,palette)
   if engine.item_id~=nil then engine:set_item(nil) end
  end
  local mp=(state.layout_profiles or {}).midi_preview or {}
- local wav=mp.source=='custom' and mp.custom_wav or MidiRenderer.preset_path(mp.source or 'keys')
+ local wav=mp.source=='custom' and mp.custom_wav or MidiRenderer.preset_path(mp.source or 'piano')
  local oldkey=renderer.active_key
  local visual,err=renderer:select(item.path,wav,mp.note_end_mode)
  if oldkey and renderer.active_key~=oldkey then
@@ -1127,15 +1172,11 @@ local function draw_midi_preview(ctx,state,item,preview,engine,palette)
   state.visualizer_cursor_time=preview.position
  end
  if visual then
-  r.ImGui_TextDisabled(ctx,string.format('%s | %.1f sec | %d notes | %.1f BPM',
+  draw_preview_details(ctx,state,string.format('%s | %.1f sec | %d notes | %.1f BPM',
    tostring(item.filename or item.path:match('[^/\\]+$') or 'MIDI'),visual.duration,visual.notes,visual.bpm))
- else r.ImGui_TextDisabled(ctx,'MIDI file') end
- if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,5) end
+ else draw_preview_details(ctx,state,'MIDI file') end
  draw_controls(ctx,state,preview)
- if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,4) end
- if renderer.error then
-  r.ImGui_TextColored(ctx,0xEE8B79FF,'MIDI preview: '..tostring(renderer.error))
- end
+ preview_canvas_gap(ctx)
  local w,h=r.ImGui_GetContentRegionAvail(ctx)
  local canvas={width=math.max(120,w),height=math.max(70,h-footer_reserve(ctx))}
  canvas.x,canvas.y=r.ImGui_GetCursorScreenPos(ctx)
@@ -1155,6 +1196,20 @@ local function draw_midi_preview(ctx,state,item,preview,engine,palette)
   local dl=r.ImGui_GetWindowDrawList(ctx)
   r.ImGui_DrawList_AddRectFilled(dl,canvas.x,canvas.y,canvas.x+canvas.width,canvas.y+canvas.height,palette.canvas)
  end
+ -- Status is painted over the piano roll, never submitted as a layout item.
+ -- A render starting/finishing must not change the canvas height or toolbar.
+ local status=renderer.error and ('MIDI preview: '..tostring(renderer.error))
+   or (renderer.job and 'Rendering MIDI...' or nil)
+ if status then
+  status=status:gsub('[\r\n\t]',' ')
+  local dl=r.ImGui_GetWindowDrawList(ctx)
+  local tw,th=r.ImGui_CalcTextSize(ctx,status)
+  local x=math.max(canvas.x+8,canvas.x+canvas.width-tw-10)
+  local y=canvas.y+canvas.height-th-8
+  r.ImGui_DrawList_PushClipRect(dl,canvas.x,canvas.y,canvas.x+canvas.width,canvas.y+canvas.height,true)
+  r.ImGui_DrawList_AddText(dl,x,y,renderer.error and 0xEE8B79FF or theme_color(state,'accent',0xE3DB8EFF),status)
+  r.ImGui_DrawList_PopClipRect(dl)
+ end
  local notice=renderer.error or err
  if notice then
   state.audio_preview_notice=notice
@@ -1166,6 +1221,15 @@ end
 
 function M.draw(ctx, model, state)
   local r = reaper
+  local header_x,header_y=r.ImGui_GetCursorScreenPos(ctx)
+  local header_width=r.ImGui_GetContentRegionAvail(ctx)
+  r.ImGui_TextColored(ctx,theme_color(state,'accent',0xE3DB8EFF),'PREVIEW')
+  state._preview_header_details={
+    x=header_x+r.ImGui_CalcTextSize(ctx,'PREVIEW')+8,y=header_y,
+    right=header_x+header_width,bottom=header_y+r.ImGui_GetTextLineHeight(ctx),
+  }
+  -- Fixed 4px gap below the title, independent of default item spacing.
+  r.ImGui_SetCursorScreenPos(ctx,header_x,header_y+r.ImGui_GetTextLineHeight(ctx)+4)
   local engine = ensure_engine(state)
   local preview = ensure_preview(state)
   local palette=Palette.get(state)
@@ -1202,6 +1266,23 @@ function M.draw(ctx, model, state)
     return
   end
   local item = model:get_selected_item()
+  if item and item.unreal_asset then
+    if not item.unreal_ready and not item.unreal_error then
+      local ready=require('ui.project.unreal_catalog').resolve(item)
+      if ready then item.unreal_play_pending=true end
+    end
+    if not item.unreal_ready then
+      preview:set_item(nil,0)
+      engine:set_item(nil)
+      state.audio_preview_notice=item.unreal_error
+      r.ImGui_TextWrapped(ctx,item.unreal_error or 'Preparing Unreal WAV...')
+      return -- never open the game asset, or an unresolved placeholder, as PCM
+    end
+    if item.unreal_play_pending then
+      item.unreal_play_pending=nil
+      state.favorite_request_play=item.path -- use the existing immediate audition path
+    end
+  end
   -- A selected WAV can be open in the waveform engine as a native PCM_Source.
   -- Never reopen it while the metadata writer is copying/publishing the file:
   -- Windows otherwise rejects os.rename() and Apply appears to do nothing.
@@ -1430,22 +1511,15 @@ function M.draw(ctx, model, state)
     state.visualizer_cursor_time = to_display_time(preview,preview.position)
   end
 
-  local title_color = theme_color(state, "accent", 0xE3DB8EFF)
-  r.ImGui_TextColored(ctx, title_color, "HYBRID VISUALIZER")
-  r.ImGui_SameLine(ctx)
   if engine.metadata then
-    r.ImGui_TextDisabled(ctx, string.format(
+    draw_preview_details(ctx,state,string.format(
       "%s  |  %.1f sec  |  %d Hz  |  %d ch",
       tostring(engine.metadata.filename), engine.metadata.duration,
       engine.metadata.sample_rate, engine.metadata.channels))
   end
 
-  -- Separate the header/filename from the full-width control row without
-  -- altering the waveform/footer spacing below it.
-  if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,5) end
   draw_controls(ctx, state, preview)
-  -- Deliberate air above the waveform; same spacing above the footer.
-  if r.ImGui_Dummy then r.ImGui_Dummy(ctx,1,4) end
+  preview_canvas_gap(ctx)
 
   if not engine.source then
     local w,h=r.ImGui_GetContentRegionAvail(ctx)

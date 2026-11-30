@@ -456,18 +456,23 @@ function M:_refresh_filelist(query,options)
       collection_lookup[c.id]=paths
     end
     local function in_project(item)
+      if item.unreal_asset then return false end
       if item.project_virtual then return true end
       local k=Indexer.normalize_path(item.path,package.config:sub(1,1)=='\\')
       return (self.project_items_by_path or {})[k]~=nil
     end
     local function matches(item,b)
       if b.kind=='folder' then
+        if b.unreal_only then
+          return item.unreal_asset~=nil and
+            (not b.unreal_root or path_is_inside(item.unreal_source_path,b.unreal_root))
+        end
         if b.project_only then
           if not in_project(item) then return false end
           if b.project_external then return not path_is_inside(item.path,self.project_dir) end
           return path_is_inside(item.path,b.path)
         end
-        return path_is_inside(item.path,b.path) and not item.project_virtual
+        return path_is_inside(item.path,b.path) and not item.project_virtual and not item.unreal_asset
       end
       if b.kind=='project' then
         if not in_project(item) then return false end
@@ -564,6 +569,24 @@ function M:_refresh_filelist(query,options)
         -- present; pre-filter deduplication would lose correct OR results.
         for _,item in ipairs(self.project_items or {}) do candidate_items[#candidate_items+1]=item end
       end
+    end
+    -- Unreal uses the same folder Boolean group, with a separate transient
+    -- catalog. Library-only searches never acquire Unreal rows.
+    local has_unreal,only_unreal=false,#groups.folder>0 and not has_project
+    for _,b in ipairs(groups.folder) do
+      if b.unreal_only then has_unreal=true else only_unreal=false end
+      if b.op=='not' or b.op=='-' then only_unreal=false end
+    end
+    if has_unreal then
+      if candidate_items then
+        candidate_items=copy_array(candidate_items) -- never append into the Project catalog itself
+      else
+        candidate_items={}
+        if not only_unreal then
+          for _,item in ipairs(self.index.items) do candidate_items[#candidate_items+1]=item end
+        end
+      end
+      for _,item in ipairs(self.unreal_items or {}) do candidate_items[#candidate_items+1]=item end
     end
     -- Preserve the optimized V2 positive membership search for older saved
     -- V2 project chips until Chips.ensure migrates them to project blocks.
@@ -728,12 +751,18 @@ function M:set_folder(path)
 end
 
 function M:select_item(item_or_id)
+  local previous=self.selected_item_id
   if type(item_or_id) == "table" then
     self.selected_item_id = item_or_id.id
   else
     self.selected_item_id = item_or_id
   end
-  return self:get_selected_item()
+  local item=self:get_selected_item()
+  if item and item.unreal_asset and (previous~=self.selected_item_id or not item.unreal_error) then
+    local ready=require('ui.project.unreal_catalog').resolve(item)
+    if ready and previous~=self.selected_item_id then item.unreal_play_pending=true end
+  end
+  return item
 end
 
 function M:get_selected_item()
@@ -747,6 +776,7 @@ end
 function M:get_item(id)
   if id == nil then return nil end
   if type(id) == 'number' and id < 0 then
+    if self.unreal_items_by_id and self.unreal_items_by_id[id] then return self.unreal_items_by_id[id] end
     return self.project_items_by_id and self.project_items_by_id[id] or nil
   end
   if self.engine == 'sqlite' and self.sqlite then return sqlite_engine().get_item(self, id) end
@@ -954,6 +984,7 @@ function M:_get_item_filelist(id)
   -- runs for EVERY Inspector + Waveform frame; a linear scan was O(DB size)
   -- per frame and repeated on every Up/Down/PageUp/PageDown key press.
   if type(id)=='number' and id<0 then
+    if self.unreal_items_by_id and self.unreal_items_by_id[id] then return self.unreal_items_by_id[id] end
     return self.project_items_by_id and self.project_items_by_id[id] or nil
   end
   local direct=type(id)=='number' and index.items[id] or nil

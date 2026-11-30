@@ -221,6 +221,12 @@ function M.draw(ctx,model,state)
   end
   local avail=tonumber((r.ImGui_GetContentRegionAvail(ctx))) or 700
   local plan=M.fit_one_line(parts,avail,function(label) return label_width(ctx,label) end)
+  if #plan==0 then
+    -- The caller may already have positioned this strip. Even a clipped,
+    -- zero-width plan must submit an item before the parent EndChild.
+    r.ImGui_Dummy(ctx,0,minimum_height)
+    return
+  end
   local needs_focus=false
   for i,entry in ipairs(plan) do
     if i>1 then

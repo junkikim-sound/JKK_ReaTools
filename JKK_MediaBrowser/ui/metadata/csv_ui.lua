@@ -11,13 +11,14 @@ local DIALOG_ID='##jkk_metadata_csv_import'
 local DIALOG_WIDTH,DIALOG_HEIGHT=795,665
 local PREVIEW_MIN_HEIGHT=150
 
-local function default_path(state)
+local EXPORT_FILENAME='JKK_Export search results file list.csv'
+local function default_path(state,mode)
   local base=state.user_data_dir or (reaper.GetResourcePath and reaper.GetResourcePath()) or '.'
-  return tostring(base):gsub('[/\\]+$','')..package.config:sub(1,1)..'jkk_wav_metadata_v1.csv'
+  return tostring(base):gsub('[/\\]+$','')..package.config:sub(1,1)..(mode=='export' and EXPORT_FILENAME or 'jkk_wav_metadata_v1.csv')
 end
 local function choose(state,mode)
   local r=reaper
-  local default=default_path(state)
+  local default=default_path(state,mode)
   if mode=='import' and type(r.GetUserFileNameForRead)=='function' then
     local ok,path=r.GetUserFileNameForRead(default,'Import JKK WAV Metadata CSV','.csv')
     return ok and path or nil
@@ -25,7 +26,7 @@ local function choose(state,mode)
   if mode=='export' and type(r.JS_Dialog_BrowseForSaveFile)=='function' then
     local dir=default:match('^(.*)[/\\][^/\\]+$') or '.'
     local ok,accepted,path=pcall(r.JS_Dialog_BrowseForSaveFile,
-      'Export JKK WAV Metadata CSV',dir,'jkk_wav_metadata_v1.csv','CSV files (*.csv)\0*.csv\0')
+      'Export JKK WAV Metadata CSV',dir,EXPORT_FILENAME,'CSV files (*.csv)\0*.csv\0')
     if ok then return accepted and path or nil end
   end
   if type(r.GetUserInputs)=='function' then

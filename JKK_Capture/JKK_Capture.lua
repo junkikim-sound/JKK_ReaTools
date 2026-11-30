@@ -1,6 +1,6 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @provides
 --   [effect] JKK_Capture.jsfx
 --   [nomain] Modules/capture_buffer.lua
@@ -47,6 +47,7 @@ local Particles = dofile(dir .. "Modules/capture_particles.lua")
 local Orientation = dofile(dir .. "Modules/capture_orientation.lua")
 local theme = dofile(shared .. "JKK_Theme_Core.lua")
 local Chrome = dofile(shared .. "JKK_WindowChrome.lua")
+local update_overlay_state = {}
 local ctx = r.ImGui_CreateContext("JKK Capture")
 local open, request_menu, dock_request = true, false, nil
 -- Waveform drawing uses local coordinates inside the common ImGui window.
@@ -181,6 +182,14 @@ local function in_selection(frame, ranges)
     return false
 end
 
+local function in_screen_selection(fraction, frame, ranges)
+    if selection and selection.bounds then
+        local a,b=View.selection_bounds(selection.bounds[1],selection.bounds[2])
+        return fraction>=a and fraction<b
+    end
+    return in_selection(frame,ranges)
+end
+
 local function insert_range(ranges, track, pos)
     if export then notify("Saving a capture…") return end
     if #ranges==0 or not state then notify("No captured audio in that range.") return end
@@ -226,7 +235,9 @@ local function draw_menu()
     r.ImGui_PopStyleVar(ctx,2)
 end
 local function view(x, width)
-    local v = drag and drag.view or View.build(state, nil, nil, pan_offset)
+    -- Screen slots stay stationary; their audio mapping must follow the live
+    -- write cursor, including while a selection drag crosses that cursor.
+    local v = View.build(state, nil, nil, drag and drag.view and drag.view.offset or pan_offset)
     local first, last, span = v.first, v.last, v.span
     return first, last, span, function(px)
         return math.floor(clamp(View.frame(v, (px - x) / width), state.oldest, state.head))
@@ -262,17 +273,18 @@ local function mouse(x, y, width, height)
             drag = {kind="pan", button=64, x=mx, y=my, offset=pan_offset}
         elseif pressed & 1 ~= 0 and not export then
             local raw = View.frame(v, (mx - x) / width)
-            if raw >= state.oldest and raw < state.head then
+            if state.head>0 then
                 local at = frame(mx)
                 local ranges = selected_ranges()
                 drag = {kind="press", button=1, x=mx, y=my, at=at, view=v,
                     fraction=(mx-x)/width, started=r.time_precise(),
-                    ranges=ranges, in_selection=in_selection(at,ranges)}
+                    ranges=ranges, in_selection=#ranges>0 and in_screen_selection((mx-x)/width,at,ranges),
+                    can_preview=raw>=state.oldest and raw<state.head}
             end
         end
     end
     if not drag then
-        if inside then canvas.setcursor(in_selection(frame(mx),selected_ranges()) and 32515 or 32513) end
+        if inside then canvas.setcursor(in_screen_selection((mx-x)/width,frame(mx),selected_ranges()) and 32515 or 32513) end
         return
     end
     local distance = math.sqrt((mx-drag.x)^2 + (my-drag.y)^2)
@@ -284,7 +296,7 @@ local function mouse(x, y, width, height)
                 drag.kind = "select"
                 selection = nil
             end
-        elseif cap & 1 ~= 0 and r.time_precise()-drag.started >= 0.25 then
+        elseif drag.can_preview and cap & 1 ~= 0 and r.time_precise()-drag.started >= 0.25 then
             preview_paused = state.paused
             capture.pause(true)
             capture.preview(drag.at, state.head)
@@ -292,16 +304,19 @@ local function mouse(x, y, width, height)
         end
     end
     if drag.kind == "select" then
-        local ranges=View.select(drag.view,drag.fraction,(mx-x)/width)
-        selection=#ranges>0 and {ranges=ranges,bounds={drag.fraction,(mx-x)/width},offset=drag.view.offset} or nil
+        local a,b=View.selection_bounds(drag.fraction,(mx-x)/width)
+        local ranges=View.select(v,a,b)
+        -- Keep the screen mask even if part of it has no audio yet. The write
+        -- cursor must never clip or clear the user's dragged selection.
+        selection=b>a and {ranges=ranges,bounds={a,b},offset=v.offset} or nil
     elseif drag.kind == "pan" then
         pan_offset = (drag.offset + (mx-drag.x)/width) % 1
         canvas.setcursor(32649)
     elseif drag.kind == "insert" then
         canvas.setcursor(32649)
-        -- Export once, then hand the held mouse gesture to the native file-drag
-        -- extension when installed. Otherwise release-to-Arrange remains available.
-        if r.JKK_StartFileDrag and r.JS_Mouse_GetState and not export and not drag.export_started and cap & 1 ~= 0 then
+        -- The JSFX fast path exports at release, once the Arrange target is known.
+        -- Older Monitor versions retain the file-drag extension path.
+        if not capture.fast_export_available() and r.JKK_StartFileDrag and r.JS_Mouse_GetState and not export and not drag.export_started and cap & 1 ~= 0 then
             local job,err = capture.begin_export(state,drag.ranges[1].first,drag.ranges[1].last,project,nil,0,drag.ranges)
             if job then
                 job.export_only,job.native_drag,job.selection = true,true,selection
@@ -345,15 +360,24 @@ local function waveform(x, y, width, height, status)
     local function px(frame)
         return x + View.position(v, frame) * width
     end
-    for _,selected in ipairs(selected_ranges()) do
-        for _,range in ipairs(View.ranges(v,selected.first,selected.last)) do
-            local a,b=x+range[1]*width,x+range[2]*width
-            color("accent",0.22)
-            canvas.rect(a,y,b-a,height)
-            color("accent",0.9)
-            if a>x and a<x+width then canvas.line(a,y,a,y+height-1) end
-            if b>x and b<x+width then canvas.line(b,y,b,y+height-1) end
+    local highlight_ranges={}
+    if selection and selection.bounds then
+        local a,b=View.selection_bounds(selection.bounds[1],selection.bounds[2])
+        highlight_ranges[1]={a,b}
+    else
+        for _,selected in ipairs(selected_ranges()) do
+            for _,range in ipairs(View.ranges(v,selected.first,selected.last)) do
+                highlight_ranges[#highlight_ranges+1]=range
+            end
         end
+    end
+    for _,range in ipairs(highlight_ranges) do
+        local a,b=x+range[1]*width,x+range[2]*width
+        color("accent",0.22)
+        canvas.rect(a,y,b-a,height)
+        color("accent",0.9)
+        if a>x and a<x+width then canvas.line(a,y,a,y+height-1) end
+        if b>x and b<x+width then canvas.line(b,y,b,y+height-1) end
     end
     local cy_l, cy_r = y + height * 0.25, y + height * 0.75
     color("text", 0.17)
@@ -538,8 +562,13 @@ local function draw(now)
         end
     end
     canvas.mouse_x,canvas.mouse_y=Orientation.inverse(vertical,height,mx-canvas.origin_x,my-canvas.origin_y)
+    local update_overlay = is_docked and Chrome.prepare_update_overlay(ctx, 'capture',
+        update_overlay_state, canvas.origin_x, canvas.origin_y, width, height)
+    if update_overlay and update_overlay.blocked then
+        cap=0;canvas.hovered=false;canvas.mouse_x,canvas.mouse_y=-1e6,-1e6
+    end
     canvas.mouse_cap = cap
-    canvas.mouse_wheel = r.ImGui_GetMouseWheel(ctx) * 120
+    canvas.mouse_wheel = update_overlay and update_overlay.blocked and 0 or r.ImGui_GetMouseWheel(ctx) * 120
     mouse(0,0,logical_width,logical_height)
     local waiting = not fx_ok and fx_error or now - signal_time > 0.75 and "Waiting for Monitoring FX audio"
     local status = message_until and now < message_until and message or export and "Saving capture…" or waiting
@@ -548,6 +577,7 @@ local function draw(now)
         canvas.origin_x + width, canvas.origin_y + height, true)
     waveform(0,0,logical_width,logical_height,status or (paused and "Paused" or ""))
     r.ImGui_DrawList_PopClipRect(draw_list)
+    Chrome.draw_update_overlay(ctx, update_overlay)
     if not is_docked then
         r.ImGui_PushStyleColor(ctx,r.ImGui_Col_Text(),r.ImGui_GetStyleColor(ctx,r.ImGui_Col_TextDisabled()))
         r.ImGui_TextWrapped(ctx,hint_text)

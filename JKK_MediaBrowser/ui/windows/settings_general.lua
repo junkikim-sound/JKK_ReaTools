@@ -148,6 +148,7 @@ function M.draw(ctx,state,model)
       if project_on then require('ui.project.current_project').resume(state) end
       state.save_layout_profiles()
     end
+    checkbox('Show Unreal Game Project folder','show_unreal_project_folder',true)
     checkbox('Fill empty UCS category from filename','ucs_fill_from_filename')
     checkbox('Restore JKK after Alt+Tab','restore_jkk_focus_on_return')
     Grid.finish(ctx)

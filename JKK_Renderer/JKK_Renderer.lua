@@ -1,8 +1,8 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.0.2
--- @changelog Queue의 오류를 해결했습니다.
+-- @version 1.0.3
+-- @changelog Update info window
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 -- @about
@@ -388,6 +388,7 @@ local pending_tab_selection = nil  -- Selected flag applied on startup and when 
 local rename_tab_target = nil
 local rename_input_buf = ""
 local fav_name_buf = ""
+local fav_modal_open = false
 local open = true
 
 -- =======================================================
@@ -1576,6 +1577,9 @@ local function Main()
   r.ImGui_SetNextWindowSizeConstraints(ctx, 880, 850, 3840, 2160)
 
   local style_pop_count, color_pop_count = ApplyTheme(ctx)
+  -- Keep modal dimming dark regardless of the shared theme's default overlay.
+  r.ImGui_PushStyleColor(ctx, r.ImGui_Col_ModalWindowDimBg(), 0x00000059)
+  color_pop_count = color_pop_count + 1
 
   local visible, open_flag = r.ImGui_Begin(ctx, 'JKK_Renderer', open, WindowChrome.flags())
 
@@ -1583,7 +1587,7 @@ local function Main()
 
   -- Esc: 창 닫기. 단, ! / # / $ 미니 팝업이 떠 있으면 미니 팝업만 닫는다
   -- (InputText는 Esc를 받으면 입력 전 값으로 되돌리므로 이번 프레임의 변경은 무시한다)
-  if r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape()) then
+  if not fav_modal_open and r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape()) then
     if popup_was_open then
       esc_dismissed_popup = true
       popup_dismissed = true
@@ -2075,22 +2079,62 @@ local function Main()
         r.ImGui_EndPopup(ctx)
       end
 
-      if open_add_fav_modal then r.ImGui_OpenPopup(ctx, "AddFavoriteModal") end
+      if open_add_fav_modal then
+        r.ImGui_OpenPopup(ctx, "AddFavoriteModal")
+        fav_modal_open = true
+      end
 
-      if r.ImGui_BeginPopupModal(ctx, "AddFavoriteModal", nil, r.ImGui_WindowFlags_AlwaysAutoResize()) then
+      r.ImGui_SetNextWindowSize(ctx, 400, 200, r.ImGui_Cond_Always())
+      local fav_modal_flags = WindowChrome.flags() | r.ImGui_WindowFlags_NoResize()
+        | r.ImGui_WindowFlags_NoScrollbar() | r.ImGui_WindowFlags_NoScrollWithMouse()
+      if r.ImGui_BeginPopupModal(ctx, "AddFavoriteModal", nil, fav_modal_flags) then
+        local close_fav = WindowChrome.header(ctx, 'Favorite Directory', 'favorite_directory')
+        local escape_fav = r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape(), false)
         local resolved_fav_dir = ResolveOutputDirectory(tab.file_directory)
-        r.ImGui_Text(ctx, "Favorite Name:")
-        _, fav_name_buf = r.ImGui_InputText(ctx, "##fav_name", fav_name_buf)
-        r.ImGui_TextDisabled(ctx, "Path: " .. SmartShortenPath(ctx, resolved_fav_dir, 300))
-        r.ImGui_Spacing(ctx)
-        
-        if r.ImGui_Button(ctx, "Save", 80, 0) then
-          if fav_name_buf ~= "" then table.insert(favorites, { name = fav_name_buf, path = resolved_fav_dir }); SaveAllExtState() end
+
+        -- Center the input, path and button row together in the area below the header.
+        local body_x, body_y = r.ImGui_GetCursorPos(ctx)
+        local body_w, body_h = r.ImGui_GetContentRegionAvail(ctx)
+        local frame_h = r.ImGui_GetFrameHeight(ctx)
+        local line_h = r.ImGui_GetTextLineHeight(ctx)
+        local gap = 10
+        local body_content_h = frame_h * 2 + line_h + gap * 2
+        local input_w = math.min(320, body_w)
+        local content_y = body_y + math.max(0, (body_h - body_content_h) / 2)
+        r.ImGui_SetCursorPos(ctx, body_x + (body_w - input_w) / 2,
+          content_y)
+        r.ImGui_SetNextItemWidth(ctx, input_w)
+        if r.ImGui_IsWindowAppearing(ctx) then r.ImGui_SetKeyboardFocusHere(ctx) end
+        local enter_fav
+        enter_fav, fav_name_buf = r.ImGui_InputText(ctx, "##fav_name", fav_name_buf,
+          r.ImGui_InputTextFlags_EnterReturnsTrue() | r.ImGui_InputTextFlags_AutoSelectAll())
+
+        local path_text = "Path: " .. SmartShortenPath(ctx, resolved_fav_dir, input_w - r.ImGui_CalcTextSize(ctx, "Path: "))
+        r.ImGui_SetCursorPos(ctx, body_x + (body_w - r.ImGui_CalcTextSize(ctx, path_text)) / 2,
+          content_y + frame_h + gap)
+        r.ImGui_TextDisabled(ctx, path_text)
+
+        r.ImGui_SetCursorPos(ctx, body_x + (body_w - 172) / 2,
+          content_y + frame_h + line_h + gap * 2)
+        PushButton(ctx, "confirm")
+        local save_fav = r.ImGui_Button(ctx, "Save", 80, frame_h)
+        PopButton(ctx)
+        r.ImGui_SameLine(ctx, 0, 12)
+        local cancel_fav = r.ImGui_Button(ctx, "Cancel", 80, frame_h)
+        if close_fav or escape_fav or cancel_fav then
           r.ImGui_CloseCurrentPopup(ctx)
+          fav_modal_open = false
+        elseif save_fav or enter_fav then
+          if fav_name_buf ~= "" then
+            table.insert(favorites, { name = fav_name_buf, path = resolved_fav_dir })
+            SaveAllExtState()
+          end
+          r.ImGui_CloseCurrentPopup(ctx)
+          fav_modal_open = false
         end
-        r.ImGui_SameLine(ctx)
-        if r.ImGui_Button(ctx, "Cancel", 80, 0) then r.ImGui_CloseCurrentPopup(ctx) end
         r.ImGui_EndPopup(ctx)
+      else
+        fav_modal_open = false
       end
 
       -- 2. File name + Renamer와 동일한 자동완성 입력

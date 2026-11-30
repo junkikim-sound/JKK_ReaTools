@@ -9,6 +9,8 @@ out_pin:Left
 out_pin:Right
 options:no_meter
 options:gmem=JKK_Monitor_v1
+options:maxmem=16777216
+options:gfx_idle=1
 // Visualizer bus: 0..302047; protocol: 390000..390001.
 // Capture bus: 400000 onward. Shared gmem is limited to 8388608 cells.
 // Analysis and capture read the input before optional Capture audition.
@@ -103,6 +105,11 @@ cap_audio_base = 65536;
 cap_max_frames = (8388608 - 400000 - cap_audio_base) / 2;
 cap_audition = -1;
 cap_audition_end = cap_preview_request = cap_preview_level = 0;
+// Native export protocol. Keep sample conversion and file I/O out of Lua.
+gmem[400017] = 1;
+gmem[400025] = cap_epoch;
+gmem[400018] = gmem[400019] = gmem[400020] = 0;
+cap_export_pcm = 1000000; // Beyond the Visualizer's local working buffers.
 
 @slider
 gmem[400000]==cap_epoch ? (
@@ -121,6 +128,7 @@ cap_owner ? (
     gmem[400000 + 1] = 0;
     cap_epoch += 1;
     gmem[400000 + 0] = cap_epoch;
+    gmem[400025] = cap_epoch;
     cap_rate = srate;
     cap_capacity = floor(min(61 * cap_rate, cap_max_frames) / cap_bin_frames) * cap_bin_frames;
     cap_head = 0;
@@ -349,5 +357,56 @@ cap_owner ? (
 );
 
 @gfx 260 44
+// @gfx is the only context allowed to call export_buffer_to_project().
+// gfx_idle keeps requests working when the Monitoring FX editor is closed.
+cap_export_token = gmem[400018];
+cap_export_token != 0 && gmem[400000] == cap_epoch ? (
+  cap_export_epoch = gmem[400021];
+  cap_export_capacity = cap_capacity;
+  cap_export_rate = cap_rate;
+  cap_export_ok = cap_export_epoch == cap_epoch;
+  cap_export_count = gmem[400022];
+  cap_export_ok = cap_export_ok && cap_export_count > 0 && cap_export_count <= 16;
+  cap_export_total = 0;
+  cap_export_range = 0;
+  loop(cap_export_ok ? cap_export_count : 0,
+    cap_export_first = gmem[449152 + 2 * cap_export_range];
+    cap_export_last = gmem[449153 + 2 * cap_export_range];
+    cap_export_ok = cap_export_ok && cap_export_first >= max(0,gmem[400004]-cap_export_capacity)
+      && cap_export_last <= gmem[400003] && cap_export_last > cap_export_first;
+    cap_export_total += cap_export_last - cap_export_first;
+    cap_export_range += 1;
+  );
+  cap_export_ok = cap_export_ok && cap_export_total <= cap_export_capacity;
+  cap_export_dest = cap_export_pcm;
+  cap_export_range = 0;
+  loop(cap_export_ok ? cap_export_count : 0,
+    cap_export_first = gmem[449152 + 2 * cap_export_range];
+    cap_export_last = gmem[449153 + 2 * cap_export_range];
+    cap_export_frame = cap_export_first;
+    // Bounded inner loops also support high sample rates and long captures.
+    while(cap_export_frame < cap_export_last) (
+      cap_export_chunk = min(65536,cap_export_last-cap_export_frame);
+      loop(cap_export_chunk,
+        cap_export_src = 465536 + 2 * (cap_export_frame % cap_export_capacity);
+        cap_export_dest[0] = gmem[cap_export_src];
+        cap_export_dest[1] = gmem[cap_export_src+1];
+        cap_export_dest += 2;
+        cap_export_frame += 1;
+      );
+    );
+    // Reject a copy if the audio thread overwrote its source while copying.
+    cap_export_ok = cap_export_ok && cap_export_first >= max(0,gmem[400004]-cap_export_capacity);
+    cap_export_range += 1;
+  );
+  cap_export_ok = cap_export_ok && gmem[400000] == cap_export_epoch
+    && gmem[400018] == cap_export_token;
+  cap_export_ok ? (
+    export_buffer_to_project(cap_export_pcm,cap_export_total,2,cap_export_rate,gmem[400023],0);
+  );
+  gmem[400020] = cap_export_ok ? 1 : -1;
+  gmem[400019] = cap_export_token;
+  gmem[400018] = 0;
+);
 gfx_set(0.7,0.85,0.9,1);
 gfx_x=10;gfx_y=12;gfx_drawstr("JKK MONITOR  -  CAPTURE / VISUALIZER");

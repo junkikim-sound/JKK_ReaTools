@@ -713,7 +713,7 @@ local function draw_path_table(ctx,state,model,db,paths,height,busy)
   local r=reaper
   local function actions(path,i)
     if busy then r.ImGui_BeginDisabled(ctx,true) end
-    if r.ImGui_Button(ctx,T('Change path')..'##change_root_'..i,104,26) then
+    if r.ImGui_Button(ctx,'Change path##change_root_'..i,104,26) then
       state.db_edit_root_rename={db_path=db.path,old=path,destination='',open=true}
     end
     if busy then r.ImGui_EndDisabled(ctx) end
@@ -828,7 +828,7 @@ local function draw_root_rename(ctx,state,model,db,busy)
   if not draft then return end
   if draft.db_path~=db.path then state.db_edit_root_rename=nil;return end
   local r=reaper
-  local title=T('Change source folder path')..'##jkk_change_folder_path'
+  local title='Change source folder path##jkk_change_folder_path'
   if draft.open then
     r.ImGui_OpenPopup(ctx,title)
     draft.open=nil
@@ -1142,7 +1142,7 @@ local function editor_contents(ctx,state,model)
   if rename_disabled and r.ImGui_EndDisabled then r.ImGui_EndDisabled(ctx) end
   if styled then pcall(state.theme.PopButton,ctx) end
   if r.ImGui_Spacing then r.ImGui_Spacing(ctx) end
-  r.ImGui_TextDisabled(ctx,T('Source folders'))
+  r.ImGui_TextDisabled(ctx,'Source folders')
 
   local _,avail_h=r.ImGui_GetContentRegionAvail(ctx)
   local paths,err=M.cached_paths(state,db)

@@ -1,7 +1,8 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
+-- @changelog Update
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_canvas.lua
@@ -121,8 +122,10 @@ end
 options = reaper.gmem_attach('JKK_Monitor_v1')
 
 -- Low CPU mode ("PerfLite", off by default; Editor checkbox / ExtState JKK_Visualizer/PerfLite = "1").
--- Effects: spectrum scanned once per pixel instead of once per FFT bin (same picture, ~4x fewer iterations),
--- goniometer stride 2->4, scope stride 2->6, Symbiote vertices 150->90, and no redraw while in standby.
+-- Spectrum always uses one column per pixel to avoid translucent fill seams.
+-- Effects:
+-- goniometer stride 2->4, Symbiote vertices 150->90, and no redraw while in standby.
+-- Scope caches complete min/max columns and consumes every newly arrived sample in both modes.
 PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1")
 local function read_perf_lite() PERF_LITE = (reaper.GetExtState("JKK_Visualizer", "PerfLite") == "1") end
 
@@ -622,6 +625,8 @@ g_ui_drag = false
         gfx.drawstr("Symbiote")
     end
 
+    local scope_snapshot, scope_hold = {}, false
+    local scope_stream
     function draw_scope(x, y, w, h, zoom)
         local cy = y + h * 0.5
         
@@ -629,38 +634,65 @@ g_ui_drag = false
                           gfx.mouse_y >= y and gfx.mouse_y <= y + h)
         local is_user_frozen = is_hover and (gfx.mouse_cap & 1 == 1) and not g_ui_drag
         local is_frozen = is_user_frozen or g_is_standby
-
-        if not scope_last_idx then scope_last_idx = reaper.gmem_read(0) end
-        local write_idx = is_frozen and scope_last_idx or reaper.gmem_read(0)
-        if not is_frozen then scope_last_idx = write_idx end
         
         local srate = reaper.gmem_read(1)
         if srate <= 0 then srate = 44100 end
-        local scope_speed_scaled = scope_speed * (srate / 44100)
-        local step = (buf_len / w) * scope_speed_scaled
-
-        if is_hover then
-            step = (buf_len / w) * 0.3 * (srate / 44100)
+        local scope_speed_scaled = (is_hover and 0.3 or scope_speed) * (srate / 44100)
+        local sample_count = math.max(1, math.min(buf_len, math.floor(buf_len * scope_speed_scaled)))
+        local columns = math.max(1, math.floor(w))
+        local samples_per_column = math.max(1, math.ceil(sample_count / columns))
+        local write_idx = math.floor(reaper.gmem_read(0)) % buf_len
+        local now = reaper.time_precise()
+        -- Anchor each min/max bucket to the sample timeline. Rebuilding buckets
+        -- from the moving left edge changes their sample membership every frame,
+        -- making an existing waveform shimmer instead of simply scrolling.
+        local reset = not scope_stream or scope_stream.columns ~= columns
+            or scope_stream.step ~= samples_per_column or scope_stream.srate ~= srate
+            or now - scope_stream.time >= buf_len / srate
+        if reset then
+            scope_stream = {columns=columns,step=samples_per_column,srate=srate,
+                absolute=write_idx,index=write_idx,time=now,buckets={}}
+            scope_stream.absolute = write_idx - math.min(buf_len, (columns + 1) * samples_per_column)
+            scope_hold = false
         end
-        local scan_stride = PERF_LITE and 6 or 2
-
-        for m = 0, w - 1 do
-            local start_pos = (write_idx - (w - m) * step)
-            
-            local max_v = -100 
-            local min_v = 100  
-            local abs_peak = 0 
-            
-            for s = 0, step - 1, scan_stride do
-                local read_ptr = math.floor(start_pos + s) % buf_len
-                local raw_val = reaper.gmem_read(10000 + read_ptr) 
-                
-                if raw_val > max_v then max_v = raw_val end
-                if raw_val < min_v then min_v = raw_val end
-                
-                local abs_v = math.abs(raw_val)
-                if abs_v > abs_peak then abs_peak = abs_v end
+        local stream = scope_stream
+        local end_sample = reset and write_idx
+            or stream.absolute + (write_idx - stream.index) % buf_len
+        for sample = stream.absolute, end_sample - 1 do
+            local bucket_id = math.floor(sample / samples_per_column)
+            local slot = bucket_id % (columns + 2)
+            local bucket = stream.buckets[slot]
+            local value = reaper.gmem_read(10000 + sample % buf_len)
+            if not bucket or bucket.id ~= bucket_id then
+                bucket = bucket or {}
+                bucket.id,bucket.min,bucket.max = bucket_id,value,value
+                stream.buckets[slot] = bucket
+            else
+                bucket.min = math.min(bucket.min, value)
+                bucket.max = math.max(bucket.max, value)
             end
+        end
+        stream.absolute,stream.index,stream.time = end_sample,write_idx,now
+        -- Only publish completed buckets; the rightmost visible column must not
+        -- keep changing while its samples are still arriving. Click still freezes
+        -- a copied view, independently of the live ring-buffer lifetime.
+        if not is_frozen or not scope_hold then
+            local last_bucket = math.floor(end_sample / samples_per_column) - 1
+            for m = 0, columns - 1 do
+                local id = last_bucket - columns + 1 + m
+                local bucket = stream.buckets[id % (columns + 2)]
+                local point = scope_snapshot[m] or {}
+                point.min = bucket and bucket.id == id and bucket.min or 0
+                point.max = bucket and bucket.id == id and bucket.max or 0
+                scope_snapshot[m] = point
+            end
+        end
+        scope_hold = is_frozen
+
+        for m = 0, columns - 1 do
+            local point = scope_snapshot[m]
+            local max_v, min_v = point.max, point.min
+            local abs_peak = math.max(math.abs(max_v), math.abs(min_v))
             
             local draw_max = max_v * zoom * 0.5
             local draw_min = min_v * zoom * 0.5
@@ -722,6 +754,7 @@ g_ui_drag = false
         return names[note_idx] .. octave
     end
 
+    local spectrum_columns, spectrum_srate
     function draw_spectrum(x, y, w, h, ceil, floor)
         local base_area_decay = 2.0 
         local base_peak_decay = 1.0 
@@ -741,23 +774,29 @@ g_ui_drag = false
         if srate == 0 then srate = 48000 end
         local now = reaper.time_precise()
         local target_max_hz = 48000
-        local max_k = target_max_hz * fft_size / srate
+        -- Only bins 0..2047 are published by JKK Monitor (no mirrored spectrum).
+        local max_k = math.min(fft_bins - 1, target_max_hz * fft_size / srate)
         local k_max_log = math.log(max_k)
         
         gfx.set(line_r, line_g, line_b, line_a)
         
-        local ox, oy = x, y + h
         local pox, poy = x, y + h
-        local k = 1
-        local spec_px_mult = math.exp(k_max_log / math.max(1, w)) - 1  -- k increment ratio needed to advance one pixel
-        while k <= max_k do
+        -- One solid, background-composited column per screen pixel. Independent
+        -- antialiased translucent triangles leave dark seams at their shared edges.
+        local columns = math.max(1, math.ceil(w))
+        if columns ~= spectrum_columns or srate ~= spectrum_srate then
+            spec_smooth_vals, spec_peaks, spec_peak_times = {}, {}, {}
+            spectrum_columns, spectrum_srate = columns, srate
+        end
+        for px = 0, columns - 1 do
+            local k = math.exp(((px + 0.5) / columns) * k_max_log)
             local k_int = math.floor(k)
             local k_frac = k - k_int
             
-            local k_idx = math.floor(k * 10)
+            local k_idx = px + 1
             
             local mag1 = reaper.gmem_read(300000 + k_int)
-            local mag2 = reaper.gmem_read(300000 + k_int + 1)
+            local mag2 = reaper.gmem_read(300000 + math.min(fft_bins - 1, k_int + 1))
             local mag = mag1 + (mag2 - mag1) * k_frac
 
             local pure_db = 20 * math.log(mag + 0.0000001, 10)
@@ -805,8 +844,8 @@ g_ui_drag = false
             local pt = math.max(0, math.min(1, pt_raw)) ^ 1.5
             local pdy = y + h - (pt * h)
 
-            local x_norm = math.log(k) / k_max_log
-            local dx = x + (x_norm * w)
+            local dx = x + px
+            local sptr_r, sptr_g, sptr_b, sptr_a
             
             if t < midpoint then
                 local local_t = t / midpoint 
@@ -824,29 +863,17 @@ g_ui_drag = false
                 sptr_a = sptr2_a + (sptr3_a - sptr2_a) * curve
             end
             
-            gfx.set(sptr_r, sptr_g, sptr_b, sptr_a)
-            if k > 1 then
-                gfx.triangle(ox, y + h, ox, oy, dx, dy, dx, y + h)
-            end
+            gfx.set(sptr_r * sptr_a + bg_r * (1 - sptr_a),
+                    sptr_g * sptr_a + bg_g * (1 - sptr_a),
+                    sptr_b * sptr_a + bg_b * (1 - sptr_a), 1)
+            gfx.rect(dx, dy, math.min(1, x + w - dx), y + h - dy, 1)
             
             gfx.set(peak_r, peak_g, peak_b, peak_a)
-            if k > 1 then
-                gfx.line(pox, poy, dx, pdy)
+            if px > 0 then
+                gfx.line(pox, poy, dx + 0.5, pdy)
             end
             
-            ox, oy = dx, dy
-            pox, poy = dx, pdy
-            
-            local step = 1
-            if PERF_LITE then
-                step = k * spec_px_mult
-                if step < 0.25 then step = 0.25 end
-            elseif k <= 200 then
-                step = 0.2
-            else
-                step = k * 0.005
-            end
-            k = k + step
+            pox, poy = dx + 0.5, pdy
         end
         
         gfx.set(line_r, line_g, line_b, line_a)
@@ -914,9 +941,9 @@ g_ui_drag = false
         local is_user_frozen = is_hover and (gfx.mouse_cap & 1 == 1) and not g_ui_drag
         local is_frozen = is_user_frozen or g_is_standby
 
-        local current_scan_speed = w_scan_speed
+        local current_scan_speed = math.max(1, math.floor(w_scan_speed * 0.5 + 0.5))
         if is_hover and not is_frozen then
-            current_scan_speed = math.max(1, math.floor(w_scan_speed * 0.25)) 
+            current_scan_speed = math.max(1, math.floor(current_scan_speed * 0.25 + 0.5))
         end
 
         if w ~= w_last_w or h ~= w_last_h then
@@ -930,9 +957,10 @@ g_ui_drag = false
             w_cursor_idx = 0
         end
 
-        local RES_W = math.floor(w) * 2
-        local RES_H = math.floor(h)
-        if RES_H < 10 then RES_H = 10 end
+        -- Match the ring to physical texels: half-pixel writes previously
+        -- overwrote the same texel twice and introduced hard time bands.
+        local RES_W = math.max(1, math.floor(w))
+        local RES_H = math.max(1, math.floor(h))
         local block_w = w / RES_W
         local block_h = h / RES_H
         local scale_exponent = 3.0 
@@ -963,8 +991,19 @@ g_ui_drag = false
                 
                 local raw = p1 + (p2 - p1) * t
                 if raw < 1e-10 then raw = 1e-10 end
-                col_data[y_px] = 20 * math.log(raw, 10)
+                col_data[y_px] = raw
             end
+
+            -- Small [1 2 1]/4 blur in linear magnitude, before dB/color mapping.
+            -- Edge replication preserves a constant signal and avoids dark borders.
+            local blurred = {}
+            for row = 0, RES_H - 1 do
+                local a = col_data[math.max(0, row - 1)]
+                local b = col_data[row]
+                local c = col_data[math.min(RES_H - 1, row + 1)]
+                blurred[row] = 20 * math.log((a + 2 * b + c) * 0.25, 10)
+            end
+            col_data = blurred
 
             if w_last_col_data[0] == nil then 
                 w_last_col_data = col_data 
@@ -974,19 +1013,24 @@ g_ui_drag = false
             for s = 0, current_scan_speed - 1 do
                 local current_idx = (w_cursor_idx + s) % RES_W
                 local screen_x = current_idx * block_w
-                local horiz_t = s / current_scan_speed
+                local horiz_t = (s + 1) / current_scan_speed
+                horiz_t = horiz_t * horiz_t * (3 - 2 * horiz_t)
                 
                 gfx.set(bg_r, bg_g, bg_b, 1)
-                gfx.rect(screen_x, 0, block_w + 1, h, 1)
+                gfx.rect(screen_x, 0, block_w, h, 1)
 
                 for y_px = 0, RES_H - 1 do
                     local prev_db = w_last_col_data[y_px] or col_data[y_px]
                     local interp_db = prev_db * (1 - horiz_t) + col_data[y_px] * horiz_t
                     
-                    if interp_db >= thresh_db then
-                        local effective_db = (interp_db - thresh_db) + gain_boost
-                        local intensity = effective_db / 60.0
-                        if intensity > 0.05 then
+                    if interp_db > thresh_db - 6 then
+                        -- Feather the noise-floor boundary instead of switching
+                        -- directly from background to a quarter-strength color.
+                        local fade = math.min(1, (interp_db - thresh_db + 6) / 6)
+                        fade = fade * fade * (3 - 2 * fade)
+                        local effective_db = math.max(0, interp_db - thresh_db) + gain_boost
+                        local intensity = fade * effective_db / 60.0
+                        if intensity > 0 then
                             if intensity > 1 then intensity = 1 end
                             local c_r, c_g, c_b, c_a
                             local w_sptr2_a = sptr2_a * 0.7
@@ -1004,7 +1048,7 @@ g_ui_drag = false
                                 c_a = w_sptr2_a + (sptr3_a - w_sptr2_a) * t_c
                             end
                             gfx.set(c_r, c_g, c_b, c_a)
-                            gfx.rect(screen_x, y_px * block_h, block_w + 0.5, block_h + 0.1, 1)
+                            gfx.rect(screen_x, y_px * block_h, block_w, block_h, 1)
                         end
                     end
                 end

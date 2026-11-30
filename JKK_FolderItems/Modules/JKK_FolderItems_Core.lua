@@ -904,7 +904,8 @@ end
 local function add_named_take(item, name)
     local take = R.AddTakeToMediaItem(item)
     if not take then error("폴더 아이템에 take 를 추가할 수 없습니다.") end
-    R.GetSetMediaItemTakeInfo_String(take, "P_NAME", name or "", true)
+    -- REAPER displays a fallback label for an empty take name; a space keeps it visually blank.
+    R.GetSetMediaItemTakeInfo_String(take, "P_NAME", name and name ~= "" and name or " ", true)
     return take
 end
 
@@ -1120,7 +1121,7 @@ function M.resolve_mouse_target()
         -- 아래쪽 절반이면 bottom half context 를 먼저 확인 (그쪽에 Toggle 이 없으면 일반 item context 로 넘어온 것)
         local contexts = { M.CTX_ITEM }
         if item_lower_half(item, x, y) then contexts = { M.CTX_ITEM_LOWER, M.CTX_ITEM } end
-        return { kind = "other", context = M.CTX_ITEM, contexts = contexts, flag = flag }
+        return { kind = "other", item = item, context = M.CTX_ITEM, contexts = contexts, flag = flag }
     end
 
     local tr, info = R.GetThingFromPoint(x, y)
@@ -1379,6 +1380,33 @@ local function self_command()
         if rn and rn ~= "" then named = rn:sub(1, 1) == "_" and rn or ("_" .. rn) end
     end
     return named, cmd
+end
+
+-- Ordinary media items use explicit double-click behavior rather than a saved modifier.
+function M.open_media_item(item)
+    if not item or not R.ValidatePtr2(0, item, "MediaItem*") then return false end
+    local take = R.GetActiveTake(item)
+    if not take then return false end
+    if R.TakeIsMIDI(take) then
+        -- The native action opens selected MIDI items in the configured MIDI editor.
+        R.SelectAllMediaItems(0, false)
+        R.SetMediaItemSelected(item, true)
+        R.Main_OnCommand(40153, 0)
+        return true
+    end
+
+    local path = M.ROOT_DIR .. "../JKK_ReaTools/JKK_ReaTools.lua"
+    local file = io.open(path, "r")
+    if not file then return false end
+    file:close()
+    local cmd = R.AddRemoveReaScript(true, 0, path, true)
+    if not cmd or cmd == 0 then return false end
+    R.SetExtState("JKK_ReaTools", "request_focus", "1", false)
+    local heartbeat = tonumber(R.GetExtState("JKK_ReaTools", "heartbeat"))
+    local running = R.GetToggleCommandStateEx(0, cmd) == 1
+        or (heartbeat and R.time_precise() - heartbeat < 3)
+    if not running then R.Main_OnCommand(cmd, 0) end
+    return true
 end
 
 function M.run_previous_behavior(target)

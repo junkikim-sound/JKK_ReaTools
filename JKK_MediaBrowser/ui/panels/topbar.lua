@@ -75,6 +75,7 @@ local function chip_text(state,b)
     return 'Current Project: ',b.project_status=='missing' and 'Missing' or (b.project_status=='unused' and 'Unused' or 'All Media')
   end
   if b.kind=='folder' then
+    if b.unreal_only then return 'Unreal: ',b.label or 'All Assets' end
     local folder=tostring(b.path or '')
     local label=b.project_external and 'External Sources' or
       (folder:match('[^/\\]+$') or folder)
@@ -441,7 +442,7 @@ function M.draw_title(ctx,model,state)
   end
   local title_accent=state.theme and state.theme.GetColor('accent')
   local icon_drawn=chrome and chrome.icon and
-    chrome.icon(ctx,'mediabrowser',17,title_accent or 0xFFFFFFFF,title_accent)
+    chrome.icon(ctx,'mediabrowser',17,title_accent or 0xFFFFFFFF)
   if not icon_drawn and title_pad>0 and type(r.ImGui_Dummy)=='function' then
     -- No icon: a zero-width row anchor keeps the row's top y for SameLine.
     r.ImGui_Dummy(ctx,0,(r.ImGui_GetFrameHeight and r.ImGui_GetFrameHeight(ctx)) or 0)
@@ -808,7 +809,7 @@ function M.draw_controls(ctx,model,state)
   end
   local available=r.ImGui_GetContentRegionAvail(ctx)
   local csv_gap=6
-  local reserved=43*2+6+csv_gap
+  local reserved=43*3+6*2+csv_gap
   local compact=available<reserved+160
   local input_w=compact and math.max(160,available-8) or math.max(160,available-reserved)
   if r.ImGui_SetNextItemWidth then r.ImGui_SetNextItemWidth(ctx,input_w) end
@@ -976,7 +977,7 @@ function M.draw_controls(ctx,model,state)
   -- No Search button: Enter runs the search (as in JKK Search).
   local search_clicked,same_folder=false,same_folder_clicked
   if compact then
-    right_align(ctx,43*2+6)
+    right_align(ctx,43*3+6*2)
   else
     r.ImGui_SameLine(ctx,0,csv_gap)
     if r.ImGui_SetCursorScreenPos then
@@ -984,6 +985,13 @@ function M.draw_controls(ctx,model,state)
       r.ImGui_SetCursorScreenPos(ctx,(max_x or input_x+input_w)+csv_gap,y)
     end
   end
+  local split_on=state.layout_profiles.split_search_on_spaces~=false
+  if Icons.symbol_button(ctx,state,'search_split_spaces',split_on and 'search_split_on' or 'search_split_off',43,h,
+      split_on and 'Split filters on spaces: ON' or 'Split filters on spaces: OFF') then
+    state.layout_profiles.split_search_on_spaces=not split_on
+    if state.save_layout_profiles then state.save_layout_profiles() end
+  end
+  r.ImGui_SameLine(ctx,0,6)
   MetadataCSV.import_button(ctx,state,model,h)
   r.ImGui_SameLine(ctx,0,6)
   MetadataCSV.export_button(ctx,state,model,h)

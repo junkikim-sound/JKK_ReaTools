@@ -125,8 +125,13 @@ function M.submit(state,model,input,opts)
   -- replaces only unlocked blocks; protected folders/metadata survive.
   if not state.lock_new_filters then remove_unlocked(blocks);remove_unlocked_character(state) end
   local words={}
-  for term in tostring(input or ''):gmatch('%S+') do
-    if term:sub(1,1)~='!' then words[#words+1]=term end
+  if state.layout_profiles.split_search_on_spaces==false then
+    local text=trim(input)
+    if text~='' and text:sub(1,1)~='!' then words[1]=text end
+  else
+    for term in tostring(input or ''):gmatch('%S+') do
+      if term:sub(1,1)~='!' then words[#words+1]=term end
+    end
   end
   for _,word in ipairs(words) do
     blocks[#blocks+1]=block('search',{text=word,

@@ -487,6 +487,12 @@ M.SEND_MODES={
 }
 function M.selection_entries(state,model)
   local entries={}
+  local function prepare(item)
+    if not item.unreal_asset then return true end
+    local ready,err=require('ui.project.unreal_catalog').resolve(item)
+    if not ready then state.notice='Unreal: '..tostring(err);return false end
+    return true
+  end
   local selected=state.multi_selected or {}
   -- Result order, selected rows only (positions from the model: no full scan).
   local positions={}
@@ -498,11 +504,13 @@ function M.selection_entries(state,model)
   for _,pos in ipairs(positions) do
     local item=model.results[pos]
     if item then
+      if not prepare(item) then return {} end
       entries[#entries+1]={path=item.path,duration=item.technical and item.technical.duration_seconds}
     end
   end
   if #entries==0 and model.get_selected_item then
     local item=model:get_selected_item()
+    if item and not prepare(item) then return {} end
     if item then entries[1]={path=item.path,duration=item.technical and item.technical.duration_seconds} end
   end
   return entries

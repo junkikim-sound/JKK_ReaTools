@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
 --   [main] Actions/JKK_FolderItems_GroupTracks.lua

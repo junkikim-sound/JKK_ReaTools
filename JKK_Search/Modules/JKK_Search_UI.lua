@@ -769,7 +769,7 @@ local function SetFormat(f)
 end
 
 function UI.OpenForTCP()
-    scope, format, query = "effects", "all", ""
+    scope, format, query = "all", "all", ""
     focus_search, unfocus_since = true, nil
 end
 

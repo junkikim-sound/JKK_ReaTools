@@ -28,6 +28,8 @@ function M.directory(kind,create)
     reports='reports',registry='cache_registry',search_bridge='integration',preferences='preferences',
     media_cache='runtime_cache/JKK_MediaBrowserCache/spectrogram',
     audio_batch='runtime_cache/audio_batch',
+    unreal_cache='runtime_cache/unreal',
+    unreal_imports='unreal_imports',
     midi_preview_temp='runtime_cache/JKK_MIDI_Browser_Preview_Temp',
     midi_profiler_results='runtime_cache/JKK_MIDI_Profiler_Results',
     midi_profiler_temp='runtime_cache/JKK_MIDI_Profiler_Temp',

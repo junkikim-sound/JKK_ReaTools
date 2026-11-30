@@ -471,7 +471,7 @@ math.randomseed(os.time())
     -- ReaImGui's BeginCombo height hints can leave a nonfunctional scrollbar.
     -- Size the no-scroll popup to Selectable text rows (NOT the taller button
     -- FrameHeight). Count separators separately because they are much shorter.
-    local function JKK_IT_BeginNoScrollCombo(ctx, id, preview, frame_w, rows, columns, separators)
+    local function JKK_IT_BeginNoScrollCombo(ctx, id, preview, frame_w, rows, columns, separators, center_preview)
         local frame_h = reaper.ImGui_GetFrameHeight(ctx)
         local screen_x, screen_y = reaper.ImGui_GetCursorScreenPos(ctx)
         local dl = reaper.ImGui_GetWindowDrawList(ctx)
@@ -499,7 +499,12 @@ math.randomseed(os.time())
             text = text .. '…'
         end
         local color = r.ImGui_GetColor(ctx, r.ImGui_Col_Text())
-        r.ImGui_DrawList_AddText(dl, screen_x + JKK_Scale(6),
+        local text_x = JKK_Scale(6)
+        if center_preview then
+            tw = r.ImGui_CalcTextSize(ctx, text)
+            text_x = text_x + math.max(0, (text_max - tw) * 0.5)
+        end
+        r.ImGui_DrawList_AddText(dl, screen_x + text_x,
             screen_y + math.max(0, (frame_h - th) * 0.5), color, text)
         local aw, ah = r.ImGui_CalcTextSize(ctx, arrow)
         r.ImGui_DrawList_AddText(dl, screen_x + frame_w - math.max(JKK_Scale(4), (frame_h + aw) * 0.5),
@@ -589,7 +594,7 @@ math.randomseed(os.time())
 
             -- [2] 드롭다운 시작
             -- 8 clickable/menu rows + 2 separator lines (not 9 full-height rows).
-            if JKK_IT_BeginNoScrollCombo(ctx, 'ChannelMode', preview_text, combo_w, 8, 1, 2) then
+            if JKK_IT_BeginNoScrollCombo(ctx, 'ChannelMode', preview_text, combo_w, 8, 1, 2, true) then
                 
                 -- A. 기본 모드들 (0 ~ 4)
                 local base_modes = { "Normal", "Reverse Stereo", "Mono (Mix L+R)", "Mono (Left)", "Mono (Right)" }
@@ -661,7 +666,7 @@ math.randomseed(os.time())
 
             local pitch_cols = math.max(1, math.ceil(#pitch_mode_list / 14))
             local pitch_rows = math.ceil(#pitch_mode_list / pitch_cols)
-            if JKK_IT_BeginNoScrollCombo(ctx, 'PitchModeMain', main_preview, combo_w, pitch_rows, pitch_cols) then
+            if JKK_IT_BeginNoScrollCombo(ctx, 'PitchModeMain', main_preview, combo_w, pitch_rows, pitch_cols, nil, true) then
                 local has_table = pitch_cols > 1 and reaper.ImGui_BeginTable(ctx, '##pitch_modes_all',
                     pitch_cols, reaper.ImGui_TableFlags_SizingStretchSame())
                 for _, mode in ipairs(pitch_mode_list) do

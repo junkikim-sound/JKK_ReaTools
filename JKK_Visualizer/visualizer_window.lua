@@ -3,7 +3,7 @@
 local M={};local Window={};Window.__index=Window
 function M.new(r,theme,chrome,canvas)
     local ctx=r.ImGui_CreateContext('JKK Visualizer')
-    return setmetatable({r=r,ctx=ctx,theme=theme,chrome=chrome,canvas=canvas.new(r,ctx),open=true,docked=false,dirty=true},Window)
+    return setmetatable({r=r,ctx=ctx,theme=theme,chrome=chrome,canvas=canvas.new(r,ctx),open=true,docked=false,dirty=true,update_overlay_state={}},Window)
 end
 function Window:toggle_dock()
     self.pending_dock=self.docked and 0 or self.last_dock or ~0
@@ -31,12 +31,6 @@ function Window:begin()
     local dock=r.ImGui_GetWindowDockID(ctx)
     if self.docked then self.last_dock=dock end
     if not self.docked and self.chrome.header(ctx,'JKK Visualizer','visualizer') then self.open=false end
-    if self.docked then
-        local notice=self.chrome.update_available('visualizer')
-        if notice then
-            self.chrome.title(ctx,'JKK VISUALIZER','visualizer',r.ImGui_GetContentRegionAvail(ctx),nil,notice)
-        end
-    end
     local w,h=r.ImGui_GetContentRegionAvail(ctx);w,h=math.max(1,math.floor(w)),math.max(1,math.floor(h))
     local x,y=r.ImGui_GetCursorScreenPos(ctx)
     self.redraw=self.dirty or g.w~=w or g.h~=h;self.dirty=false
@@ -52,6 +46,11 @@ function Window:begin()
     end
     -- Popups consume input so clicking their rows cannot resize/reorder modules.
     local popup=r.ImGui_IsPopupOpen(ctx,'visualizer_menu')
+    self.update_overlay = self.docked and self.chrome.prepare_update_overlay(ctx, 'visualizer',
+        self.update_overlay_state, x, y, w, h)
+    if self.update_overlay and self.update_overlay.blocked then
+        cap=0;hovered=false;mx,my=-1e6,-1e6
+    end
     if popup then cap=0;hovered=false;mx,my=-1e6,-1e6 end
     g.mouse_x,g.mouse_y,g.mouse_cap,g.mouse_wheel=mx-x,my-y,cap,hovered and r.ImGui_GetMouseWheel(ctx)*120 or 0
     self.redraw=self.redraw or cap~=0 or g.mouse_wheel~=0 or self.last_hover~=hovered
@@ -71,6 +70,7 @@ function Window:finish(items)
     if self.visible then
         self.canvas.finish()
         r.ImGui_DrawList_PopClipRect(r.ImGui_GetWindowDrawList(ctx))
+        self.chrome.draw_update_overlay(ctx, self.update_overlay)
         -- Explicit spacing remains readable even inside a zero-padding docker.
         r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_WindowPadding(),12,10)
         r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_ItemSpacing(),8,6)

@@ -39,6 +39,8 @@ M.FILES={
   window_restore='Icon_Window_Restore.png',
   window_close='Icon_Window_Close.png',
   import='Icon_CSV_Import.png',
+  search_split_on='Icon_Search_Split_On.png',
+  search_split_off='Icon_Search_Split_Off.png',
   export='Icon_CSV_Export.png',
   favorite_delete='Icon_Favorite_Delete.png',
   table='Icon_Table_View.png',
@@ -47,6 +49,7 @@ M.FILES={
   -- assets/icons with these names and they appear (arrow toggle until then).
   folder_project='Icon_Folder_Project.png',
   folder_database='Icon_Folder_Database.png',
+  folder_unreal='Icon_Folder_Unreal.png',
 }
 local RETRY_SECONDS=5 -- a missing file is checked again at most this often
 
@@ -189,14 +192,19 @@ end
 -- Theme-tinted line icons for view and file exchange actions.
 function M.symbol_button(ctx,state,id,symbol,width,height,tooltip,active)
   local r=reaper
-  local clicked,hovered=M.icon_button(ctx,state,'##'..id,symbol,width,height,{active=active,framed=symbol=='import' or symbol=='export',
+  local clicked,hovered=M.icon_button(ctx,state,'##'..id,symbol,width,height,{active=active,framed=symbol=='import' or symbol=='export' or symbol=='search_split_on' or symbol=='search_split_off',
     fallback=function(dl,x,y,w,h,color)
       local cx,cy=x+w*.5,y+h*.5
       local scale=math.min(w,h)/28
       local function line(x1,y1,x2,y2)
         r.ImGui_DrawList_AddLine(dl,cx+x1*scale,cy+y1*scale,cx+x2*scale,cy+y2*scale,color,1.5)
       end
-      if symbol=='table' then
+      if symbol=='search_split_on' then
+        line(-8,-5,-2,-5);line(-8,-5,-8,5);line(-8,5,-2,5)
+        line(2,-5,8,-5);line(8,-5,8,5);line(2,5,8,5)
+      elseif symbol=='search_split_off' then
+        line(-8,-5,8,-5);line(-8,5,8,5);line(-8,-5,-8,5);line(8,-5,8,5)
+      elseif symbol=='table' then
         for _,dy in ipairs({-6,-2,2,6}) do line(-7,dy,7,dy) end
         for _,dx in ipairs({-7,-2,3,7}) do line(dx,-6,dx,6) end
       elseif symbol=='galaxy' then

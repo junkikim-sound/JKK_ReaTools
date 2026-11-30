@@ -18,6 +18,8 @@ local function initial()
     right_extend_top = false,
     right_extend_bottom = false,
     show_path_bar = true,
+    show_unreal_project_folder = true,
+    split_search_on_spaces = true,
     language = 'en', -- reserved for future long-tooltip translations
     close_after_send = false,
     auto_skip_leading_silence = true,
@@ -242,6 +244,8 @@ function M.load(path)
     if type(data[key])~='boolean' then data[key]=false end
   end
   if type(data.show_path_bar) ~= 'boolean' then data.show_path_bar = true end
+  if type(data.show_unreal_project_folder) ~= 'boolean' then data.show_unreal_project_folder = true end
+  if type(data.split_search_on_spaces) ~= 'boolean' then data.split_search_on_spaces = true end
   if data.language ~= 'ko' then data.language = 'en' end
   if type(data.close_after_send) ~= 'boolean' then data.close_after_send = false end
   if type(data.auto_skip_leading_silence) ~= 'boolean' then data.auto_skip_leading_silence = true end

@@ -1472,7 +1472,10 @@ function M.draw(ctx, model, state)
       end
   end
   if not ok then error(draw_error, 0) end
-  if path_strip_h>0 and type(r.ImGui_SetCursorScreenPos)=='function' then
+  -- Selection can disappear during this frame's table/drag interaction.
+  -- Do not move to the reserved strip if its renderer would submit no item:
+  -- ReaImGui rejects a bare SetCursorScreenPos that extends the parent child.
+  if path_strip_h>0 and PathBreadcrumb.should_draw(model,state) and type(r.ImGui_SetCursorScreenPos)=='function' then
     r.ImGui_SetCursorScreenPos(ctx,table_x,table_y+available_h+PATH_STRIP_GAP)
     local spacing=type(r.ImGui_PushStyleVar)=='function' and type(r.ImGui_StyleVar_ItemSpacing)=='function'
       and pcall(r.ImGui_PushStyleVar,ctx,r.ImGui_StyleVar_ItemSpacing(),4,0)

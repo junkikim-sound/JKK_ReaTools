@@ -6,7 +6,7 @@ local M={}
 function M.draw(ctx,state)
  local r=reaper
  local cfg=state.layout_profiles
- cfg.midi_preview=cfg.midi_preview or {source='keys',custom_wav=''}
+ cfg.midi_preview=cfg.midi_preview or {source='piano',custom_wav=''}
  local mp=cfg.midi_preview
  local accent=0x82BFE8FF
  if state.theme and type(state.theme.GetColor)=='function' then
