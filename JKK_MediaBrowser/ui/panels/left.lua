@@ -609,13 +609,11 @@ local function folder_context_menu(ctx, model, state, node, original)
       if r.ImGui_Selectable(ctx,':: Show Missing Sources') then
         Chips.show_project_status(state,model,'missing')
       end
-      if r.ImGui_Selectable(ctx,':: Show Unused Project Files') then
+      if r.ImGui_Selectable(ctx,':: Show Unused Project Sources') then
         Chips.show_project_status(state,model,'unused')
       end
-      if Project.has_hidden_external(state) and
-          r.ImGui_Selectable(ctx,':: Restore removed External Sources') then
-        local _,count=Project.restore_hidden_external(state)
-        state.notice=string.format('Restored %d External Source(s)',tonumber(count) or 0)
+      if r.ImGui_Selectable(ctx,':: Open Project Media Bay') then
+        Project.open_bay(state)
       end
     end
     if r.ImGui_Selectable(ctx,':: Refresh Project') then Project.invalidate(state) end

@@ -1,5 +1,5 @@
 -- @description JKK Media Browser
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog Keep the loading screen working when the shared logo is missing.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
@@ -164,8 +164,10 @@
 --   [nomain] ui/panels/right.lua
 --   [nomain] ui/panels/topbar.lua
 --   [nomain] ui/project/current_project.lua
+--   [nomain] ui/project/delete_media_files.lua
 --   [nomain] ui/project/find_usage.lua
 --   [nomain] ui/project/missing_candidates.lua
+--   [nomain] ui/project/media_bay.lua
 --   [nomain] ui/search/chips.lua
 --   [nomain] ui/search/navigation.lua
 --   [nomain] ui/search/path_breadcrumb.lua

@@ -1,6 +1,7 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog Label updates for the JKK Shared package as JKK Shared in Home.
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png
@@ -65,7 +66,7 @@ end
 
 local home_update_entries = {
     {id='home', title='JKK HOME', target='JKK Home'},
-    {id='home_shared', title='SHARED (STARTUP)', target='JKK Shared (Startup)'},
+    {id='home_shared', title='JKK SHARED', target='JKK Shared'},
     {id='home_folder_items', title='FOLDER ITEMS', target='JKK Folder Items'},
 }
 local function home_update_notice(entry)

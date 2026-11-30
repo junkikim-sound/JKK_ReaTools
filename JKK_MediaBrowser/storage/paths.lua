@@ -30,6 +30,7 @@ function M.directory(kind,create)
     audio_batch='runtime_cache/audio_batch',
     unreal_cache='runtime_cache/unreal',
     unreal_imports='unreal_imports',
+    project_bay='runtime_cache/project_bay',
     midi_preview_temp='runtime_cache/JKK_MIDI_Browser_Preview_Temp',
     midi_profiler_results='runtime_cache/JKK_MIDI_Profiler_Results',
     midi_profiler_temp='runtime_cache/JKK_MIDI_Profiler_Temp',

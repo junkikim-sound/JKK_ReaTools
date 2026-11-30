@@ -1,19 +1,17 @@
 -- @noindex
--- V3: transient, read-only Project source catalog. Never writes MediaDB.
--- A visible JKK checks REAPER project identity/change count; only actual
--- project changes or explicit Refresh initiate a directory walk.
--- Only files actually referenced by Takes are collected from external folders.
+-- Transient catalog of file-backed sources in the current Project Media Bay.
+-- The live Source Media tab is authoritative when readable. With it closed,
+-- combine the active take sources with retained entries from the saved RPP.
 local Indexer=require('database.search.indexer')
 local Types=require('database.metadata.media_types')
 local Reader=require('database.metadata.metadata_reader')
+local Bay=require('ui.project.media_bay')
 local M={}
 M.ROOT='jkk-project://root'
 M.EXTERNAL='jkk-project://external'
 local POLL=0.75
 local QUIET=0.4
 local BUDGET=160
-local EXTNAME='JKK_MediaBrowser'
-local HIDDEN_EXTERNAL_PREFIX='project_external_hidden:'
 local function now(r) return type(r.time_precise)=='function' and r.time_precise() or os.clock() end
 local function norm(path) return Indexer.normalize_path(path,package.config:sub(1,1)=='\\') end
 local function base(path) return tostring(path or ''):match('[^/\\]+$') or path end
@@ -25,71 +23,49 @@ local function join(dir,name)
   local sep=package.config:sub(1,1)
   return tostring(dir):gsub('[/\\]+$','')..sep..name
 end
+local function absolute_path(path,dir)
+  if type(path)~='string' or path=='' then return nil end
+  if package.config:sub(1,1)~='\\' and path:find('\\',1,true) then return nil end
+  if not is_absolute(path) then
+    if not dir then return nil end
+    path=join(dir,path)
+  end
+  path=path:gsub('\\','/')
+  local root,rest=path:match('^(//[^/]+/[^/]+/)(.*)$')
+  if not root then root,rest=path:match('^(%a:/)(.*)$') end
+  if not root then root,rest=path:match('^(/)(.*)$') end
+  if not root then return nil end
+  local parts={}
+  for part in rest:gmatch('[^/]+') do
+    if part=='..' then
+      if #parts==0 then return nil end
+      parts[#parts]=nil
+    elseif part~='.' then parts[#parts+1]=part end
+  end
+  return root..table.concat(parts,'/')
+end
+function M.path_key(path)
+  local canonical=absolute_path(path)
+  return canonical and norm(canonical) or nil
+end
 local function inside(path,folder)
   if not folder or folder=='' then return false end
-  local p,f=norm(path),norm(folder)
+  local p,f=absolute_path(path),absolute_path(folder)
+  if not p or not f then return false end
+  p,f=norm(p),norm(f):gsub('\\+$','')
   return p==f or p:sub(1,#f+1)==f..'\\'
 end
 M.inside=inside
-function M.hide_external(state,path)
-  local tracker=state and state._project_tracker
-  local r=reaper
-  if not (tracker and tracker.project and type(path)=='string' and path~='' and
-      type(r.SetProjExtState)=='function') then
-    return nil,'Project state API is unavailable'
-  end
-  if type(r.EnumProjects)=='function' then
-    local active=r.EnumProjects(-1,'')
-    if active~=tracker.project then return nil,'The active project changed; refresh Current Project' end
-  end
-  local key=HIDDEN_EXTERNAL_PREFIX..norm(path)
-  if r.SetProjExtState(tracker.project,EXTNAME,key,'1')==0 then
-    return nil,'Could not save the project source-list change'
-  end
-  M.invalidate(state)
-  return true
-end
-function M.has_hidden_external(state)
-  local tracker=state and state._project_tracker
-  local r=reaper
-  if not (tracker and tracker.project and type(r.EnumProjExtState)=='function') then return false end
-  local index=0
-  while true do
-    local ok,key=r.EnumProjExtState(tracker.project,EXTNAME,index)
-    if not ok then break end
-    if type(key)=='string' and key:sub(1,#HIDDEN_EXTERNAL_PREFIX)==HIDDEN_EXTERNAL_PREFIX then
-      return true
-    end
-    index=index+1
-  end
-  return false
-end
-function M.restore_hidden_external(state)
-  local tracker=state and state._project_tracker
-  local r=reaper
-  if not (tracker and tracker.project and type(r.EnumProjExtState)=='function' and
-      type(r.SetProjExtState)=='function') then return nil,'Project state API is unavailable' end
-  if type(r.EnumProjects)=='function' then
-    local active=r.EnumProjects(-1,'')
-    if active~=tracker.project then return nil,'The active project changed; refresh Current Project' end
-  end
-  local keys,index={},0
-  while true do
-    local ok,key=r.EnumProjExtState(tracker.project,EXTNAME,index)
-    if not ok then break end
-    if type(key)=='string' and key:sub(1,#HIDDEN_EXTERNAL_PREFIX)==HIDDEN_EXTERNAL_PREFIX then
-      keys[#keys+1]=key
-    end
-    index=index+1
-  end
-  for _,key in ipairs(keys) do r.SetProjExtState(tracker.project,EXTNAME,key,'') end
-  M.invalidate(state)
-  return true,#keys
+function M.in_project_media(path,dir)
+  if not dir or dir=='' then return false end
+  local canonical=absolute_path(path)
+  local media=absolute_path(join(dir,'Media'))
+  return canonical~=nil and media~=nil and norm(canonical)~=norm(media) and inside(canonical,media)
 end
 local function project_info(r)
   local p,filename=0,''
   if type(r.EnumProjects)=='function' then p,filename=r.EnumProjects(-1,'') end
-  local dir=(filename and filename~='') and parent(filename) or nil
+  local dir=(filename and filename~='') and parent(absolute_path(filename)) or nil
   return p or 0,filename or '',dir
 end
 local function source_path(r,take,dir)
@@ -104,25 +80,12 @@ local function source_path(r,take,dir)
   end
   local path=type(r.GetMediaSourceFileName)=='function' and r.GetMediaSourceFileName(src)
   if type(path)~='string' or path=='' then return nil end -- in-project MIDI
-  if not is_absolute(path) and dir then path=join(dir,path) end
-  return path
+  return absolute_path(path,dir)
 end
 local function create_scan(r,project,version,filename,dir)
-  local queue={}
-  if dir and dir~='' and type(r.EnumerateFiles)=='function' and
-      type(r.EnumerateSubdirectories)=='function' then
-    queue={{path=dir,files=0,subdirs=0,phase='files',depth=0}}
-  end
   return {project=project,version=version,filename=filename,dir=dir,
     phase='takes',item=0,take=0,count=(r.CountMediaItems and r.CountMediaItems(project)) or 0,
-    file_map={},used={},missing={},directories={},queue=queue,qhead=1,folder_ops=0}
-end
-local function collect_file(scan,path,used)
-  if not Types.is_media(path) then return end
-  local key=norm(path)
-  if key=='' then return end
-  if not scan.file_map[key] then scan.file_map[key]=path end
-  if used then scan.used[key]=true end
+    file_map={},used={},take_paths={},missing={}}
 end
 local function source_exists(r,path)
   if type(r.file_exists)=='function' then return r.file_exists(path)==true end
@@ -142,10 +105,9 @@ local function step_takes(r,scan,budget)
       if take then
         local path=source_path(r,take,scan.dir)
         if path then
-          collect_file(scan,path,true)
-          if Types.is_media(path) and not source_exists(r,path) then
-            scan.missing[norm(path)]=true
-          end
+          local key=norm(path)
+          scan.used[key]=true
+          scan.take_paths[key]=path
         end
       end
       scan.take=scan.take+1
@@ -154,35 +116,25 @@ local function step_takes(r,scan,budget)
     if scan.take>=n then scan.item=scan.item+1;scan.take=0 end
     if n==0 then processed=processed+1 end
   end
-  if scan.item>=scan.count then scan.phase='folders' end
+  if scan.item>=scan.count then scan.phase='bay' end
   return processed
 end
-local function step_folders(r,scan,budget)
-  local used=0
-  while used<budget do
-    local task=scan.queue[scan.qhead]
-    if not task then scan.phase='done';break end
-    if not scan.directories[norm(task.path)] then scan.directories[norm(task.path)]=task.path end
-    if task.phase=='files' then
-      local filename=r.EnumerateFiles(task.path,task.files)
-      used=used+1
-      if filename==nil then task.phase='subdirs' else
-        task.files=task.files+1
-        collect_file(scan,join(task.path,filename),false)
-      end
-    else
-      local name=r.EnumerateSubdirectories(task.path,task.subdirs)
-      used=used+1
-      if name==nil then scan.qhead=scan.qhead+1 else
-        task.subdirs=task.subdirs+1
-        if name~='.' and name~='..' and task.depth<32 and #scan.queue<20000 then
-          scan.queue[#scan.queue+1]={path=join(task.path,name),files=0,subdirs=0,
-            phase='files',depth=task.depth+1}
-        end
+local function collect_bay(r,scan)
+  local sources=Bay.live_sources(r)
+  if not sources then
+    sources=Bay.saved_sources(scan.filename)
+    for _,path in pairs(scan.take_paths) do sources[#sources+1]=path end
+  end
+  for _,source in ipairs(sources) do
+    local path=absolute_path(source,scan.dir)
+    if path and Types.is_media(path) then
+      local key=norm(path)
+      if not scan.file_map[key] then
+        scan.file_map[key]=path
+        if not source_exists(r,path) then scan.missing[key]=true end
       end
     end
   end
-  return used
 end
 local function build_tree(scan)
   local root={path=M.ROOT,name='Current Project',project_scope='root',children={},file_count=0}
@@ -194,43 +146,34 @@ local function build_tree(scan)
     nodes[k]=n
     return n
   end
-  local project_node=scan.dir and node(scan.dir,base(scan.dir),'folder') or nil
-  if project_node then root.children[#root.children+1]=project_node end
-  local external=node(M.EXTERNAL,'External Sources','external')
-  root.children[#root.children+1]=external
-  local dirs={}
-  for _,path in pairs(scan.directories) do dirs[#dirs+1]=path end
-  table.sort(dirs,function(a,b) return #a<#b end)
-  for _,path in ipairs(dirs) do
-    if project_node and norm(path)~=norm(scan.dir) then
-      local p=parent(path)
-      local parent_node=p and nodes[norm(p)] or project_node
-      parent_node.children[#parent_node.children+1]=node(path,base(path),'folder')
-    end
-  end
-  -- External sources are *not* crawled. Reconstruct just the real path
-  -- ancestors of referenced Takes so the visible folder tree is faithful
-  -- even when multiple libraries have same-named final folders.
-  local function ensure_external_folder(path,depth)
-    if not path or path=='' or (depth or 0)>32 then return external end
+  local function ensure_folder(path,external_folder)
+    if not path or path=='' then return root end
     local k=norm(path)
     if nodes[k] then return nodes[k] end
-    local ancestor=parent(path)
-    local parent_node=(ancestor and ancestor~=path and ancestor~='')
-      and ensure_external_folder(ancestor,(depth or 0)+1) or external
-    local n=node(path,base(path),'external_folder')
-    parent_node.children[#parent_node.children+1]=n
+    local container
+    if external_folder then
+      local ancestor=parent(path)
+      if ancestor and ancestor~='' then
+        container=ensure_folder(ancestor,true)
+      else
+        container=nodes[norm(M.EXTERNAL)]
+        if not container then
+          container=node(M.EXTERNAL,'External Sources','external')
+          root.children[#root.children+1]=container
+        end
+      end
+    elseif k==norm(scan.dir) then
+      container=root
+    else
+      container=ensure_folder(parent(path),false)
+    end
+    local n=node(path,base(path),external_folder and 'external_folder' or 'folder')
+    container.children[#container.children+1]=n
     return n
   end
   for _,path in pairs(scan.file_map) do
-    if not inside(path,scan.dir) then
-      ensure_external_folder(parent(path))
-    end
-  end
-  for _,path in pairs(scan.file_map) do
-    local folder=parent(path)
-    local target=folder and nodes[norm(folder)]
-    if target then target.file_count=target.file_count+1 end
+    local target=ensure_folder(parent(path),not inside(path,scan.dir))
+    target.file_count=target.file_count+1
   end
   local function sort(n)
     table.sort(n.children,function(a,b)
@@ -245,28 +188,11 @@ local function build_tree(scan)
   sort(root)
   return root
 end
-local function commit(state,model,tracker,scan,preliminary)
-  -- External sources are listed only when referenced by a take. Removing one
-  -- from this browser list is project-specific and never edits its arrange use.
-  local hidden_external={}
-  if type(reaper.GetProjExtState)=='function' then
-    for key,path in pairs(scan.file_map) do
-      if not inside(path,scan.dir) then
-        local retval=reaper.GetProjExtState(scan.project,EXTNAME,HIDDEN_EXTERNAL_PREFIX..key)
-        if tonumber(retval or 0)>0 then
-          hidden_external[#hidden_external+1]=key
-        end
-      end
-    end
-  end
-  for _,key in ipairs(hidden_external) do
-    scan.file_map[key]=nil
-    scan.used[key]=nil
-  end
+local function commit(state,model,tracker,scan)
   local paths={}
   for k in pairs(scan.file_map) do paths[#paths+1]=k end
   table.sort(paths)
-  local new_items,by_id,by_path={},{},{}
+  local new_items,by_id,by_path,visible_used={},{},{},{}
   tracker.ids=tracker.ids or {}
   tracker.next_id=tracker.next_id or -1
   for _,k in ipairs(paths) do
@@ -277,16 +203,14 @@ local function commit(state,model,tracker,scan,preliminary)
     local item={id=id,path=path,filename=filename,extension=Types.extension(path),
       project_virtual=true,project_used=scan.used[k]==true,
       project_external=not inside(path,scan.dir),
-      project_unused=scan.used[k]~=true and inside(path,scan.dir),
+      project_unused=scan.used[k]~=true,
       project_missing=scan.missing[k]==true,
       data={},user={},technical={},search_values={Indexer.normalize_text(filename)},
       search_blob=Indexer.normalize_text(filename),record={path=path,filename=filename}}
     new_items[#new_items+1]=item;by_id[id]=item;by_path[k]=item
+    if item.project_used then visible_used[k]=true end
   end
-  -- Preserve metadata even across the short Takes-only preliminary snapshot.
-  -- Its subset can omit local recordings/renders discovered later in the
-  -- folder walk; discarding their metadata would reopen every PCM source on
-  -- project changes or explicit Refresh, potentially stalling preview.
+  -- Reuse metadata for sources whose path remains in the Bay.
   local old=model.project_items or {}
   tracker.item_metadata_cache=tracker.item_metadata_cache or {}
   local existing_by_path={}
@@ -306,7 +230,6 @@ local function commit(state,model,tracker,scan,preliminary)
       metadata_pending[#metadata_pending+1]=item
     end
   end
-  local old=model.project_items or {}
   local changed=#old~=#new_items or model.project_dir~=scan.dir
   if not changed then
     for i,item in ipairs(new_items) do
@@ -317,16 +240,6 @@ local function commit(state,model,tracker,scan,preliminary)
     end
   end
   tracker.invalidate_metadata=nil
-  if not preliminary then
-    -- Only retain valid metadata. A missing recording must never be probed on
-    -- every refresh merely because the bytes cannot be opened.
-    for _,item in ipairs(new_items) do
-      if item._source_metadata_done then tracker.item_metadata_cache[norm(item.path)]=item end
-    end
-  end
-  -- If the file set and usage flags are unchanged, DO NOT swap any model
-  -- arrays/tree, resubmit a table sort, reset the clipper or search again.
-  -- The entire Project scan is invisible to the Search Results viewport.
   if changed then
     tracker.metadata_queue=metadata_pending
     tracker.metadata_next=1
@@ -334,19 +247,14 @@ local function commit(state,model,tracker,scan,preliminary)
     model.project_items=new_items
     model.project_items_by_id=by_id
     model.project_items_by_path=by_path
-    model.project_used_paths=scan.used
+    model.project_used_paths=visible_used
     model.project_tree=build_tree(scan)
     model.project_dir=scan.dir
-  elseif preliminary then
-    -- The full scan may later discover other files. Do not discard metadata
-    -- that was already scheduled or invalidate the active search.
   end
   state._project_scanning=false
   state._project_ready=true
-  if not preliminary then
-    tracker.scan=nil
-    tracker.force=nil
-  end
+  tracker.scan=nil
+  tracker.force=nil
   if changed then
     -- This is an internal data publication, NOT a user navigation action.
     -- Chips.apply() also observes navigation and can reset the scroll, so
@@ -362,6 +270,12 @@ local function commit(state,model,tracker,scan,preliminary)
     end
   end
 end
+function M.open_bay(state)
+  local ok,err=Bay.open(reaper)
+  M.invalidate(state)
+  if not ok then state.notice=err end
+end
+
 function M.invalidate(state)
   -- Explicit Refresh or one-shot Source Reveal can require the catalog even
   -- while PROJECT is collapsed. Resume must NOT have this side effect.
@@ -373,13 +287,75 @@ function M.invalidate(state)
 end
 function M.resume(state)
   -- Resume only the lightweight project identity poll. If nothing changed
-  -- while hidden, do not schedule a new folder scan or disturb results.
+  -- while hidden, do not schedule a new source scan or disturb results.
   local t=state._project_tracker or {}
   t.next_poll=0;t.scan=nil;t.force=nil
   t.pending=(t.project==nil or t.version==nil)
   t.dirty_at=0
   state._project_tracker=t
   state._project_scanning=false
+end
+
+function M.cleanup_targets(state,model,candidates,external)
+  local r=reaper
+  local tracker=state._project_tracker
+  local project,filename,dir=project_info(r)
+  if not tracker or not state._project_ready or state._project_scanning or
+      tracker.project~=project or tracker.filename~=filename or
+      r.GetProjectStateChangeCount(project)~=tracker.version then
+    return nil,'Project changed; refresh Current Project and retry'
+  end
+  local seen,targets={},{}
+  for _,candidate in ipairs(candidates or {}) do
+    local key=M.path_key(candidate.path)
+    local current=key and model.project_items_by_path and model.project_items_by_path[key]
+    if current and current.project_unused and not seen[key] and
+        ((external and current.project_external) or
+        (not external and not current.project_missing and M.in_project_media(current.path,dir))) then
+      seen[key]=true
+      targets[#targets+1]=current.path
+    end
+  end
+  return targets,nil,tracker
+end
+
+function M.validate_cleanup(r,tracker,paths,external)
+  local project,filename,dir=project_info(r)
+  if project~=tracker.project or filename~=tracker.filename or
+      r.GetProjectStateChangeCount(project)~=tracker.version then
+    return nil,'Project changed during confirmation; nothing was removed'
+  end
+  local scan=create_scan(r,project,tracker.version,filename,dir)
+  local sources,err=Bay.live_sources(r)
+  if not sources then return nil,err end
+  step_takes(r,scan,math.huge)
+  local registered={}
+  for _,source in ipairs(sources) do
+    local path=absolute_path(source,dir)
+    if path then registered[norm(path)]=true end
+  end
+  for _,path in ipairs(paths) do
+    local key=norm(path)
+    if not registered[key] or scan.used[key] or
+        (external and inside(path,dir)) or
+        (not external and (not M.in_project_media(path,dir) or not source_exists(r,path))) then
+      return nil,'A selected source is no longer eligible; nothing was removed'
+    end
+  end
+  return true
+end
+
+function M.count_removed(retained,targets,dir)
+  local remaining={}
+  for _,source in ipairs(retained) do
+    local path=absolute_path(source,dir)
+    if path then remaining[norm(path)]=true end
+  end
+  local count=0
+  for _,path in ipairs(targets) do
+    if not remaining[norm(path)] then count=count+1 end
+  end
+  return count
 end
 -- Source files are not scanned into the permanent JKK DB. Populate the
 -- equivalent in-memory USER / DATA / technical fields in small slices so the
@@ -448,25 +424,40 @@ function M.tick(state,model)
     end
     return false
   end
+  local required=needed()
+  if required and not t.was_needed then
+    t.next_poll=0;t.pending=true;t.dirty_at=time;t.scan=nil
+    state._project_ready=false
+  end
   if time>=(t.next_poll or 0) then
     t.next_poll=time+POLL
+    if required or t.force then
+      local bay_state=Bay.state(r)
+      if bay_state~=t.bay_state then
+        t.bay_state=bay_state
+        t.pending=true;t.dirty_at=time;t.scan=nil
+        state._project_ready=false
+      end
+    end
     local proj,filename,dir=project_info(r)
     local version=type(r.GetProjectStateChangeCount)=='function' and r.GetProjectStateChangeCount(proj) or 0
-    if proj~=t.project or filename~=t.filename or version~=t.version then
+    local dirty=r.IsProjectDirty and r.IsProjectDirty(proj) or 0
+    local just_saved=t.dirty==1 and dirty==0
+    t.dirty=dirty
+    if proj~=t.project or filename~=t.filename or version~=t.version or just_saved then
+      if t.project and (proj~=t.project or filename~=t.filename) then
+        commit(state,model,t,{dir=dir,file_map={},used={},missing={}})
+      end
       t.project=proj;t.filename=filename;t.dir=dir;t.version=version
       t.pending=true;t.dirty_at=time;t.scan=nil
       state._project_ready=false
     end
   end
-  local required=needed()
-  if required and not t.was_needed and not t.scan and not state._project_ready then
-    -- First use before the transient Project catalog exists.
-    t.pending=true;t.dirty_at=time-QUIET
-  end
   t.was_needed=required
   if not required and not t.force then
     -- Keep only the cheap project version check while the Project tree and
-    -- filters are unused. No full directory walk and no stale background job.
+    -- filters are unused. Cancel any incomplete catalog build.
+    if t.scan then t.pending=true end
     t.scan=nil;state._project_scanning=false
     return
   end
@@ -486,9 +477,9 @@ function M.tick(state,model)
   end
   local remaining=BUDGET
   if s.phase=='takes' then remaining=remaining-step_takes(r,s,remaining) end
-  -- Publish only one complete snapshot. Two-phase publication moved rows
-  -- while the user was scrolling through the previous results.
-  if remaining>0 and s.phase=='folders' then step_folders(r,s,remaining) end
-  if s.phase=='done' then commit(state,model,t,s,false) end
+  if s.phase=='bay' then
+    collect_bay(r,s)
+    commit(state,model,t,s)
+  end
 end
 return M

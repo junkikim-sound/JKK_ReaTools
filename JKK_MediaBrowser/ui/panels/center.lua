@@ -364,6 +364,19 @@ local function result_row_scroll_target(index,row_height,view_height,scroll_y)
   return nil
 end
 
+-- A right-click on a selected row uses its selection. An unselected row
+-- acts on that file alone without changing the table or Galaxy selection.
+local function context_file_ids(state,item)
+  local selected=state.multi_selected
+  local ids={}
+  if selected and selected[item.id] then
+    for id in pairs(selected) do ids[#ids+1]=id end
+  else
+    ids[1]=item.id
+  end
+  return ids
+end
+
 function M.item_menu(ctx,model,state,item)
   local r=reaper
       r.ImGui_TextDisabled(ctx,'File Browsing')
@@ -385,22 +398,18 @@ function M.item_menu(ctx,model,state,item)
       if item.project_virtual and r.ImGui_Selectable(ctx,':: Replace in Project...') then
         state.project_replace_browse={path=item.path,filename=item.filename}
       end
-      if item.project_external and r.ImGui_Selectable(ctx,':: Remove from Current Project list') then
-        state.pending_result_action={kind='hide_project_external',path=item.path}
-      end
-      if item.project_unused and not item.project_missing and
-          r.ImGui_Selectable(ctx,':: Delete unused project file(s)...') then
-        local targets={}
-        local ids={}
-        if state.multi_selected and state.multi_selected[item.id] then
-          for id,chosen in pairs(state.multi_selected) do if chosen then ids[#ids+1]=id end end
-        else ids[1]=item.id end
-        for _,id in ipairs(ids) do
-          local candidate=(id==item.id) and item or (model.get_item and model:get_item(id))
-          if candidate and candidate.project_virtual and candidate.project_unused and
-              not candidate.project_missing then targets[#targets+1]=candidate end
+      local external=item.project_external==true
+      local can_cleanup=item.project_unused and (external or
+        (not item.project_missing and Project.in_project_media(item.path,model.project_dir)))
+      local cleanup_label=external and ':: Remove unused sources from Project Bay...' or
+        ':: Delete unused files from Media...'
+      if can_cleanup and r.ImGui_Selectable(ctx,cleanup_label) then
+        local candidates={}
+        for _,id in ipairs(context_file_ids(state,item)) do
+          local candidate=id==item.id and item or model:get_item(id)
+          if candidate and candidate.project_virtual then candidates[#candidates+1]=candidate end
         end
-        state.pending_result_action={kind='delete_unused_project_files',items=targets}
+        state.pending_result_action={kind='cleanup_project_sources',items=candidates,external=external}
       end
       if r.ImGui_Selectable(ctx,':: Show in Explorer or Finder') then
         state.pending_result_action={kind='open_folder',path=item.path}
@@ -1485,19 +1494,6 @@ function M.draw(ctx, model, state)
   M.process_actions(ctx,model,state)
 end
 
--- A right-click on a selected row uses its selection. An unselected row
--- acts on that file alone without changing the table or Galaxy selection.
-local function context_file_ids(state,item)
-  local selected=state.multi_selected
-  local ids={}
-  if selected and selected[item.id] then
-    for id in pairs(selected) do ids[#ids+1]=id end
-  else
-    ids[1]=item.id
-  end
-  return ids
-end
-
 function M.process_actions(ctx,model,state)
   local r=reaper
   -- Handle actions AFTER EndTable: filter updates must not replace the result
@@ -1544,10 +1540,6 @@ function M.process_actions(ctx,model,state)
     elseif action.kind=='find_usage' then
       local worked,err=FindUsage.start(state,action.path)
       if not worked then state.notice=err end
-    elseif action.kind=='hide_project_external' then
-      local worked,err=Project.hide_external(state,action.path)
-      if worked then state.notice='Removed from Current Project list'
-      else state.notice=err end
     elseif action.kind=='replace_source' then
       local worked,message=require('ui.project.source_replace').replace_all(
         state,action.source_path,action.replacement_path)
@@ -1556,53 +1548,45 @@ function M.process_actions(ctx,model,state)
         state.notice=message
         Project.invalidate(state)
       elseif worked==nil then state.notice=message end
-    elseif action.kind=='delete_unused_project_files' then
-      local targets,seen={},{}
-      local tracker=state._project_tracker
-      local project_changed=not state._project_ready or state._project_scanning or
-        (tracker and tracker.project and tracker.version and r.GetProjectStateChangeCount and
-          r.GetProjectStateChangeCount(tracker.project)~=tracker.version)
-      if project_changed then
-        state.notice='Project changed; refresh Current Project and retry'
+    elseif action.kind=='cleanup_project_sources' then
+      local targets,err,tracker=Project.cleanup_targets(state,model,action.items,action.external)
+      if not targets then
+        state.notice=err
         Project.invalidate(state)
-      end
-      for _,candidate in ipairs(action.items or {}) do
-        local key=require('database.search.indexer').normalize_path(candidate.path,
-          package.config:sub(1,1)=='\\')
-        if not project_changed and candidate.project_virtual and candidate.project_unused and not candidate.project_missing and
-            Project.inside(candidate.path,model.project_dir) and not seen[key] and
-            (type(r.file_exists)~='function' or r.file_exists(candidate.path)) then
-          seen[key]=true;targets[#targets+1]=candidate
-        end
-      end
-      if #targets==0 then
-        if not project_changed then state.notice='No unused project files are available to delete' end
+      elseif #targets==0 then
+        state.notice='No eligible unused project sources selected'
       else
         local names={}
-        for i=1,math.min(8,#targets) do names[#names+1]=tostring(targets[i].path) end
+        for i=1,math.min(8,#targets) do names[#names+1]=targets[i] end
         if #targets>8 then names[#names+1]=string.format('... and %d more',#targets-8) end
-        local answer=type(r.ShowMessageBox)=='function' and r.ShowMessageBox(
-          string.format('Permanently delete %d unused media file(s) from the current project directory?\n\n%s\n\nThis cannot be undone with REAPER Undo.',#targets,table.concat(names,'\n')),
-          'Delete Unused Project Files',4)
+        local title=action.external and 'Remove from Project Bay' or 'Delete Unused Media Files'
+        local message=action.external and
+          'Remove %d unused source(s) from Project Bay? The original files will be kept.' or
+          'Permanently delete %d unused file(s) from this project’s Media folder? This cannot be undone.'
+        local answer=r.ShowMessageBox(string.format(message,#targets)..'\n\n'..table.concat(names,'\n'),title,4)
         if answer==6 then
-          local active=r.EnumProjects and r.EnumProjects(-1,'') or tracker and tracker.project
-          local changed=tracker and tracker.project and active~=tracker.project
-          if not changed and tracker and tracker.project and tracker.version and r.GetProjectStateChangeCount then
-            changed=r.GetProjectStateChangeCount(tracker.project)~=tracker.version
-          end
-          if changed then
-            Project.invalidate(state)
-            state.notice='Project changed during confirmation; nothing was deleted'
-          else
-            local deleted,failed=0,0
-            for _,candidate in ipairs(targets) do
-              local ok=os.remove(candidate.path)
-              if ok then deleted=deleted+1 else failed=failed+1 end
+          local valid,reason=Project.validate_cleanup(r,tracker,targets,action.external)
+          if not valid then
+            state.notice=reason
+          elseif action.external then
+            local bay=require('ui.project.media_bay')
+            local count,why=bay.remove(r,targets,Project.path_key)
+            if not count then state.notice=why
+            else
+              state.notice='Checking removed Project Bay sources...'
+              r.defer(function()
+                local retained=(r.EnumProjects(-1,'')==tracker.project) and bay.live_sources(r)
+                local removed=retained and Project.count_removed(retained,targets,tracker.dir)
+                state.notice=removed and string.format('Removed %d of %d source(s) from Project Bay',removed,#targets)
+                  or 'Could not verify the Project Bay change'
+                Project.invalidate(state)
+              end)
             end
-            Project.invalidate(state)
-            state.notice=string.format('Deleted %d file(s)%s',deleted,
-              failed>0 and string.format('; %d could not be deleted',failed) or '')
+          else
+            local count=require('ui.project.delete_media_files').delete(r,targets)
+            state.notice=string.format('Deleted %d of %d file(s) from Media',count,#targets)
           end
+          Project.invalidate(state)
         end
       end
     elseif action.kind=='build' then
