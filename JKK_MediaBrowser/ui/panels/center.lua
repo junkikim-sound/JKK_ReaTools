@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/panels/center.lua
-Version: 0.3.0
+Version: 1.0.0
 
 Virtual result table with fixed widths and column order owned by each View Style.
 ]]

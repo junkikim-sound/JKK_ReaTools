@@ -30,7 +30,7 @@ No original media files are opened.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function trim(s)
   return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))

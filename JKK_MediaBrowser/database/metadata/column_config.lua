@@ -13,7 +13,7 @@ REAPER are synchronized through database.reaper_ini_writer.
 local BackupStore = require("storage.backup_store")
 local MetadataGroups = require("database.metadata.metadata_groups")
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 M.CONFIG_VERSION = 6
 
 local BUILTIN_COLUMNS = {

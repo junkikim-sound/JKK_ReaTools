@@ -10,7 +10,7 @@ visualizer.core.engine and its submodules.
 ]]
 
 local M = {}
-M.VERSION = "0.2.0"
+M.VERSION = "1.0.0"
 
 local function rgba(r, g, b, a)
   if reaper and type(reaper.ImGui_ColorConvertDouble4ToU32) == "function" then

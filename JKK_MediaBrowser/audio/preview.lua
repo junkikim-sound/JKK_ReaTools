@@ -9,7 +9,7 @@ release the source after CF_Preview_Play; never call CF_Preview_StopAll.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function clamp(number, low, high)
   return math.min(high, math.max(low, tonumber(number) or low))

@@ -15,7 +15,7 @@ copies and offline maintenance; do not call it against a live REAPER session.
 local Discovery = require("database.catalog.db_discovery")
 local JkkPaths = require("storage.paths")
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function trim(value)
   return tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")

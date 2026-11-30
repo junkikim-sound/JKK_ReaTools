@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.4
+-- @version 1.0.0
 -- @changelog 
 --   Update TCP Logic
 -- @provides
@@ -81,7 +81,7 @@ if not shared_deps.require_reaimgui() then return end
 
 local RPR = reaper
 local SCRIPT_TITLE = "JKK Search"
-local VERSION = "1.0.1"
+local VERSION = "1.0.0"
 
 
 -- 단축키를 다시 누르면 창이 닫히도록 (토글 동작) + 툴바 버튼 점등

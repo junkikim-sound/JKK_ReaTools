@@ -14,7 +14,7 @@ preset and color changes made by JKK_Theme are reflected here automatically.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function separator()
   return package and package.config and package.config:sub(1, 1) or "\\"

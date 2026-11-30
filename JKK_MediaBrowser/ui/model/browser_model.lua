@@ -19,7 +19,7 @@ local ReaperIniWriter = require("database.integration.reaper_ini_writer")
 local ColdSnapshot = require("storage.cold_snapshot")
 
 local M = {}
-M.VERSION = "0.2.0"
+M.VERSION = "1.0.0"
 
 -- SQLite engine (Settings > Database engine). Loaded only when selected.
 local function sqlite_engine() return require('ui.model.sqlite_engine') end

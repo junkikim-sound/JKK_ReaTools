@@ -1,5 +1,5 @@
 -- @description JKK Shared
--- @version 1.0.45
+-- @version 1.0.0
 -- @changelog
 --   Update Icons
 -- @provides

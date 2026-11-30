@@ -12,7 +12,7 @@ required sample frames. This module is deliberately not used by DB indexing.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function read_u16(data, position, endian)
   if not data or #data < position + 1 then return nil end

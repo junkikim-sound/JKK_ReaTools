@@ -9,7 +9,7 @@ is intentionally self-contained so it can be tested outside REAPER.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local TWO_PI = math.pi * 2
 

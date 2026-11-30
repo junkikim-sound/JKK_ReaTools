@@ -1,5 +1,5 @@
 -- @description JKK Media Browser
--- @version 1.0.8
+-- @version 1.0.0
 -- @changelog Update CSV logic and ADD Unreal shortcut
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx

@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.0
 -- @changelog Update info window
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua

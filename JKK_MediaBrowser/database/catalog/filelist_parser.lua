@@ -43,7 +43,7 @@ Notes
 local M = {}
 local MediaTypes = require("database.metadata.media_types")
 
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local DEFAULT_MAX_WARNINGS = 200
 local DEFAULT_PROGRESS_INTERVAL = 500

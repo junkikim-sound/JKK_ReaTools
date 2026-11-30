@@ -12,7 +12,7 @@ local WavReader = require("visualizer.spectrogram.wav_reader")
 local FFT = require("visualizer.spectrogram.fft")
 
 local M = {}
-M.VERSION = "0.1.1"
+M.VERSION = "1.0.0"
 
 local function clamp(value, low, high)
   return math.max(low, math.min(high, value))

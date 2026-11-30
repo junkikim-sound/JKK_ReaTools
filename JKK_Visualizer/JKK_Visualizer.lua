@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.0
 -- @changelog Update
 -- @provides
 --   [effect] JKK_Visualizer.jsfx

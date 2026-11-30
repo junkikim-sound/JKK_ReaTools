@@ -37,7 +37,7 @@ Important behavior
 
 local MetadataGroups = require("database.metadata.metadata_groups")
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 M.DEFAULT_ORDER = { "library", "category", "subcategory", "channels" }
 

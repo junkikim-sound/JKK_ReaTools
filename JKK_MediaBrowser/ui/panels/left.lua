@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/panels/left.lua
-Version: 0.3.0
+Version: 1.0.0
 
 Database source selector, linked facets and a collapsible disk-directory tree.
 The visible folder rows are flattened from the hierarchy before clipping so

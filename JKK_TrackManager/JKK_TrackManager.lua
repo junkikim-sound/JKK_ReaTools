@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Track Manager
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.0
 -- @provides
 --   [main] Actions/JKK_TrackManager_Open.lua
 --   [main] Actions/JKK_TrackManager_TrackActivation.lua

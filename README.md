@@ -9,7 +9,7 @@ JKK ReaTools는 **REAPER용 ReaScript 도구 모음**입니다. 프로젝트와 
 ### 설치
 
 1. REAPER에서 **Extensions → ReaPack → Import repositories**를 열고, JKK 배포 저장소의 `index.xml` **Raw 주소**를 등록합니다.
-2. ReaPack에서 **JKK Shared 1.0.3 이상**, **ReaImGui 0.10 이상**, 사용할 JKK 패키지를 설치합니다.
+2. ReaPack에서 **JKK Shared 1.0.0 이상**, **ReaImGui 0.10 이상**, 사용할 JKK 패키지를 설치합니다.
 3. **Actions → Show action list**에서 `JKK`를 검색해 원하는 액션을 실행하거나 단축키를 지정합니다.
 
 REAPER를 시작한 뒤 첫 JKK 액션이 업데이트를 확인합니다. 앱 제목에 빨간 점이 보이면 제목이나 점을 눌러 ReaPack을 엽니다. 새 버전이 목록에 없으면 **Display → Refresh repositories**를 누릅니다. 업데이트를 적용한 뒤 앱을 다시 실행합니다. SQLite나 FileDrag를 업데이트했다면 REAPER를 다시 시작합니다.
@@ -57,7 +57,7 @@ JKK ReaTools is a collection of **ReaScripts for REAPER**. Browse projects and s
 ### Installation
 
 1. In REAPER, open **Extensions → ReaPack → Import repositories** and add the **Raw URL** for `index.xml` from the JKK distribution repository.
-2. In ReaPack, install **JKK Shared 1.0.3 or later**, **ReaImGui 0.10 or later**, and the JKK packages you want.
+2. In ReaPack, install **JKK Shared 1.0.0 or later**, **ReaImGui 0.10 or later**, and the JKK packages you want.
 3. Open **Actions → Show action list**, search for `JKK`, and run the desired action or assign it a shortcut.
 
 The first JKK action after REAPER starts checks for updates. A red dot next to the app title opens ReaPack when you click the title or dot. If the new version does not appear, choose **Display → Refresh repositories**. Apply the update and reopen the app. Restart REAPER after updating SQLite or FileDrag.

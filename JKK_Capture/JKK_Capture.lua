@@ -1,6 +1,6 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.0
 -- @provides
 --   [effect] JKK_Capture.jsfx
 --   [nomain] Modules/capture_buffer.lua

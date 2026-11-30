@@ -1,7 +1,7 @@
 -- @noindex
 local M = {}
 local dir = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
-M.shared_version = '1.0.3'
+M.shared_version = '1.0.0'
 
 local shared_modules = {
     'JKK_CallbackMeter.lua', 'JKK_ColorPalette_Data.lua', 'JKK_GestureUndo.lua',

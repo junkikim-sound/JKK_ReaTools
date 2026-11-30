@@ -49,7 +49,7 @@ local UNIFIED_SOURCE_TEXT_ALIGN_Y = 0.5       -- 0=top, 0.5=center, 1=bottom
 local METADATA_TAG_PLUS_WIDTH = 23            -- px, '+' in Metadata Tag column
 local METADATA_TAG_PLUS_RIGHT_GAP = 0         -- px, 0 = flush to inner cell right edge
 
-M.VERSION = "0.2.1"
+M.VERSION = "1.0.0"
 
 
 local function fill_cell_width(ctx)

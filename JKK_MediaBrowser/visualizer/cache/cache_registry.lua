@@ -7,7 +7,7 @@
 -- The browser never reads this journal; only the opt-in inspector does.
 local Paths=require('storage.paths')
 local M = {}
-M.VERSION = '1.1.0'
+M.VERSION = '1.0.0'
 local HEADER = 'JKK-CACHE-REGISTRY-v1\n'
 local pending, count, session_hits = {}, 0, {}
 local registered_exit = false

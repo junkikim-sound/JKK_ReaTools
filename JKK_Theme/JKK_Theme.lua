@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Theme
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.0
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================

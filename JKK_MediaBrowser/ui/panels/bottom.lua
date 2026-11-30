@@ -27,7 +27,7 @@ local SelectionProfiler = require('ui.selection_profiler')
 local Icons = require('ui.media.icons')
 
 local M = {}
-M.VERSION = "0.5.0"
+M.VERSION = "1.0.0"
 
 local function clamp(value, low, high)
   return math.max(low, math.min(high, value))

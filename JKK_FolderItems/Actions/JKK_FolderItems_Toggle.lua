@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_FolderItems_Toggle
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.0
 -- @noindex
 -- 마우스 아래 폴더(관리 폴더 아이템 / 폴더 트랙 Arrange 빈 공간 / 폴더 TCP)를 접기/펼치기
 --  접기: 해당 폴더의 폴더 아이템별 독립 그룹

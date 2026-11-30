@@ -27,7 +27,7 @@ Matching:
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local QueryParser = require("database.search.query_parser")
 

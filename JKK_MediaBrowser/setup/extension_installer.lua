@@ -31,7 +31,7 @@ M.EXTENSIONS = {
   sqlite = {
     id = 'sqlite', name = 'JKK SQLite', folder = 'JKK_SQLite', ext_file = 'JKK_SQLite.ext',
     dll = 'reaper_jkk_sqlite-x64.dll', mac_dylib = 'reaper_jkk_sqlite.dylib',
-    version_api = 'JKK_SQLite_Version', min_version = '1.2.0',
+    version_api = 'JKK_SQLite_Version', min_version = '1.0.0',
     reapack_filter = 'JKK SQLite',
     without = 'The browser uses the standard database (FileList). Install it to use the high-speed database.',
   },
@@ -112,7 +112,7 @@ local function bundle_roots(script_dir)
   return roots
 end
 
--- { path=plugin, version='1.2.0'|'', ext_path=.ext } | nil
+-- { path=plugin, version='1.0.0'|'', ext_path=.ext } | nil
 function M.locate_bundle(spec, script_dir, r)
   if type(script_dir) ~= 'string' or script_dir == '' then return nil end
   local filename = M.filename(r, spec)

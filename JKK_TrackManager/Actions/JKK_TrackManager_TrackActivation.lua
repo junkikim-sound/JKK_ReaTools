@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_TrackManager_TrackActivation
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.0
 -- @noindex
 --========================================================
 local action_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""

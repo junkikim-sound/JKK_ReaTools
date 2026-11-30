@@ -9,7 +9,7 @@ when available and does not create project items, tracks, takes, or accessors.
 ]]
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function clamp(value, low, high)
   return math.max(low, math.min(high, value))

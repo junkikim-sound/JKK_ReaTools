@@ -4,7 +4,7 @@
 local M = {}
 local Registry = require('visualizer.cache.cache_registry')
 local Paths = require('storage.paths')
-M.VERSION = '0.2.0'
+M.VERSION = '1.0.0'
 M.MAX_BYTES = 16 * 1024 * 1024
 local MAGIC = 'JKKSP02\n'
 local LEGACY_MAGIC = 'JKKSP01'

@@ -65,7 +65,7 @@ struct reaper_plugin_info_t {
     void* (*GetFunc)(const char* name);
 };
 
-static const char* kVersion = "1.2.0";
+static const char* kVersion = "1.0.0";
 static bool (*realloc_cmd_ptr)(char** ptr, int* ptr_size, int new_size) = nullptr;
 
 // ---- handle tables --------------------------------------------------------

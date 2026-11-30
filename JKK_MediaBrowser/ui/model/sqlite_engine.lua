@@ -30,7 +30,7 @@ local Indexer = require('database.search.indexer')
 local ColumnConfig = require('database.metadata.column_config')
 
 local M = {}
-M.MIN_EXTENSION = { 1, 1, 0 }
+M.MIN_EXTENSION = { 1, 0, 0 }
 M.RESULT_TABLE = 'jkk_results'
 
 local function clock()
@@ -69,8 +69,10 @@ function M.check()
     if reason == 'extension_missing' then return false, 'JKK SQLite extension is not installed' end
     return false, 'SQLite runtime unavailable: ' .. tostring(reason)
   end
-  if not version_at_least(info.ext, M.MIN_EXTENSION) then
-    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is too old (1.1.0 or newer required; close REAPER and update it)'
+  -- The original 1.0.0 build predates the SQL functions this engine uses.
+  if not version_at_least(info.ext, M.MIN_EXTENSION)
+      or (info.ext == '1.0.0' and not Bridge.has_background()) then
+    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is missing required features (close REAPER and update it)'
   end
   local missing = M.missing_api()
   if #missing > 0 then

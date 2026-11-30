@@ -25,7 +25,7 @@ The module is read-only. It never writes reaper.ini or database files.
 
 local M = {}
 
-M.VERSION = "0.1.0"
+M.VERSION = "1.0.0"
 
 local function trim(value)
   return (value:gsub("^%s+", ""):gsub("%s+$", ""))

@@ -3,7 +3,7 @@
 -- No implicit directory scan, deletion, source editing, or .reapeaks access.
 local Registry=require('visualizer.cache.cache_registry')
 local M={}
-M.VERSION='2.0.0'
+M.VERSION='1.0.0'
 M.MAX_SCAN_FILES=120000
 M.MAX_SCAN_FOLDERS=20000
 M.MAX_CANDIDATES=20000

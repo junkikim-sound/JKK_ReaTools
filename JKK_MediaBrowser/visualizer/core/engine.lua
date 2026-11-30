@@ -30,7 +30,7 @@ local function remember(key,job)
 end
 
 local M = {}
-M.VERSION = "0.2.0"
+M.VERSION = "1.0.0"
 
 -- One authoritative FFT profile for live analysis AND disk cache builds.
 M.QUALITY = {

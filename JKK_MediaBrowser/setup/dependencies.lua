@@ -32,7 +32,7 @@ local Installer = require('setup.extension_installer')
 local M = {}
 
 M.MIN_REAIMGUI = { 0, 10, 0 }
-local SHARED_MIN = '1.0.3'
+local SHARED_MIN = '1.0.0'
 local MODULE_DIR = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
 M.SETUP_SECTION = 'JKK_MediaBrowser_Setup' -- never the shared JKK_ReaTools section
 M.DISMISS_KEY = 'dismissed_signature'

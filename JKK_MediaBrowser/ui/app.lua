@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/app.lua
-Version: 0.4.0
+Version: 1.0.0
 
 ReaImGui application shell. The browser model and panels are intentionally
 separate so data behavior can be tested without opening the GUI.
@@ -67,7 +67,7 @@ local Icons=require('ui.media.icons')
 local ARROW_ICON={['◄']='nav_left',['►']='nav_right',['▲']='nav_up',['▼']='nav_down'}
 
 local M = {}
-M.VERSION = "0.4.0"
+M.VERSION = "1.0.0"
 
 local function clamp(value, minimum, maximum)
   return math.max(minimum, math.min(maximum, value))

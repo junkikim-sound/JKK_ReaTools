@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK Color Palette
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.0
 -- @provides
 --   [nomain] Modules/JKK_ColorPalette_UI.lua
 -- @about
