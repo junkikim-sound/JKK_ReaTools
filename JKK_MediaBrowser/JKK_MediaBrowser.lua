@@ -1,6 +1,6 @@
 -- @description JKK Media Browser
--- @version 1.0.0
--- @changelog Update CSV logic and ADD Unreal shortcut
+-- @version 1.0.1
+-- @changelog Include the Unreal Browser files required to open Media Browser after a ReaPack install.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -10,6 +10,7 @@
 --   [nomain] assets/icons/Icon_Favorite.png
 --   [nomain] assets/icons/Icon_Folder_Database.png
 --   [nomain] assets/icons/Icon_Folder_Project.png
+--   [nomain] assets/icons/Icon_Folder_Unreal.png
 --   [nomain] assets/icons/Icon_Lock_Off.png
 --   [nomain] assets/icons/Icon_Lock_On.png
 --   [nomain] assets/icons/Icon_Play_Loop.png
@@ -36,6 +37,8 @@
 --   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_KOTO_C4.wav
 --   [nomain] audio/midi_renderer.lua
 --   [nomain] audio/preview.lua
+--   [nomain] audio/unreal_asset_class.lua
+--   [nomain] audio/unreal_source.lua
 --   [nomain] database/catalog/db_discovery.lua
 --   [nomain] database/catalog/db_editor.lua
 --   [nomain] database/catalog/filelist_parser.lua
@@ -75,6 +78,8 @@
 --   [main] JKK_MediaBrowser_Reveal_Source.lua
 --   [nomain] native/audio_batch.lua
 --   [win64 nomain] native/jkk_audio_batch.exe
+--   [win64 nomain] native/jkk_unreal_extract.exe
+--   [nomain] native/unreal_extract.lua
 --   [nomain] settings/cache_preferences.lua
 --   [nomain] settings/layout_profiles.lua
 --   [nomain] settings/left_sections.lua
@@ -220,6 +225,9 @@
 --   [nomain] assets/icons/Icon_Galaxy_View.png
 --   [nomain] assets/icons/Icon_Table_View.png
 --   [nomain] ui/project/source_replace.lua
+--   [nomain] ui/project/unreal_catalog.lua
+--   [nomain] ui/project/unreal_folders.lua
+--   [nomain] ui/project/unreal_project.lua
 -- @author Junki Kim
 -- @about
 --   Sound library browser for REAPER. Requires JKK Shared and ReaImGui.
