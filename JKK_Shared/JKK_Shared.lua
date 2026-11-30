@@ -1,12 +1,12 @@
 -- @description JKK Shared
--- @version 1.0.0
--- @changelog
---   Update Icons
+-- @version 1.0.1
+-- @changelog Include the JKK logo used by the Media Browser loading screen.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
 --   [main] JKK_Startup.lua
 --   [nomain] Modules/Icons/JKK_Close.png
+--   [nomain] Modules/Icons/JKK_LOGO.png
 --   [nomain] Modules/Icons/JKK_Nav_Down.png
 --   [nomain] Modules/Icons/JKK_Nav_Left.png
 --   [nomain] Modules/Icons/JKK_Nav_Right.png

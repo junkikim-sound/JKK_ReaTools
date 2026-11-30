@@ -13,7 +13,7 @@ local function get_logo(ctx,r)
     local ok,valid=pcall(r.ImGui_ValidatePtr,logo_image,'ImGui_Image*')
     if not ok or not valid then logo_image=nil end
   end
-  if not logo_image and logo_path and type(r.ImGui_CreateImage)=='function' then
+  if not logo_image and logo_path and type(r.ImGui_CreateImage)=='function' and r.file_exists(logo_path) then
     local ok,image=pcall(r.ImGui_CreateImage,logo_path)
     if ok and image then
       if type(r.ImGui_Attach)=='function' and not pcall(r.ImGui_Attach,ctx,image) then return nil end

@@ -1,6 +1,6 @@
 -- @description JKK Media Browser
--- @version 1.0.1
--- @changelog Include the Unreal Browser files required to open Media Browser after a ReaPack install.
+-- @version 1.0.2
+-- @changelog Keep the loading screen working when the shared logo is missing.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
