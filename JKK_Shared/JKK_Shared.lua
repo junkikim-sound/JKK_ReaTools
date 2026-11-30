@@ -1,6 +1,6 @@
 -- @description JKK Shared
--- @version 1.0.1
--- @changelog Include the JKK logo used by the Media Browser loading screen.
+-- @version 1.0.2
+-- @changelog Include the project folder launcher icon and rebuild invalid theme fonts.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
@@ -44,6 +44,7 @@
 --   [nomain] Modules/JKK_UpdateWorker.lua
 --   [nomain] Modules/JKK_WindowChrome.lua
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectFolder.png
 -- @author Junki Kim
 -- @metapackage
 -- @about

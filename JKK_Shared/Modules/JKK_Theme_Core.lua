@@ -275,12 +275,17 @@ local function EnsureContextFonts(ctx, role)
 
     local function setup_font(role_key, family_role)
         local family = cfg["font_"..(family_role or role_key).."_family"] or "Arial"
-        if entry[role_key.."_family"] ~= family or not entry[role_key.."_font"] then
-            if entry[role_key.."_font"] and RPR.ImGui_Detach then pcall(RPR.ImGui_Detach, ctx, entry[role_key.."_font"]) end
-            entry[role_key.."_font"] = RPR.ImGui_CreateFont(family, 32)
-            RPR.ImGui_Attach(ctx, entry[role_key.."_font"])
-            entry[role_key.."_family"] = family
-        end
+        local font_key = role_key.."_font"
+        local family_key = role_key.."_family"
+        local font = entry[font_key]
+        local valid = font and RPR.ImGui_ValidatePtr(font, "ImGui_Font*")
+        if valid and entry[family_key] == family then return end
+        if valid and RPR.ImGui_Detach then pcall(RPR.ImGui_Detach, ctx, font) end
+
+        font = RPR.ImGui_CreateFont(family)
+        if font then RPR.ImGui_Attach(ctx, font) end
+        entry[font_key] = font
+        entry[family_key] = family
     end
 
     setup_font("base")
@@ -798,7 +803,10 @@ end
 
 local function EditorLoop()
     if not editor_open or not editor_ctx then
-        if editor_ctx and RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
+        if editor_ctx then
+            ctx_font_cache[editor_ctx] = nil
+            if RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
+        end
         editor_ctx = nil
         return
     end
@@ -996,6 +1004,7 @@ local function EditorLoop()
     if editor_open then
         RPR.defer(EditorLoop)
     else
+        ctx_font_cache[editor_ctx] = nil
         if editor_ctx and RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
         editor_ctx = nil
     end
