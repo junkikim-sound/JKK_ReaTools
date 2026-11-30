@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.6
+-- @version 1.0.52
 -- @changelog Update TrackTool controller
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
