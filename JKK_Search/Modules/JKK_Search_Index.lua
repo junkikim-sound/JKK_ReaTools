@@ -19,7 +19,9 @@ M.SOURCES = { "fx", "chain", "template", "action", "track", "item", "marker", "p
 local RES = RPR.GetResourcePath()
 local SEP = package.config:sub(1, 1) == "\\" and "\\" or "/"
 local SCRIPT_DIR = ((debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or "")
-local CACHE_PATH = SCRIPT_DIR .. "../JKK_Search_IndexCache_v1.tsv"
+local Paths = dofile(SCRIPT_DIR .. "JKK_Search_Paths.lua")
+Paths.MigrateLegacy()
+local CACHE_PATH = Paths.File("JKK_Search_IndexCache_v1.tsv")
 
 ----------------------------------------------------------
 -- 문자열 유틸

@@ -30,7 +30,7 @@ local Indexer = require('database.search.indexer')
 local ColumnConfig = require('database.metadata.column_config')
 
 local M = {}
-M.MIN_EXTENSION = { 1, 0, 0 }
+M.MIN_EXTENSION = { 1, 1, 0 }
 M.RESULT_TABLE = 'jkk_results'
 
 local function clock()
@@ -69,10 +69,8 @@ function M.check()
     if reason == 'extension_missing' then return false, 'JKK SQLite extension is not installed' end
     return false, 'SQLite runtime unavailable: ' .. tostring(reason)
   end
-  -- The original 1.0.0 build predates the SQL functions this engine uses.
-  if not version_at_least(info.ext, M.MIN_EXTENSION)
-      or (info.ext == '1.0.0' and not Bridge.has_background()) then
-    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is missing required features (close REAPER and update it)'
+  if not version_at_least(info.ext, M.MIN_EXTENSION) then
+    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is too old (1.1.0 or newer required; close REAPER and update it)'
   end
   local missing = M.missing_api()
   if #missing > 0 then
@@ -1224,6 +1222,162 @@ function M.apply_metadata(model, succeeded)
   if not ok then return nil, err end
   invalidate(model)
   return updated
+end
+
+-- ---- new media files (variation merge) --------------------------------------
+-- Files written beside their sources must show up without a full rescan:
+-- build the same FILE record a rescan would, append it, refresh its search
+-- text and queue the FileList export.
+
+local function normal_folder(path)
+  local text = tostring(path or ''):gsub('\\', '/'):gsub('/+$', '')
+  return text:lower()
+end
+
+local function folder_of(path)
+  return tostring(path or ''):match('^(.*)[/\\][^/\\]+$') or ''
+end
+
+-- The loaded library whose roots contain this media path, longest root wins.
+function M.library_for_media_path(model, path)
+  local s = model.sqlite
+  if not s or not s.catalog then return nil, 'The SQLite catalog is not open' end
+  local folder = normal_folder(folder_of(path))
+  if folder == '' then return nil end
+  local rows, err = s.catalog.db:rows('SELECT library_id, path FROM library_roots')
+  if not rows then return nil, err end
+  local best, best_length
+  for _, row in ipairs(rows) do
+    local root = normal_folder(row[2])
+    if root ~= '' and (folder == root or folder:sub(1, #root + 1) == root .. '/')
+        and (not s.loaded_set or s.loaded_set[row[1]]) then
+      if not best_length or #root > best_length then best, best_length = row[1], #root end
+    end
+  end
+  return best
+end
+
+function M.add_library_root(model, library_id, folder)
+  local s = model.sqlite
+  if not s or not s.catalog then return nil, 'The SQLite catalog is not open' end
+  local db = s.catalog.db
+  return db:transaction(function(tx)
+    local ok, err = W.add_root(tx, library_id, folder)
+    if not ok then return nil, err end
+    W.bump_export(tx, library_id)
+    return true
+  end)
+end
+
+local function byte_size(path)
+  local file = io.open(path, 'rb')
+  if not file then return 0 end
+  local size = file:seek('end') or 0
+  file:close()
+  return size
+end
+
+-- entries: { { path = <media file>, library_id = <target library> }, ... }
+-- A path the library already knows is skipped, so running a merge twice is safe.
+function M.add_media_files(model, entries)
+  local s = model.sqlite
+  if not s or not s.catalog then return nil, 'The SQLite catalog is not open' end
+  if not entries or #entries == 0 then return 0 end
+  local db = s.catalog.db
+  local Editor = require('database.catalog.db_editor')
+  local Metadata = require('database.metadata.metadata_reader')
+  local plan = Metadata.plan(model.column_config)
+  local added = 0
+  local ok, err = db:transaction(function(tx)
+    local ids, libs = {}, {}
+    for _, entry in ipairs(entries) do
+      local path, library_id = entry.path, entry.library_id
+      if type(library_id) ~= 'number' then return nil, 'No library for ' .. tostring(path) end
+      if not W.member_by_path(tx, library_id, path) then
+        local bare = { string.format('FILE "%s" %d 0 0 0',
+          tostring(path):gsub('"', '""'), byte_size(path)) }
+        -- refresh_existing_record re-stats the file and fills in DATA/USER.
+        local record = Editor.refresh_existing_record(path, bare, reaper, plan)
+        local member, merr = W.append_member(tx, library_id, record or bare)
+        if not member then return nil, merr end
+        ids[#ids + 1] = member
+        libs[library_id] = true
+        added = added + 1
+      end
+    end
+    local sok, serr = SearchIndex.refresh_members(tx, model.index.search_columns, ids)
+    if not sok then return nil, serr end
+    for lib in pairs(libs) do W.bump_export(tx, lib) end
+    return true
+  end)
+  if not ok then return nil, err end
+  invalidate(model)
+  if added > 0 then
+    -- A new row is not in the live result set or the folder tree: rebuild
+    -- both so the file is searchable at once, without a restart.
+    M.refresh_folder_directory(model)
+    pcall(function() return model:refresh() end)
+  end
+  return added
+end
+
+-- Every catalog row that points at this media file, in any loaded library.
+-- A file can belong to several libraries, and replacing it must clear all
+-- of them, not just the one the output joined.
+local function members_for_path(db, path)
+  local Schema = require('database.sqlite.schema')
+  local rule = Schema.path_rule(db)
+  return db:rows('SELECT lf.id, lf.library_id FROM files f JOIN library_files lf ON lf.file_id = f.id'
+    .. ' WHERE ' .. Schema.path_key_sql(rule, 'f.path') .. ' = ' .. Schema.path_key_sql(rule, '?1')
+    .. ' AND coalesce(lf.path_override, f.path) = ?1', { path })
+end
+
+-- One merged file takes the place of its sources: add the new record and
+-- drop the old ones in a single transaction, so the catalog is never caught
+-- holding both or neither.
+--   op = { library_id = <for the new file>, add = <path>, remove = { paths } }
+function M.replace_media_files(model, op)
+  local s = model.sqlite
+  if not s or not s.catalog then return nil, 'The SQLite catalog is not open' end
+  local db = s.catalog.db
+  local Editor = require('database.catalog.db_editor')
+  local Metadata = require('database.metadata.metadata_reader')
+  local plan = Metadata.plan(model.column_config)
+  local added = 0
+  local ok, err = db:transaction(function(tx)
+    local ids, libs, gone = {}, {}, {}
+    for _, path in ipairs(op.remove or {}) do
+      local rows, rerr = members_for_path(tx, path)
+      if not rows then return nil, rerr end
+      for _, row in ipairs(rows) do
+        gone[#gone + 1] = row[1]
+        libs[row[2]] = true
+      end
+    end
+    if op.add and not W.member_by_path(tx, op.library_id, op.add) then
+      local bare = { string.format('FILE "%s" %d 0 0 0',
+        tostring(op.add):gsub('"', '""'), byte_size(op.add)) }
+      local record = Editor.refresh_existing_record(op.add, bare, reaper, plan)
+      local member, merr = W.append_member(tx, op.library_id, record or bare)
+      if not member then return nil, merr end
+      ids[#ids + 1] = member
+      libs[op.library_id] = true
+      added = added + 1
+    end
+    if #gone > 0 then
+      local dok, derr = W.delete_members(tx, gone)
+      if not dok then return nil, derr end
+    end
+    local sok, serr = SearchIndex.refresh_members(tx, model.index.search_columns, ids)
+    if not sok then return nil, serr end
+    for lib in pairs(libs) do W.bump_export(tx, lib) end
+    return true
+  end)
+  if not ok then return nil, err end
+  invalidate(model)
+  M.refresh_folder_directory(model)
+  pcall(function() return model:refresh() end)
+  return added
 end
 
 local MAX_RECORD_CHANGES = 20000

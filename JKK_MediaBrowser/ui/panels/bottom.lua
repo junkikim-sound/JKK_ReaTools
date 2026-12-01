@@ -17,6 +17,7 @@ local Artwork = require("ui.media.artwork")
 local DawTransfer = require("ui.actions.daw_transfer")
 local Palette=require("ui.theme.theme_palette")
 local PeakColors=require("ui.theme.peak_colors")
+local VizColors=require("ui.theme.viz_colors")
 local Favorites = require('ui.panels.left.favorites_store')
 local ResultRandom = require('ui.panels.center.result_random')
 local Variations = require('visualizer.core.variations')
@@ -27,7 +28,7 @@ local SelectionProfiler = require('ui.selection_profiler')
 local Icons = require('ui.media.icons')
 
 local M = {}
-M.VERSION = "1.0.0"
+M.VERSION = "0.5.0"
 
 local function clamp(value, low, high)
   return math.max(low, math.min(high, value))
@@ -500,6 +501,12 @@ end
 
 local function draw_visualizer_settings(ctx,state,mode_width)
   local r=reaper
+  -- The color button sits right of the display-mode combo and takes its
+  -- width from the same slot, so the toolbar's total width is unchanged.
+  local frame_h=type(r.ImGui_GetFrameHeight)=='function' and r.ImGui_GetFrameHeight(ctx) or 24
+  local color_gap=4
+  local color_w=math.floor(frame_h)
+  mode_width=math.max(60,mode_width-color_w-color_gap)
   if r.ImGui_SetNextItemWidth then r.ImGui_SetNextItemWidth(ctx, mode_width) end
   local mode = state.visualizer_mode or 'hybrid'
   local modes = {waveform='Waveform',spectrogram='Spectrogram',hybrid='Waveform + Spectrogram'}
@@ -526,6 +533,24 @@ local function draw_visualizer_settings(ctx,state,mode_width)
     local x=mode_x+math.max(5,(mode_width-21-width)*.5)
     r.ImGui_DrawList_AddText(r.ImGui_GetWindowDrawList(ctx),x,mode_y+math.max(0,(frame_h-font_h)*.5),Palette.get(state).text,text)
   end
+  -- Small frameless button: opens the waveform / spectrogram color window.
+  r.ImGui_SameLine(ctx,0,color_gap)
+  local clicked,hovered=Icons.icon_button(ctx,state,'##viz_colors_open','viz_colors',
+    color_w,frame_h,{active=state.viz_colors_window_open==true,
+      fallback=function(dl,bx,by,bw,bh,color)
+        -- Palette glyph: a circle with three dots, drawn when the PNG is absent.
+        local cx,cy=bx+bw*.5,by+bh*.5
+        local radius=math.max(4,math.min(bw,bh)*.34)
+        r.ImGui_DrawList_AddCircle(dl,cx,cy,radius,color,0,1.3)
+        for _,point in ipairs({{-0.42,-0.3},{0.38,-0.34},{0.1,0.42}}) do
+          r.ImGui_DrawList_AddCircleFilled(dl,cx+point[1]*radius*1.5,cy+point[2]*radius*1.5,
+            math.max(1.1,radius*0.22),color)
+        end
+      end})
+  if clicked then state.viz_colors_window_open=not (state.viz_colors_window_open==true) end
+  if hovered and type(r.ImGui_SetTooltip)=='function' then
+    r.ImGui_SetTooltip(ctx,'Waveform / Spectrogram colors')
+  end
   -- Detail-only FFT: no quality toggle.
   state.visualizer_quality='detail'
   if state.visualizer then state.visualizer:set_quality('detail') end
@@ -550,7 +575,8 @@ local function transport_width(ctx,state,scale)
 end
 local function control_geometry(total,ctx,state)
   total=math.max(200,tonumber(total) or 1200)
-  local mode_w=math.max(115,math.min(190,total*0.145))
+  -- 'Waveform + Spectrogram' needs room: the old 115..190 slot clipped it.
+  local mode_w=math.max(140,math.min(230,total*0.17))
   local right_w=mode_w
   local gap=10
   -- Let the three left-hand sliders use the free space before the
@@ -1234,6 +1260,7 @@ function M.draw(ctx, model, state)
   local preview = ensure_preview(state)
   local palette=Palette.get(state)
   VisualizerRenderer.set_light_mode(palette.light)
+  VisualizerRenderer.set_color_adjust(VizColors.get(state,'spectrogram'))
   if (state.multi_count or 0)>1 then
     state._visualizer_first_paint_id=nil
     state._visualizer_first_paint_autoplay=nil

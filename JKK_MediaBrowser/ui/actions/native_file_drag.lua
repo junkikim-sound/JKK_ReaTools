@@ -31,7 +31,10 @@ function M.is_plain(entry)
   if entry.reverse==true then return false end
   if entry.playrate and not close_to(entry.playrate,1) then return false end
   if entry.pitch and not close_to(entry.pitch,0) then return false end
-  if entry.gain_db and not close_to(entry.gain_db,0) then return false end
+  -- Preview GAIN is a monitoring level (the bottom-panel volume knob, kept in
+  -- session state), not a per-file transform: a plain whole file stays plain.
+  -- Otherwise one lowered preview volume silently disables the native drag
+  -- forever, because audio_preview.path keeps matching the last played file.
   if entry.start_time or entry.end_time then
     local d=tonumber(entry.duration)
     local s,e=tonumber(entry.start_time) or 0,tonumber(entry.end_time) or d

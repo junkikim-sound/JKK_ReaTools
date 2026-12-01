@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/panels/left.lua
-Version: 1.0.0
+Version: 0.3.0
 
 Database source selector, linked facets and a collapsible disk-directory tree.
 The visible folder rows are flattened from the hierarchy before clipping so
@@ -609,11 +609,13 @@ local function folder_context_menu(ctx, model, state, node, original)
       if r.ImGui_Selectable(ctx,':: Show Missing Sources') then
         Chips.show_project_status(state,model,'missing')
       end
-      if r.ImGui_Selectable(ctx,':: Show Unused Project Sources') then
+      if r.ImGui_Selectable(ctx,':: Show Unused Project Files') then
         Chips.show_project_status(state,model,'unused')
       end
-      if r.ImGui_Selectable(ctx,':: Open Project Media Bay') then
-        Project.open_bay(state)
+      if Project.has_hidden_external(state) and
+          r.ImGui_Selectable(ctx,':: Restore removed External Sources') then
+        local _,count=Project.restore_hidden_external(state)
+        state.notice=string.format('Restored %d External Source(s)',tonumber(count) or 0)
       end
     end
     if r.ImGui_Selectable(ctx,':: Refresh Project') then Project.invalidate(state) end
@@ -1046,21 +1048,60 @@ local function draw_folders(ctx,model,state)
     state._folder_expansion_revision=(state._folder_expansion_revision or 0)+1
     save_expanded_folders(state)
   end
+  -- Hiding and reshowing the browser rebuilds these ImGui windows, so the
+  -- folder tree's scroll is remembered here and put back on reopen.
+  local folder_pending=state._folder_scroll_pending
+  if folder_pending and type(r.ImGui_SetScrollY)=='function' then
+    r.ImGui_SetScrollY(ctx,folder_pending.y or 0)
+    folder_pending.tries=(folder_pending.tries or 0)+1
+    local max_y=type(r.ImGui_GetScrollMaxY)=='function' and r.ImGui_GetScrollMaxY(ctx) or math.huge
+    if folder_pending.tries>=8 or (max_y>=(folder_pending.y or 0) and folder_pending.tries>=2) then
+      state._folder_scroll_pending=nil
+    end
+  elseif type(r.ImGui_GetScrollY)=='function' then
+    state._folder_last_scroll=tonumber(r.ImGui_GetScrollY(ctx)) or state._folder_last_scroll
+  end
+
   local visible_rows=visible_folder_rows(state,roots)
   if state.pending_folder_reveal then
+    -- The folder list is not the top of this scrolling child (Favorites and
+    -- Collections sit above it), so measure where the rows actually start
+    -- instead of assuming row 1 is at y = 0.
+    local base=type(r.ImGui_GetCursorPosY)=='function' and r.ImGui_GetCursorPosY(ctx) or 0
+    local view=type(r.ImGui_GetContentRegionAvail)=='function'
+      and select(2,r.ImGui_GetContentRegionAvail(ctx)) or 0
     for i,row in ipairs(visible_rows) do
       if row.node.path:gsub('\\','/'):lower()==state.pending_folder_reveal:gsub('\\','/'):lower() then
-        if type(r.ImGui_SetScrollY)=='function' then r.ImGui_SetScrollY(ctx,math.max(0,(i-3)*row_h)) end
+        if type(r.ImGui_SetScrollY)=='function' then
+          r.ImGui_SetScrollY(ctx,math.max(0,base+(i-1)*row_h-view*0.4))
+        end
         break
       end
     end
+    -- The approximation above only has to bring the row into the clipper's
+    -- range; the exact centring happens when the row is really drawn.
+    state.folder_reveal_pending=state.pending_folder_reveal:gsub('\\','/'):lower()
+    state.folder_reveal_frames=8
     state.pending_folder_reveal=nil
+  end
+  if state.folder_reveal_frames then
+    state.folder_reveal_frames=state.folder_reveal_frames-1
+    if state.folder_reveal_frames<=0 then
+      state.folder_reveal_frames=nil
+      state.folder_reveal_pending=nil
+    end
   end
   local function draw_row(i)
     local row=visible_rows[i]
     if row then
       draw_folder_row(ctx,model,state,{node=row.node,depth=(row.depth or 0)+1,
         has_children=row.has_children,siblings=row.siblings})
+      local wanted=state.folder_reveal_pending
+      if wanted and tostring(row.node.path or ''):gsub('\\','/'):lower()==wanted then
+        if type(r.ImGui_SetScrollHereY)=='function' then r.ImGui_SetScrollHereY(ctx,0.4) end
+        state.folder_reveal_pending=nil
+        state.folder_reveal_frames=nil
+      end
     end
   end
   -- Table row height also includes CellPadding. Let ImGui measure the actual

@@ -9,6 +9,7 @@
 -- A 64-step lookup table keeps per-line cost to one table read.
 local M={}
 local Palette=require('ui.theme.theme_palette')
+local VizColors=require('ui.theme.viz_colors')
 
 local STEPS=64
 local caches={} -- per alpha: {key=..., lut=...}
@@ -55,7 +56,10 @@ end
 function M.ramp(state,alpha)
   alpha=math.floor(tonumber(alpha) or 255)
   local weak,normal,strong=M.anchors(state)
-  local key=table.concat({weak,normal,strong},':')
+  -- The user's hue/brightness adjustment is applied to the finished ramp,
+  -- so the theme's own accent logic above stays untouched.
+  local adjust=VizColors.get(state,'waveform')
+  local key=table.concat({weak,normal,strong,VizColors.key(adjust)},':')
   local cache=caches[alpha]
   if not cache then cache={};caches[alpha]=cache end
   if cache.key~=key then
@@ -65,7 +69,7 @@ function M.ramp(state,alpha)
       local c
       if amp<0.5 then c=mix(weak,normal,amp/0.5)
       else c=mix(normal,strong,(amp-0.5)/0.5) end
-      lut[i]=with_alpha(c,alpha)
+      lut[i]=VizColors.apply(with_alpha(c,alpha),adjust)
     end
     cache.key,cache.lut=key,lut
   end

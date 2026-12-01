@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/app.lua
-Version: 1.0.0
+Version: 0.4.0
 
 ReaImGui application shell. The browser model and panels are intentionally
 separate so data behavior can be tested without opening the GUI.
@@ -50,6 +50,8 @@ local SelectionProfiler = require('ui.selection_profiler')
 local Hearing=require('ui.panels.left.hearing_session')
 local DBManager=require('ui.windows.database_manager')
 local SettingsWindow=require('ui.windows.settings')
+local VizColorsWindow=require('ui.windows.viz_colors')
+local SausageMerge=require('ui.windows.sausage_merge')
 local StartupSplash=require('ui.shell.startup_splash')
 local Store=require('database.catalog.jkk_store')
 local DBIntegration=require('ui.windows.db_integration')
@@ -67,7 +69,7 @@ local Icons=require('ui.media.icons')
 local ARROW_ICON={['◄']='nav_left',['►']='nav_right',['▲']='nav_up',['▼']='nav_down'}
 
 local M = {}
-M.VERSION = "1.0.0"
+M.VERSION = "0.4.0"
 
 local function clamp(value, minimum, maximum)
   return math.max(minimum, math.min(maximum, value))
@@ -1177,6 +1179,11 @@ function M.start(script_dir,options)
     pcall(DBManager.cancel_pending,state)
     pcall(DBIntegration.cancel_pending,state)
     state.pending_folder_action=nil
+    -- Where the user was looking. Reopening rebuilds the ImGui windows, so
+    -- without this both lists would come back at the top.
+    local live=state._results_last_scroll
+    state._hidden_scroll={results_x=live and live.x or 0,results_y=live and live.y or 0,
+      folder_y=state._folder_last_scroll or 0}
     -- Auxiliary windows are owned by the UI, not the persistent search core.
     state.settings_window_open=false
     state.db_edit_window_open=false
@@ -1201,6 +1208,14 @@ function M.start(script_dir,options)
     -- unnecessary and has been implicated in native focus transitions.
     state._resident_focus_next=nil
     FocusReturn.reset(state)
+    -- Put both lists back where they were when the browser was hidden.
+    local saved=state._hidden_scroll
+    if saved then
+      if not state.search_tab_scroll_pending then
+        state.search_tab_scroll_pending={x=saved.results_x or 0,y=saved.results_y or 0}
+      end
+      state._folder_scroll_pending={y=saved.folder_y or 0}
+    end
     -- Search tabs, filters, selected item, model.index
     -- deliberately stay intact. No Session.restore or model:initialize here.
   end
@@ -1655,6 +1670,11 @@ function M.start(script_dir,options)
       SettingsWindow.after_window(state)
       -- Search suggestions stay interactive alongside the search field.
       if state.open and state._startup_ready and not state.setup_required then SearchSuggestions.draw_window(ctx,state) end
+      -- Preview color window: non-modal, so the deck keeps redrawing behind it.
+      if state.open and state._startup_ready and not state.setup_required then
+        VizColorsWindow.draw(ctx,state)
+        SausageMerge.draw(ctx,state,model)
+      end
       -- Poll the OS mouse state even when the browser window has lost focus.
       -- REAPER Arrange is outside the browser's ReaImGui context.
       ArrangeDrag.tick(state,r)
@@ -1717,6 +1737,7 @@ function M.start(script_dir,options)
       end
       if state._startup_ready then
         DatabaseUpdate.tick(state)
+        SausageMerge.tick(state,model) -- cooperative variation merge, one budget per frame
         DBManager.tick(state,model)
         MetadataEdit.tick(state,model)
         DBIntegration.tick(state,model)

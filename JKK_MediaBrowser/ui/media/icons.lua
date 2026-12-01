@@ -30,6 +30,10 @@ M.FILES={
   search='Icon_Search.png',
   random='Icon_Play_Random.png', -- dice (same image as JKK_Shared Launcher_Random)
   settings='Icon_Setting.png', -- gear (same image as JKK Search Settings)
+  -- Bottom preview color window. EDIT HERE: replace assets/icons/Icon_Viz_Colors.png
+  -- with the final artwork (white on transparent); the drawn palette glyph
+  -- is used while the file is missing.
+  viz_colors='Icon_Viz_Colors.png',
   refresh='Icon_Refresh.png', -- circular arrows (same image as JKK Search Refresh)
   -- Title bar, right of Settings (frameless icon buttons, glyphs without a
   -- box outline). A missing file shows the old drawn glyph in the same button.

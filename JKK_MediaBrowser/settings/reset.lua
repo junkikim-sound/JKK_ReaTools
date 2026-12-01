@@ -16,7 +16,7 @@ M.GROUPS={
   {id='aliases',label='Folder Aliases',description='폴더의 사용자 지정 별칭만 초기화',keys={'folder_aliases'}},
   {id='shortcuts',label='Shortcuts',description='JKK 키보드 단축키 설정을 기본값으로 초기화',keys={'shortcuts'}},
   {id='thesaurus',label='Thesaurus',description='동의어 그룹과 활성화 설정 초기화',keys={'thesaurus','thesaurus_enabled'}},
-  {id='preferences',label='General / Theme',description='미리듣기, Theme, Artwork 등 일반 환경설정 초기화',keys={'theme_mode','artwork','preview_seek_seconds','variation_visible','variation_silence_seconds','variation_threshold_db','auto_build_region_peaks','auto_build_visualizer_peaks','reaper_multi_layout','filter_defaults'}},
+  {id='preferences',label='General / Theme',description='미리듣기, Theme, Artwork 등 일반 환경설정 초기화',keys={'theme_mode','artwork','preview_seek_seconds','variation_visible','variation_silence_seconds','variation_threshold_db','auto_build_region_peaks','auto_build_visualizer_peaks','reaper_multi_layout','filter_defaults','viz_colors'}},
   {id='cache_prefs',label='Cache Preferences',description='.jkksp의 캐시 용량 및 자동 정리 설정만 초기화 (캐시 파일은 유지)',keys={'spectrogram_cache'}},
   {id='columns',label='Column Schema',description='columns_config.lua를 백업한 뒤 기본 컬럼 설정으로 복원 (DB는 유지)',column_file=true},
 }

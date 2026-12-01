@@ -10,7 +10,7 @@ visualizer.core.engine and its submodules.
 ]]
 
 local M = {}
-M.VERSION = "1.0.0"
+M.VERSION = "0.2.0"
 
 local function rgba(r, g, b, a)
   if reaper and type(reaper.ImGui_ColorConvertDouble4ToU32) == "function" then
@@ -43,6 +43,21 @@ local LIGHT_COLOR_STOPS = {
 }
 local active_stops=COLOR_STOPS
 local active_light=false
+-- User hue/brightness adjustment for the spectrogram palette, pushed by the
+-- bottom panel each frame. nil / identity keeps the stops above verbatim.
+local VizColors=require('ui.theme.viz_colors')
+local active_adjust=nil
+local active_adjust_key='0:1:1'
+function M.set_color_adjust(settings)
+  local key=VizColors.key(settings)
+  if key==active_adjust_key then return end
+  active_adjust_key=key
+  active_adjust=VizColors.is_identity(settings) and nil or settings
+  -- The adjusted palette invalidates every cached pixel and vertex color.
+  M.clear_texture(true)
+  color_lut={}
+end
+function M.color_adjust_key() return active_adjust_key end
 function M.set_light_mode(light)
   light=light==true
   if active_light~=light then
@@ -73,13 +88,22 @@ local function spectral_color(value, alpha)
   end
   local span = math.max(1e-9, right[1] - left[1])
   local t = (value - left[1]) / span
-  local color=rgba(
-    interpolate(left[2], right[2], t),
-    interpolate(left[3], right[3], t),
-    interpolate(left[4], right[4], t),
-    alpha)
+  local red=interpolate(left[2], right[2], t)
+  local green=interpolate(left[3], right[3], t)
+  local blue=interpolate(left[4], right[4], t)
+  if active_adjust then
+    local packed=VizColors.apply((red<<24)|(green<<16)|(blue<<8)|255,active_adjust)
+    red,green,blue=(packed>>24)&255,(packed>>16)&255,(packed>>8)&255
+  end
+  local color=rgba(red,green,blue,alpha)
   palette[index]=color
   return color
+end
+
+-- Single source of truth for anything that must preview the FFT palette
+-- (the Preview Colors window): same stops, theme and user adjustment.
+function M.palette_sample(value,alpha)
+  return spectral_color(value,alpha or 255)
 end
 
 local function format_time(seconds)
@@ -199,7 +223,8 @@ local function texture_key(ctx,job)
   return table.concat({tostring(ctx),tostring(job.path or ''),
     string.format('%.3f',job.start_time or 0),
     string.format('%.3f',job.end_time or 0),
-    tostring(job.columns),tostring(job.rows),tostring(job.fft_size),'soft3x'},'|')
+    tostring(job.columns),tostring(job.rows),tostring(job.fft_size),'soft3x',
+    active_light and 'L' or 'D',active_adjust_key},'|')
 end
 
 local function ensure_texture(ctx,job)
@@ -342,7 +367,8 @@ local function draw_spectrogram_gradient(draw_list,x,y,width,height,job,mirrored
   local ready=job.complete==true
   local mesh=gradient_cache
   if not (ready and mesh and mesh.job==job and mesh.matrix==job.matrix
-      and mesh.sx==sx and mesh.sy==sy and mesh.light==active_light) then
+      and mesh.sx==sx and mesh.sy==sy and mesh.light==active_light
+      and mesh.adjust==active_adjust_key) then
     -- During FFT generation, incomplete columns change each frame. Cache the
     -- mesh only once the job is complete; never leave stale partial columns.
     local softened={}
@@ -368,7 +394,8 @@ local function draw_spectrogram_gradient(draw_list,x,y,width,height,job,mirrored
       end
       cols[i+1]=values
     end
-    mesh={job=job,matrix=job.matrix,sx=sx,sy=sy,light=active_light,cells={}}
+    mesh={job=job,matrix=job.matrix,sx=sx,sy=sy,light=active_light,
+      adjust=active_adjust_key,cells={}}
     for i=1,sx do
       local a,b=cols[i],cols[i+1]
       local column={}

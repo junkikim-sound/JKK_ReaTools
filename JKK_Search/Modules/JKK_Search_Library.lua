@@ -2,7 +2,7 @@
 -- @title JKK_Search_Library
 -- @author Junki Kim
 -- @noindex
--- 사용자 데이터 (파일 저장: <REAPER>/Data/)
+-- 사용자 데이터 (파일 저장: <JKK_Search>/cache/)
 --  * User Tags : 이름 + 항목 key 목록. 처음 한 번은 REAPER FX 브라우저 폴더를 가져와 초기화
 --                JKK_Search_Tags.txt
 --  * New FX    : 이전에 알고 있던 FX 목록과 비교해 새로 생긴 FX를 기록
@@ -12,10 +12,14 @@
 local RPR = reaper
 local M = {}
 
-local DATA_DIR   = RPR.GetResourcePath() .. "/Data"
-local TAGS_FILE  = DATA_DIR .. "/JKK_Search_Tags.txt"
-local KNOWN_FILE = DATA_DIR .. "/JKK_Search_KnownFX.txt"
-local NEW_FILE   = DATA_DIR .. "/JKK_Search_NewFX.txt"
+local this_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
+local Paths = dofile(this_dir .. "JKK_Search_Paths.lua")
+Paths.MigrateLegacy()
+
+local DATA_DIR   = Paths.CACHE_DIR
+local TAGS_FILE  = Paths.File("JKK_Search_Tags.txt")
+local KNOWN_FILE = Paths.File("JKK_Search_KnownFX.txt")
+local NEW_FILE   = Paths.File("JKK_Search_NewFX.txt")
 
 local revision = 0
 function M.Revision() return revision end

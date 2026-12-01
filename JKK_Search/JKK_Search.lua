@@ -1,9 +1,8 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.0
--- @changelog 
---   Update TCP Logic
+-- @version 1.0.1
+-- @changelog Moved all generated files into JKK_Search/cache (nothing is written to REAPER/Data anymore; existing files are migrated automatically)
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png
@@ -34,6 +33,7 @@
 --   [nomain] Modules/JKK_Search_Index.lua
 --   [nomain] Modules/JKK_Search_Library.lua
 --   [nomain] Modules/JKK_Search_MediaBrowser.lua
+--   [nomain] Modules/JKK_Search_Paths.lua
 --   [nomain] Modules/JKK_Search_Query.lua
 --   [nomain] Modules/JKK_Search_Store.lua
 --   [nomain] Modules/JKK_Search_UI.lua
@@ -49,6 +49,7 @@
 --   JKK_Search_Query.lua   : 매칭 / 점수 / 정렬 / 하이라이트
 --   JKK_Search_Actions.lua : 실행 (FX 삽입, 액션 실행 등)
 --   JKK_Search_UI.lua      : 화면
+--   JKK_Search_Paths.lua   : 생성 파일 보관 위치 (JKK_Search/cache/)
 --========================================================
 
 local jkk_dir = debug.getinfo(1, "S").source:sub(2):match("^(.+[/\\])") or ""
@@ -81,7 +82,7 @@ if not shared_deps.require_reaimgui() then return end
 
 local RPR = reaper
 local SCRIPT_TITLE = "JKK Search"
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 
 
 -- 단축키를 다시 누르면 창이 닫히도록 (토글 동작) + 툴바 버튼 점등

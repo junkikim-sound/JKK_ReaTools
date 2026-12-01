@@ -41,7 +41,7 @@ local function initial()
     filter_defaults = { lock_new = false },
     preview_seek_seconds = 5,
     search_result_limit = 20000, -- nil means no limit (opt-in)
-    midi_preview = {source='keys',custom_wav='',note_end_mode='release'},
+    midi_preview = {source='piano',custom_wav='',note_end_mode='release'},
     theme_mode = 'shared', -- follow JKK_Theme unless explicitly overridden
     settings_table_widths = {},
     reaper_multi_layout = 'selected_track',
@@ -56,6 +56,8 @@ local function initial()
     } },
     artwork = { inspector = true, waveform = false, size = "medium" },
     spectrogram_cache = {policy = {enabled=false,max_mib=1024}},
+    -- Bottom preview color adjustment (hue shift / brightness) per view.
+    viz_colors = require('ui.theme.viz_colors').defaults(),
     folder_aliases = {},
     folder_search_aliases = {}, -- @ Folder Finder shortcuts (path -> alias)
     favorites = {slots={},next_id=1,visible=true},
@@ -192,6 +194,7 @@ function M.load(path)
   end
   if type(data.artwork) ~= "table" then data.artwork = defaults.artwork end
   if type(data.spectrogram_cache) ~= 'table' then data.spectrogram_cache = defaults.spectrogram_cache end
+  data.viz_colors=require('ui.theme.viz_colors').normalize(data.viz_colors)
   -- Storage path is now fixed in storage.paths. Drop obsolete user choices
   -- without touching on-disk cache files or the remaining cache policy.
   data.spectrogram_cache.mode=nil
@@ -205,8 +208,8 @@ function M.load(path)
   if data.search_result_limit~=false and not allowed_limits[tonumber(data.search_result_limit)] then
     data.search_result_limit=20000
   end
-  if type(data.midi_preview)~='table' then data.midi_preview={source='keys',custom_wav='',note_end_mode='release'} end
-  if not ({keys=true,pluck=true,bell=true,custom=true})[data.midi_preview.source] then data.midi_preview.source='keys' end
+  if type(data.midi_preview)~='table' then data.midi_preview={source='piano',custom_wav='',note_end_mode='release'} end
+  if not ({piano=true,sine_key=true,pluck_01=true,pluck_02=true,koto=true,custom=true})[data.midi_preview.source] then data.midi_preview.source='piano' end
   data.midi_preview.custom_wav=tostring(data.midi_preview.custom_wav or ''):sub(1,2048)
   data.midi_preview.note_end_mode=data.midi_preview.note_end_mode=='one_shot' and 'one_shot' or 'release'
   data.theme_mode=data.theme_mode=='local' and 'local' or 'shared'

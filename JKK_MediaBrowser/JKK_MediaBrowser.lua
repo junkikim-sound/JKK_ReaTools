@@ -1,6 +1,10 @@
 -- @description JKK Media Browser
--- @version 1.0.3
--- @changelog Keep the loading screen working when the shared logo is missing.
+-- @version 1.0.4
+-- @changelog
+--   Add: Merge Variations joins variation files into one WAV, metadata untouched
+--   Add: merged files are indexed at once, and can replace their originals
+--   Fix: Search Same Folder scrolls the folder tree to that folder
+--   Fix: folder tree and results keep their scroll position when the browser reopens
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -10,7 +14,6 @@
 --   [nomain] assets/icons/Icon_Favorite.png
 --   [nomain] assets/icons/Icon_Folder_Database.png
 --   [nomain] assets/icons/Icon_Folder_Project.png
---   [nomain] assets/icons/Icon_Folder_Unreal.png
 --   [nomain] assets/icons/Icon_Lock_Off.png
 --   [nomain] assets/icons/Icon_Lock_On.png
 --   [nomain] assets/icons/Icon_Play_Loop.png
@@ -37,8 +40,6 @@
 --   [nomain] assets/midi_instruments/JKK_MIDIPREVIEW_KOTO_C4.wav
 --   [nomain] audio/midi_renderer.lua
 --   [nomain] audio/preview.lua
---   [nomain] audio/unreal_asset_class.lua
---   [nomain] audio/unreal_source.lua
 --   [nomain] database/catalog/db_discovery.lua
 --   [nomain] database/catalog/db_editor.lua
 --   [nomain] database/catalog/filelist_parser.lua
@@ -78,8 +79,12 @@
 --   [main] JKK_MediaBrowser_Reveal_Source.lua
 --   [nomain] native/audio_batch.lua
 --   [win64 nomain] native/jkk_audio_batch.exe
---   [win64 nomain] native/jkk_unreal_extract.exe
---   [nomain] native/unreal_extract.lua
+--   [nomain] sausage/catalog_sync.lua
+--   [nomain] sausage/grouping.lua
+--   [nomain] sausage/job.lua
+--   [nomain] sausage/naming.lua
+--   [nomain] sausage/trash.lua
+--   [nomain] sausage/writer.lua
 --   [nomain] settings/cache_preferences.lua
 --   [nomain] settings/layout_profiles.lua
 --   [nomain] settings/left_sections.lua
@@ -164,10 +169,8 @@
 --   [nomain] ui/panels/right.lua
 --   [nomain] ui/panels/topbar.lua
 --   [nomain] ui/project/current_project.lua
---   [nomain] ui/project/delete_media_files.lua
 --   [nomain] ui/project/find_usage.lua
 --   [nomain] ui/project/missing_candidates.lua
---   [nomain] ui/project/media_bay.lua
 --   [nomain] ui/search/chips.lua
 --   [nomain] ui/search/navigation.lua
 --   [nomain] ui/search/path_breadcrumb.lua
@@ -184,6 +187,7 @@
 --   [nomain] ui/state/session_state.lua
 --   [nomain] ui/theme/media_theme.lua
 --   [nomain] ui/theme/peak_colors.lua
+--   [nomain] ui/theme/viz_colors.lua
 --   [nomain] ui/theme/theme_bridge.lua
 --   [nomain] ui/theme/theme_palette.lua
 --   [nomain] ui/window/chrome.lua
@@ -196,6 +200,7 @@
 --   [nomain] ui/windows/column_manager.lua
 --   [nomain] ui/windows/database_manager.lua
 --   [nomain] ui/windows/db_integration.lua
+--   [nomain] ui/windows/sausage_merge.lua
 --   [nomain] ui/windows/settings_cache.lua
 --   [nomain] ui/windows/settings_general.lua
 --   [nomain] ui/windows/settings_midi.lua
@@ -205,6 +210,7 @@
 --   [nomain] ui/windows/settings_theme.lua
 --   [nomain] ui/windows/settings_thesaurus.lua
 --   [nomain] ui/windows/settings.lua
+--   [nomain] ui/windows/viz_colors.lua
 --   [nomain] visualizer/cache/cache_manager.lua
 --   [nomain] visualizer/cache/cache_policy.lua
 --   [nomain] visualizer/cache/cache_registry.lua
@@ -226,10 +232,8 @@
 --   [nomain] assets/icons/Icon_Favorite_Delete.png
 --   [nomain] assets/icons/Icon_Galaxy_View.png
 --   [nomain] assets/icons/Icon_Table_View.png
+--   [nomain] assets/icons/Icon_Viz_Colors.png
 --   [nomain] ui/project/source_replace.lua
---   [nomain] ui/project/unreal_catalog.lua
---   [nomain] ui/project/unreal_folders.lua
---   [nomain] ui/project/unreal_project.lua
 -- @author Junki Kim
 -- @about
 --   Sound library browser for REAPER. Requires JKK Shared and ReaImGui.

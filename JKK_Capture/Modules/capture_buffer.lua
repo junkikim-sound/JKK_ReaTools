@@ -108,6 +108,7 @@ local function name_native_export(job, take)
     end
     r.SetMediaItemTake_Source(take,replacement)
     r.PCM_Source_Destroy(source)
+    r.PCM_Source_BuildPeaks(replacement,0)
     return true
 end
 
@@ -118,7 +119,7 @@ local function wave_header(frames, rate)
         "fact", 4, frames, "data", bytes)
 end
 
-function Capture.begin_export(state, first, last, project, track, position, segments)
+function Capture.begin_export(state, first, last, project, track, position, segments, manual_only)
     local ranges,frames={},0
     for _,range in ipairs(segments or {{first=first,last=last}}) do
         local a=math.max(state.oldest,math.floor(range.first))
@@ -130,7 +131,9 @@ function Capture.begin_export(state, first, last, project, track, position, segm
     end
     if frames==0 then return nil, "No captured audio in that range." end
     first,last=ranges[1].first,ranges[1].last
-    if Capture.fast_export_available() then
+    -- A real OS file drag has no REAPER track to render into (export_buffer_to_project
+    -- requires one), so it always uses the manual sample-by-sample writer below.
+    if not manual_only and Capture.fast_export_available() then
         if #ranges>16 then return nil,"Too many capture ranges." end
         if read(18)~=0 then return nil,"Another capture is being exported." end
         return {native=true,state=state,ranges=ranges,frames=frames,project=project,
@@ -181,6 +184,7 @@ local function insert(job)
     end
     local source = r.PCM_Source_CreateFromFile(job.filename)
     if not source then return nil, "REAPER could not open the capture." end
+    r.PCM_Source_BuildPeaks(source, 0)
 
     r.Undo_BeginBlock2(project)
     if not track then
