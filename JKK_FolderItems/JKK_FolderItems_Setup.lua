@@ -1,9 +1,9 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
---   Add JKK Profiler callback instrumentation.
+--   Exclude muted items and items on muted tracks from folder item ranges and groups.
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
 --   [main] Actions/JKK_FolderItems_GroupTracks.lua

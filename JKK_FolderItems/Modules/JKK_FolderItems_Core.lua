@@ -144,8 +144,8 @@ end
 
 ----------------------------------------------------------
 -- 모델: 트랙 트리 + 아이템 (순수 테이블; REAPER 또는 테스트에서 구성)
---  model.tracks[i] = { idx, ptr, parent, children, level, is_folder, compact, name, selected, items = {key...} }
---  model.items[key] = { key, ptr, guid, track, s, e, group, locked, marker, is_fi, name,
+--  model.tracks[i] = { idx, ptr, parent, children, level, is_folder, compact, name, selected, muted, items = {key...} }
+--  model.items[key] = { key, ptr, guid, track, s, e, group, locked, muted, marker, is_fi, name,
 --                       managed, owner_key, assigned, original, base_group, clear_meta, external, deleted, virtual }
 --  model.order = { key... } (프로젝트 전체 아이템)
 ----------------------------------------------------------
@@ -175,19 +175,21 @@ end
 local function descendant_items(model, idx)
     local list = {}
     for _, ti in ipairs(descendant_tracks(model, idx)) do
-        for _, it in ipairs(live_items_on(model, ti)) do
-            if (it.e - it.s) > EPS then list[#list + 1] = it end
+        if not model.tracks[ti].muted then
+            for _, it in ipairs(live_items_on(model, ti)) do
+                if not it.muted and (it.e - it.s) > EPS then list[#list + 1] = it end
+            end
         end
     end
     return list
 end
 M.descendant_items = descendant_items
 
-local function folder_items_of(model, idx)
+local function folder_items_of(model, idx, active_only)
     local list = {}
     if not model.tracks[idx].is_folder then return list end
     for _, it in ipairs(live_items_on(model, idx)) do
-        if it.is_fi then list[#list + 1] = it end
+        if it.is_fi and not (active_only and it.muted) then list[#list + 1] = it end
     end
     table.sort(list, function(a, b)
         if a.s ~= b.s then return a.s < b.s end
@@ -215,12 +217,13 @@ end
 --  conflict = { kind = "fi_overlap"|"multi"|"partial", folder, items = {key...}, ... }
 -- 규칙:
 --  - 열린 폴더: 자식 폴더들의 그룹을 합친다 (펼쳐진 경로는 계속 탐색).
---  - 접힌 폴더: 자신의 각 Folder Item = FI + 시간상 겹치는 모든 하위 아이템.
+--  - 접힌 폴더: 뮤트되지 않은 각 FI + 시간상 겹치는 뮤트되지 않은 하위 아이템.
 --    하위 그룹이 상위 그룹과 겹치지 않으면 보존, 하나의 상위 그룹에 완전히 포함되면 흡수,
 --    부분적으로 걸치면 충돌. 하위 충돌은 관련 아이템이 모두 상위 그룹에 흡수될 때만 무시.
 --  - 멤버가 FI 자신뿐인 그룹은 만들지 않는다.
 local function groups_of(model, idx, closed_fn)
     local t = model.tracks[idx]
+    if t.muted then return {}, {} end
     local child_groups, child_conf = {}, {}
     for _, c in ipairs(t.children) do
         if model.tracks[c].is_folder then
@@ -231,7 +234,7 @@ local function groups_of(model, idx, closed_fn)
     end
     if not (t.is_folder and closed_fn(idx)) then return child_groups, child_conf end
 
-    local fis = folder_items_of(model, idx)
+    local fis = folder_items_of(model, idx, true)
     if #fis == 0 then return child_groups, child_conf end
 
     local conf = {}
@@ -579,11 +582,14 @@ function M.read_model()
     local stack = {}
     for i = 1, n do
         local tr = R.GetTrack(0, i - 1)
+        local parent = stack[#stack]
         local depth = to_int(R.GetMediaTrackInfo_Value(tr, "I_FOLDERDEPTH")) or 0
         local _, name = R.GetSetMediaTrackInfo_String(tr, "P_NAME", "", false)
         local t = {
-            idx = i, ptr = tr, parent = stack[#stack], children = {}, level = #stack,
+            idx = i, ptr = tr, parent = parent, children = {}, level = #stack,
             is_folder = depth > 0,
+            muted = (R.GetMediaTrackInfo_Value(tr, "B_MUTE") or 0) ~= 0
+                or (parent ~= nil and model.tracks[parent].muted),
             compact = to_int(R.GetMediaTrackInfo_Value(tr, "I_FOLDERCOMPACT")) or 0,
             selected = (R.GetMediaTrackInfo_Value(tr, "I_SELECTED") or 0) ~= 0,
             name = name or "", items = {},
@@ -617,6 +623,7 @@ function M.read_model()
                 key = key, ptr = item, guid = guid, track = i, s = s, e = s + len,
                 group = to_int(R.GetMediaItemInfo_Value(item, "I_GROUPID")) or 0,
                 locked = ((to_int(R.GetMediaItemInfo_Value(item, "C_LOCK")) or 0) & 1) ~= 0,
+                muted = (R.GetMediaItemInfo_Value(item, "B_MUTE_ACTUAL") or 0) ~= 0,
                 marker = marker, is_fi = marker and t.is_folder,
             }
             if it.is_fi then
@@ -830,7 +837,7 @@ end
 function M.plan_create(model)
     local targets = {}
     for i, t in ipairs(model.tracks) do
-        if t.selected and t.is_folder then targets[#targets + 1] = i end
+        if t.selected and t.is_folder and not t.muted then targets[#targets + 1] = i end
     end
     table.sort(targets, function(a, b)
         local la, lb = model.tracks[a].level, model.tracks[b].level
