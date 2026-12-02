@@ -1,6 +1,6 @@
 -- @description JKK Actions
 -- @author Junki Kim
--- @version 0.9.0
+-- @version 0.9.1
 -- @changelog
 --   Sync Snap: add JKK Profiler callback instrumentation.
 --   Wheel Vertical Zoom: wrap the zoom call in an undo block with
