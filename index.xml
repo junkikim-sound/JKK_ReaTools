@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="JKK_ReaTools" commit="f4c2e5035a3618fbaaf932d11995e9261a8453bb">
+<index version="1" name="JKK_ReaTools" commit="c268891cabb1a1fafc8045e5a76c0865bf7808ff">
   <category name="Extensions/JKK_FileDrag">
     <reapack name="JKK_FileDrag.ext" type="extension" desc="JKK FileDrag - native file drag for JKK Media Browser (Windows)">
       <metadata>
@@ -227,6 +227,14 @@ track instead of always falling back to the slow manual writer.]]></changelog>
         <source main="main" file="Actions/JKK_FolderItems_GroupTracks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/e2cf5ddfd57e053d7583bc39c676349d748a130b/JKK_FolderItems/Actions/JKK_FolderItems_GroupTracks.lua</source>
         <source main="main" file="Actions/JKK_FolderItems_Toggle.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/e2cf5ddfd57e053d7583bc39c676349d748a130b/JKK_FolderItems/Actions/JKK_FolderItems_Toggle.lua</source>
         <source file="Modules/JKK_FolderItems_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/e2cf5ddfd57e053d7583bc39c676349d748a130b/JKK_FolderItems/Modules/JKK_FolderItems_Core.lua</source>
+      </version>
+      <version name="1.0.2" author="Junki Kim" time="2026-12-02T22:30:25Z">
+        <changelog><![CDATA[Exclude muted items and items on muted tracks from folder item ranges and groups.]]></changelog>
+        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/c268891cabb1a1fafc8045e5a76c0865bf7808ff/JKK_FolderItems/JKK_FolderItems_Setup.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_Create.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/c268891cabb1a1fafc8045e5a76c0865bf7808ff/JKK_FolderItems/Actions/JKK_FolderItems_Create.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_GroupTracks.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/c268891cabb1a1fafc8045e5a76c0865bf7808ff/JKK_FolderItems/Actions/JKK_FolderItems_GroupTracks.lua</source>
+        <source main="main" file="Actions/JKK_FolderItems_Toggle.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/c268891cabb1a1fafc8045e5a76c0865bf7808ff/JKK_FolderItems/Actions/JKK_FolderItems_Toggle.lua</source>
+        <source file="Modules/JKK_FolderItems_Core.lua">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/c268891cabb1a1fafc8045e5a76c0865bf7808ff/JKK_FolderItems/Modules/JKK_FolderItems_Core.lua</source>
       </version>
     </reapack>
   </category>
