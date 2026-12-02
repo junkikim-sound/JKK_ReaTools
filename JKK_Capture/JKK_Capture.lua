@@ -1,10 +1,10 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
---   Dragging a capture into Arrange (or any other app) now uses a real OS file
---   drag, and every inserted capture gets its peaks built immediately, so it
---   is recognized exactly like a file dragged in from disk.
+--   Fix the real OS file drag being much slower than before: it now renders
+--   through the Monitor's fast JSFX export path onto a disposable scratch
+--   track instead of always falling back to the slow manual writer.
 -- @provides
 --   [effect] JKK_Capture.jsfx
 --   [nomain] Modules/capture_buffer.lua
@@ -318,11 +318,10 @@ local function mouse(x, y, width, height)
         canvas.setcursor(32649)
     elseif drag.kind == "insert" then
         canvas.setcursor(32649)
-        -- A real OS file drag has no track to render into, so it always forces the
-        -- manual (track-free) export, even when the Monitor's JSFX fast path is
-        -- available for ordinary in-app inserts.
+        -- begin_export renders onto a disposable scratch track when the Monitor's
+        -- JSFX fast path is available, so this stays fast even for a real OS drag.
         if r.JKK_StartFileDrag and r.JS_Mouse_GetState and not export and not drag.export_started and cap & 1 ~= 0 then
-            local job,err = capture.begin_export(state,drag.ranges[1].first,drag.ranges[1].last,project,nil,0,drag.ranges,true)
+            local job,err = capture.begin_export(state,drag.ranges[1].first,drag.ranges[1].last,project,nil,0,drag.ranges)
             if job then
                 job.export_only,job.native_drag,job.selection = true,true,selection
                 export,drag.export_started = job,true
