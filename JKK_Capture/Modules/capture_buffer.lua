@@ -119,7 +119,7 @@ local function wave_header(frames, rate)
         "fact", 4, frames, "data", bytes)
 end
 
-function Capture.begin_export(state, first, last, project, track, position, segments, manual_only)
+function Capture.begin_export(state, first, last, project, track, position, segments)
     local ranges,frames={},0
     for _,range in ipairs(segments or {{first=first,last=last}}) do
         local a=math.max(state.oldest,math.floor(range.first))
@@ -131,9 +131,7 @@ function Capture.begin_export(state, first, last, project, track, position, segm
     end
     if frames==0 then return nil, "No captured audio in that range." end
     first,last=ranges[1].first,ranges[1].last
-    -- A real OS file drag has no REAPER track to render into (export_buffer_to_project
-    -- requires one), so it always uses the manual sample-by-sample writer below.
-    if not manual_only and Capture.fast_export_available() then
+    if Capture.fast_export_available() then
         if #ranges>16 then return nil,"Too many capture ranges." end
         if read(18)~=0 then return nil,"Another capture is being exported." end
         return {native=true,state=state,ranges=ranges,frames=frames,project=project,
@@ -163,7 +161,9 @@ function Capture.cancel_export(job)
             and r.GetCursorPositionEx(job.project)==job.position then
             r.SetEditCurPos2(job.project,job.cursor,false,false)
         end
-        if job.created_track and r.ValidatePtr2(job.project,job.track,"MediaTrack*")
+        if job.scratch_track and r.ValidatePtr2(job.project,job.scratch_track,"MediaTrack*") then
+            r.DeleteTrack(job.scratch_track)
+        elseif job.created_track and r.ValidatePtr2(job.project,job.track,"MediaTrack*")
             and r.CountTrackMediaItems(job.track)==0 then r.DeleteTrack(job.track) end
         return
     end
@@ -218,13 +218,22 @@ local function step_native_export(job)
     end
     if job.project~=r.EnumProjects(-1) then return fail("The active project changed.") end
     if read(0)~=job.state.epoch then return fail("The capture buffer was reset.") end
-    if job.track and not r.ValidatePtr2(job.project,job.track,"MediaTrack*") then
+    if not job.export_only and job.track and not r.ValidatePtr2(job.project,job.track,"MediaTrack*") then
         return fail("The target track was removed.")
     end
     if not job.token then
-        if job.export_only then return fail("Native capture requires an Arrange drop target.") end
         if read(18)~=0 then return fail("Another capture is being exported.") end
-        if not job.track then
+        if job.export_only then
+            -- export_buffer_to_project always needs a track; a real OS file drag
+            -- has no destination yet, so render onto a disposable scratch track
+            -- and discard the item once the file (with REAPER-built peaks) exists.
+            local count=r.CountTracks(job.project)
+            r.InsertTrackAtIndex(count,false)
+            job.track=r.GetTrack(job.project,count)
+            r.SetMediaTrackInfo_Value(job.track,"B_SHOWINTCP",0)
+            r.SetMediaTrackInfo_Value(job.track,"B_SHOWINMIXER",0)
+            job.scratch_track=job.track
+        elseif not job.track then
             local count=r.CountTracks(job.project)
             r.InsertTrackAtIndex(count,false)
             job.track=r.GetTrack(job.project,count)
@@ -236,7 +245,7 @@ local function step_native_export(job)
             job.items[r.GetTrackMediaItem(job.track,i)]=true
         end
         job.cursor=r.GetCursorPositionEx(job.project)
-        r.SetEditCurPos2(job.project,job.position,false,false)
+        r.SetEditCurPos2(job.project,job.position or 0,false,false)
         for i,range in ipairs(job.ranges) do
             write(native_ranges+2*(i-1),range.first)
             write(native_ranges+2*(i-1)+1,range.last)
@@ -263,15 +272,24 @@ local function step_native_export(job)
         if not job.items[candidate] then item=candidate;break end
     end
     if not item then return fail("REAPER could not insert the capture.") end
-    r.SetMediaItemInfo_Value(item,"D_POSITION",job.position)
+    r.SetMediaItemInfo_Value(item,"D_POSITION",job.position or 0)
     r.SetMediaItemInfo_Value(item,"D_LENGTH",job.frames/job.state.rate)
     r.SetMediaItemInfo_Value(item,"B_LOOPSRC",0)
     local take=r.GetActiveTake(item)
-    if take then
-        local named,name_error=name_native_export(job,take)
-        if not named then return fail(name_error) end
-        r.GetSetMediaItemTakeInfo_String(take,"P_NAME","JKK Capture",true)
+    if not take then return fail("REAPER could not insert the capture.") end
+    local named,name_error=name_native_export(job,take)
+    if not named then return fail(name_error) end
+    if job.export_only then
+        -- The scratch track only existed to let REAPER render and peak the file;
+        -- the real OS file drag (or a scripted fallback insert) still follows.
+        r.DeleteTrackMediaItem(job.project,item)
+        if job.scratch_track then r.DeleteTrack(job.scratch_track); job.scratch_track=nil end
+        if r.GetCursorPositionEx(job.project)==(job.position or 0) then
+            r.SetEditCurPos2(job.project,job.cursor,false,false)
+        end
+        return true
     end
+    r.GetSetMediaItemTakeInfo_String(take,"P_NAME","JKK Capture",true)
     r.SetMediaItemSelected(item,true)
     if r.GetCursorPositionEx(job.project)==job.position then
         r.SetEditCurPos2(job.project,job.cursor,false,false)
