@@ -1,10 +1,9 @@
 -- @description JKK Media Browser
--- @version 1.0.4
+-- @version 1.0.5
 -- @changelog
---   Add: Merge Variations joins variation files into one WAV, metadata untouched
---   Add: merged files are indexed at once, and can replace their originals
---   Fix: Search Same Folder scrolls the folder tree to that folder
---   Fix: folder tree and results keep their scroll position when the browser reopens
+--   Fix: ship ui/project/media_bay.lua; the browser failed to start after updating
+--   Fix: ship the Unreal modules and icon, so Unreal browsing and file drag work
+--   Add: JKK Cache Manager is installed as an action (Run from the Action List)
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -234,6 +233,16 @@
 --   [nomain] assets/icons/Icon_Table_View.png
 --   [nomain] assets/icons/Icon_Viz_Colors.png
 --   [nomain] ui/project/source_replace.lua
+--   [nomain] ui/project/media_bay.lua
+--   [nomain] audio/unreal_source.lua
+--   [nomain] audio/unreal_asset_class.lua
+--   [nomain] ui/project/unreal_catalog.lua
+--   [nomain] ui/project/unreal_project.lua
+--   [nomain] ui/project/unreal_folders.lua
+--   [nomain] native/unreal_extract.lua
+--   [win64 nomain] native/jkk_unreal_extract.exe
+--   [nomain] assets/icons/Icon_Folder_Unreal.png
+--   [main] JKK_Cache_Manager.lua
 -- @author Junki Kim
 -- @about
 --   Sound library browser for REAPER. Requires JKK Shared and ReaImGui.
