@@ -1,9 +1,7 @@
 -- @description JKK Media Browser
--- @version 1.0.5
+-- @version 1.0.6
 -- @changelog
---   Fix: ship ui/project/media_bay.lua; the browser failed to start after updating
---   Fix: ship the Unreal modules and icon, so Unreal browsing and file drag work
---   Add: JKK Cache Manager is installed as an action (Run from the Action List)
+--   Fix: JKK SQLite is no longer reported as unavailable when it is installed and working
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
