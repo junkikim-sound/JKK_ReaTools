@@ -398,20 +398,18 @@ function M.add_current_project(state,model)
   state.search_session_active=true
   return M.apply(state,model)
 end
--- Same Folder is an exclusive search operation, unlike ordinary folder
--- navigation. Keep *only* user-locked blocks and the new folder; a locked
--- block is never silently destroyed. Clear pending typed input as well.
+-- Same Folder replaces the folder scope, including locked folder and Project
+-- blocks. Keep locked non-folder filters and clear pending text input.
 function M.same_folder(state,model,path)
   if not path or path=='' then return nil,'No selected file folder' end
   local blocks=M.ensure(state,model)
   for i=#blocks,1,-1 do
-    if blocks[i].locked~=true then table.remove(blocks,i) end
+    local current=blocks[i]
+    if current.kind=='folder' or current.kind=='project' or current.locked~=true then
+      table.remove(blocks,i)
+    end
   end
-  local already=false
-  for _,b in ipairs(blocks) do
-    if b.kind=='folder' and folder_key(b.path)==folder_key(path) then already=true;break end
-  end
-  if not already then blocks[#blocks+1]=block('folder',{path=path},'or') end
+  blocks[#blocks+1]=block('folder',{path=path},'or')
   state.query_input=''
   state.search_session_active=true
   return M.apply(state,model)

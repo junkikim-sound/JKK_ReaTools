@@ -37,7 +37,7 @@ function M.start(state,model,opts)
     end
     local result,err
     if task.mode=='initialize' then result,err=model:initialize()
-    else result,err=model:reload() end
+    else result,err=model:reload(opts) end
     if not result then return false,err end
     if opts.clear_search then
       SearchTabs.clear_after_rescan(state,model)

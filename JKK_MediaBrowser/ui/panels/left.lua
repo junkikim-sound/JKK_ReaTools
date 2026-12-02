@@ -336,19 +336,26 @@ local function subtree_file_count(node)
   return total
 end
 
+local function folder_path_key(path)
+  return tostring(path or ''):gsub(string.char(92),'/'):gsub('/+$',''):lower()
+end
+
 local function flatten_visible_tree(roots, expanded, output)
   output = output or {}
-  local function visit(nodes, depth)
+  local function visit(nodes, depth, parent)
     for _, node in ipairs(nodes or {}) do
       local has_children = node.project_scope=='root' or #(node.children or {}) > 0
-      output[#output + 1] = {
+      local row = {
         node = node,
         depth = depth,
+        index = #output + 1,
+        parent = parent,
         siblings = nodes, -- Parent's direct children, not every folder at this depth.
         has_children = has_children,
       }
+      output[row.index] = row
       if has_children and expanded[node.path] then
-        visit(node.children, depth + 1)
+        visit(node.children, depth + 1, row)
       end
     end
   end
@@ -367,10 +374,13 @@ local function visible_folder_rows(state,roots)
     return entry.rows
   end
   local rows=flatten_visible_tree(roots,state.expanded_folders)
-  local paths={}
-  for i,row in ipairs(rows) do paths[i]=row.node.path end
+  local paths,by_path={},{}
+  for i,row in ipairs(rows) do
+    paths[i]=row.node.path
+    by_path[folder_path_key(row.node.path)]=row
+  end
   state.folder_visible_paths=paths
-  state._visible_folder_cache={roots=roots,revision=revision,rows=rows}
+  state._visible_folder_cache={roots=roots,revision=revision,rows=rows,by_path=by_path}
   return rows
 end
 
@@ -546,9 +556,6 @@ function M.folder_range(visible,first,last)
   end
   return paths
 end
-local function folder_path_key(path)
-  return tostring(path or ''):gsub(string.char(92),'/'):gsub('/+$',''):lower()
-end
 local function is_folder_selected(_,state,path,project_scope)
   local key=folder_path_key(path)
   if key==folder_path_key(Project.ROOT) then
@@ -721,7 +728,51 @@ local function root_action_button(ctx,caption,id,row_h)
   return r.ImGui_Button(ctx,caption..'##'..id,width,0)
 end
 
-local function draw_folder_row(ctx, model, state, row)
+local function folder_click_modifiers(ctx)
+  local r=reaper
+  local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
+  local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
+  local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
+  return ctrl,shift
+end
+
+local function select_folder_node(ctx,model,state,node)
+  local ctrl,shift=folder_click_modifiers(ctx)
+  local paths={node.path}
+  if not node.project_scope and shift and type(state.folder_visible_paths)=='table' and state.folder_anchor_path then
+    local range=M.folder_range(state.folder_visible_paths,state.folder_anchor_path,node.path)
+    if #range>0 then paths=range end
+  end
+  local options={append=ctrl,toggle=ctrl and not shift}
+  local _,err
+  if node.project_scope or node.path==Project.ROOT then
+    local path=node.path
+    if node.project_scope=='root' or path==Project.ROOT then path=nil end
+    _,err=Chips.select_project(state,model,path,options)
+  else
+    _,err=Chips.select_folders(state,model,paths,options)
+  end
+  if not shift then state.folder_anchor_path=node.path end
+  if err then state.notice=err end
+  return not ctrl and not shift
+end
+
+local function select_database_root(model,state)
+  local _,err=Chips.select_folder(state,model,nil)
+  state.folder_drag_anchor=nil
+  state.folder_anchor_path=nil
+  if err then state.notice=err end
+end
+
+local function is_database_root_selected(model,state)
+  if model.folder_filter~=nil then return false end
+  for _,b in ipairs(state.filter_blocks or {}) do
+    if not b.search_only and (b.kind=='project' or (b.kind=='folder' and b.project_only)) then return false end
+  end
+  return true
+end
+
+local function draw_folder_row(ctx, model, state, row, measure)
   local r = reaper
   local node = row.node
   local actions=row.actions -- alternate catalog behavior; rendering stays identical
@@ -734,6 +785,7 @@ local function draw_folder_row(ctx, model, state, row)
   local label = name
   local row_h=left_row_height(ctx)
   begin_left_row(ctx,row_h)
+  local row_y=measure and select(2,r.ImGui_GetCursorScreenPos(ctx))
   -- begin_left_row already centers both the arrow and row label.
   -- The same folder can appear in the Current Project tree AND in the
   -- database tree. Using the bare path as the ImGui ID made both rows share
@@ -804,9 +856,7 @@ local function draw_folder_row(ctx, model, state, row)
   -- drag anchor on mouse DOWN, otherwise dragging across rows can never
   -- build a range before the first Selectable reports activation.
   if not actions and hovered and type(r.ImGui_IsMouseClicked)=='function' and r.ImGui_IsMouseClicked(ctx,0) then
-    local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
-    local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
-    local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
+    local ctrl,shift=folder_click_modifiers(ctx)
     if not ctrl and not shift then
       state.folder_drag_anchor=node.path
       state.folder_drag_last_path=node.path
@@ -817,27 +867,11 @@ local function draw_folder_row(ctx, model, state, row)
     if actions then
       actions.select(state,model,node.path)
     else
-      local mods=type(r.ImGui_GetKeyMods)=='function' and r.ImGui_GetKeyMods(ctx) or 0
-      local ctrl=type(r.ImGui_Mod_Ctrl)=='function' and (mods & r.ImGui_Mod_Ctrl())~=0
-      local shift=type(r.ImGui_Mod_Shift)=='function' and (mods & r.ImGui_Mod_Shift())~=0
-      local paths={node.path}
-      if not node.project_scope and shift and type(state.folder_visible_paths)=='table' and state.folder_anchor_path then
-        paths=M.folder_range(state.folder_visible_paths,state.folder_anchor_path,node.path)
-        if #paths==0 then paths={node.path} end
-      end
-      local _,err
-      if node.project_scope or node.path==Project.ROOT then
-        _,err=Chips.select_project(state,model,(node.project_scope=='root' or node.path==Project.ROOT) and nil or node.path,
-          {append=ctrl,toggle=ctrl and not shift})
-      else
-        _,err=Chips.select_folders(state,model,paths,{append=ctrl,toggle=ctrl and not shift})
-      end
-      if not shift then state.folder_anchor_path=node.path end
+      local plain=select_folder_node(ctx,model,state,node)
       -- A plain click can become a click-drag range in the current frame.
       -- Ctrl/Shift navigation remains a distinct operation.
-      state.folder_drag_anchor=(not node.project_scope and not ctrl and not shift) and node.path or nil
+      state.folder_drag_anchor=(not node.project_scope and plain) and node.path or nil
       state.folder_drag_last_path=node.path
-      if err then state.notice=err end
     end
   end
   -- On a held mouse drag, the Selectable that started the drag may own the
@@ -847,14 +881,11 @@ local function draw_folder_row(ctx, model, state, row)
      r.ImGui_IsMouseDown(ctx,0) and type(r.ImGui_IsMouseDragging)=='function' and
      r.ImGui_IsMouseDragging(ctx,0) and state.folder_drag_last_path~=node.path then
     local hit=hovered
-    if type(r.ImGui_GetMousePos)=='function' and type(r.ImGui_GetItemRectMin)=='function'
+    if type(r.ImGui_IsMouseHoveringRect)=='function' and type(r.ImGui_GetItemRectMin)=='function'
        and type(r.ImGui_GetItemRectMax)=='function' then
-      local mx,my=r.ImGui_GetMousePos(ctx)
       local x1,y1=r.ImGui_GetItemRectMin(ctx)
       local x2,y2=r.ImGui_GetItemRectMax(ctx)
-      if mx and my and x1 and y1 and x2 and y2 then
-        hit=mx>=x1 and mx<=x2 and my>=y1 and my<=y2
-      end
+      hit=r.ImGui_IsMouseHoveringRect(ctx,x1,y1,x2,y2,true)
     end
     if hit then
       local paths=M.folder_range(state.folder_visible_paths or {},state.folder_drag_anchor,node.path)
@@ -883,10 +914,11 @@ local function draw_folder_row(ctx, model, state, row)
     left_text_right(ctx,count,selected or hovered)
   end
   r.ImGui_PopID(ctx)
+  return row_y
 end
 
 local draw_left_item_selectable
-local function draw_folders(ctx,model,state)
+local function draw_folders(ctx,model,state,geometry)
   local r=reaper
   toggle_state=state
   if type(r.ImGui_IsMouseDown)=='function' and not r.ImGui_IsMouseDown(ctx,0) then
@@ -949,6 +981,7 @@ local function draw_folders(ctx,model,state)
     draw_folder_row=draw_folder_row,
   })
   begin_left_row(ctx,row_h)
+  geometry.root_y=select(2,r.ImGui_GetCursorScreenPos(ctx))+geometry.scroll-geometry.top
   -- The library root is a separate collapsible tree branch, parallel to
   -- Current Project. Its label still selects the normal Library index.
   local root_expanded=(state.layout_profiles or {}).database_folders_expanded~=false
@@ -979,10 +1012,6 @@ local function draw_folders(ctx,model,state)
   end
   r.ImGui_PopID(ctx)
   r.ImGui_SameLine(ctx,0,3)
-  local all_selected=model.folder_filter==nil
-  for _,b in ipairs(state.filter_blocks or {}) do
-    if not b.search_only and (b.kind=='project' or (b.kind=='folder' and b.project_only)) then all_selected=false;break end
-  end
   local all_color=false
   if r.ImGui_PushStyleColor and r.ImGui_Col_Text then
     r.ImGui_PushStyleColor(ctx,r.ImGui_Col_Text(),0xA9DFFBFF)
@@ -1002,12 +1031,8 @@ local function draw_folders(ctx,model,state)
   if native_header>0 then r.ImGui_PopStyleColor(ctx,native_header) end
   if all_color then r.ImGui_PopStyleColor(ctx,1) end
   local all_hovered=r.ImGui_IsItemHovered and r.ImGui_IsItemHovered(ctx) or false
-  if all_activated then
-    local _,err=Chips.select_folder(state,model,nil)
-    state.folder_drag_anchor=nil
-    state.folder_anchor_path=nil
-    if err then state.notice=err end
-  end
+  if all_activated then select_database_root(model,state) end
+  local all_selected=is_database_root_selected(model,state)
   highlight_left_row(ctx,all_selected,all_hovered,state)
   r.ImGui_TableSetColumnIndex(ctx,1)
   center_left_cell(ctx,row_h)
@@ -1063,6 +1088,7 @@ local function draw_folders(ctx,model,state)
   end
 
   local visible_rows=visible_folder_rows(state,roots)
+  geometry.tree=state._visible_folder_cache
   if state.pending_folder_reveal then
     -- The folder list is not the top of this scrolling child (Favorites and
     -- Collections sit above it), so measure where the rows actually start
@@ -1091,11 +1117,19 @@ local function draw_folders(ctx,model,state)
       state.folder_reveal_pending=nil
     end
   end
+  local first_y,first_index
   local function draw_row(i)
     local row=visible_rows[i]
     if row then
-      draw_folder_row(ctx,model,state,{node=row.node,depth=(row.depth or 0)+1,
-        has_children=row.has_children,siblings=row.siblings})
+      local y=draw_folder_row(ctx,model,state,{node=row.node,depth=row.depth+1,
+        has_children=row.has_children,siblings=row.siblings},not geometry.pitch)
+      if y then
+        if not first_y then first_y,first_index=y,i
+        elseif i>first_index and y>first_y then
+          geometry.pitch=(y-first_y)/(i-first_index)
+          geometry.first_y=first_y+geometry.scroll-geometry.top-(first_index-1)*geometry.pitch
+        end
+      end
       local wanted=state.folder_reveal_pending
       if wanted and tostring(row.node.path or ''):gsub('\\','/'):lower()==wanted then
         if type(r.ImGui_SetScrollHereY)=='function' then r.ImGui_SetScrollHereY(ctx,0.4) end
@@ -1115,6 +1149,8 @@ local function draw_folders(ctx,model,state)
       r.ImGui_TextDisabled(ctx,'Showing first 500 folders (ListClipper unavailable)')
     end
   end
+  geometry.first_y=geometry.first_y or (first_y and first_y+geometry.scroll-geometry.top)
+  geometry.pitch=geometry.pitch or row_h
   end_left_table(ctx)
 end
 
@@ -1251,13 +1287,136 @@ local LEFT_SECTION_HELPERS={
 local draw_favorites=FavoriteSection.bind(LEFT_SECTION_HELPERS)
 local draw_collections=CollectionSection.bind(LEFT_SECTION_HELPERS)
 local draw_history=HistorySection.bind(LEFT_SECTION_HELPERS)
+
+local function pinned_folder_limit(height,pitch)
+  return math.max(1,math.floor(height/pitch)-1) -- Leave space to scroll the real tree.
+end
+
+local function folder_row_y(geometry,row)
+  return geometry.first_y+(row.index-1)*geometry.pitch
+end
+
+local function pinned_folder_rows(state,previous,scroll,height)
+  if not previous or not previous.root_y or scroll<=0 or previous.root_y>scroll then return end
+  local pitch=previous.pitch
+  local limit=pinned_folder_limit(height,pitch)
+  local rows={false} -- Database Folder is the synthetic root.
+  local tree=state.layout_profiles.database_folders_expanded~=false and previous.tree
+  if not tree or not previous.first_y or limit==1 then return rows end
+
+  local selected
+  local blocks=state.filter_blocks or {}
+  for i=#blocks,1,-1 do
+    local b=blocks[i]
+    if b.kind=='folder' and not (b.project_only or b.unreal_only or b.search_only) then
+      selected=tree.by_path[folder_path_key(b.path)]
+      if selected then break end
+    end
+  end
+  local chain={}
+  while selected do
+    chain[#chain+1]=selected
+    selected=selected.parent
+  end
+  for i=#chain,1,-1 do
+    local row=chain[i]
+    local natural_y=folder_row_y(previous,row)
+    if natural_y>scroll+math.min(#rows,limit-1)*pitch then break end
+    if #rows==limit then table.remove(rows,2) end
+    rows[#rows+1]=row
+  end
+  return rows
+end
+
+local function draw_pinned_folders(ctx,model,state,rows,x,top,right,pitch)
+  local r=reaper
+  local dl=r.ImGui_GetWindowDrawList(ctx)
+  local colors=Palette.get(state)
+  local bottom=top+#rows*pitch
+  local root_color=colors.light and colors.text or ROOT_TEXT_COLOR
+  -- Hit-test the overlay in screen space so it adds nothing to the scroll range.
+  local window_hovered=r.ImGui_IsWindowHovered(ctx)
+  local clicked=window_hovered and r.ImGui_IsMouseClicked(ctx,0)
+  local clicked_row
+  r.ImGui_DrawList_PushClipRect(dl,x,top,right,bottom,true)
+  r.ImGui_DrawList_AddRectFilled(dl,x,top,right,bottom,colors.surface)
+  for i,row in ipairs(rows) do
+    local y=top+(i-1)*pitch
+    local hovered=window_hovered and r.ImGui_IsMouseHoveringRect(ctx,x,y,right,y+pitch,true)
+    if hovered and clicked then
+      if row then select_folder_node(ctx,model,state,row.node)
+      else select_database_root(model,state) end
+      clicked_row=row
+    end
+    local selected
+    if row then selected=is_folder_selected(model,state,row.node.path)
+    else selected=is_database_root_selected(model,state) end
+    if selected or hovered then
+      r.ImGui_DrawList_AddRectFilled(dl,x,y,right,y+pitch,selected and colors.selected or colors.hovered)
+    end
+    local label,label_x,color='Database Folder',x+LEFT_ITEM_INDENT,root_color
+    if row then
+      local node=row.node
+      label=Aliases.get(state.folder_aliases,node.path,node.name~='' and node.name or node.path)
+      label_x=label_x+23+(i-1)*14
+      color=colors.text
+    else
+      local size=math.min(18,pitch-4)
+      if Icons.draw(ctx,state,'folder_database',label_x,y+(pitch-size)*0.5,size,nil,false,color) then
+        label_x=label_x+23
+      end
+    end
+    local _,text_h=r.ImGui_CalcTextSize(ctx,label)
+    r.ImGui_DrawList_AddText(dl,label_x,y+(pitch-text_h)*0.5,color,label)
+  end
+  r.ImGui_DrawList_AddLine(dl,x,bottom-1,right,bottom-1,colors.grid)
+  r.ImGui_DrawList_PopClipRect(dl)
+  return clicked_row
+end
+
+local function scroll_to_pinned_folder(ctx,state,geometry,height,clicked_row)
+  local target_y=geometry.root_y
+  local inset=height*0.4
+  if clicked_row then
+    local row=geometry.tree and geometry.tree.by_path[folder_path_key(clicked_row.node.path)]
+    if not row or not geometry.first_y then return end
+    target_y=folder_row_y(geometry,row)
+    -- Keep the original row below any ancestors that will still be pinned.
+    local pitch=geometry.pitch
+    local ancestors=math.min(row.depth+1,pinned_folder_limit(height,pitch))
+    inset=math.max(inset,ancestors*pitch+1)
+  end
+  if not target_y then return end
+  state._folder_scroll_pending=nil
+  state.folder_reveal_pending=nil
+  state.folder_reveal_frames=nil
+  reaper.ImGui_SetScrollY(ctx,math.max(0,target_y-inset))
+end
+
 local function draw_folder_section(ctx,model,state,remaining)
   local r=reaper
   section(ctx,'FOLDER DIRECTORY',state.theme,nil,nil,'folders',state)
   local height=content_height(ctx,state.layout_profiles.left_folder_height or 245,remaining)
   local visible,child_scope=begin_section_child(ctx,'folder_tree',height)
   if visible then
-    draw_folders(ctx,model,state)
+    local x=r.ImGui_GetCursorScreenPos(ctx)
+    local _,top=r.ImGui_GetWindowPos(ctx)
+    local _,viewport_height=r.ImGui_GetWindowSize(ctx)
+    local width=r.ImGui_GetContentRegionAvail(ctx)
+    local scroll=r.ImGui_GetScrollY(ctx)
+    local previous=state._folder_row_geometry
+    local pinned=width>0 and pinned_folder_rows(state,previous,scroll,viewport_height)
+    local geometry={scroll=scroll,top=top}
+    -- Clip the table's hit targets as well as its paint behind the pinned path.
+    if pinned then r.ImGui_PushClipRect(ctx,x,top+#pinned*previous.pitch,x+width,top+viewport_height,true) end
+    draw_folders(ctx,model,state,geometry)
+    geometry.pitch=geometry.pitch or left_row_height(ctx)
+    if pinned then
+      r.ImGui_PopClipRect(ctx)
+      local clicked_row=draw_pinned_folders(ctx,model,state,pinned,x,top,x+width,previous.pitch)
+      if clicked_row~=nil then scroll_to_pinned_folder(ctx,state,geometry,viewport_height,clicked_row) end
+    end
+    state._folder_row_geometry=geometry.root_y and geometry or nil
     -- NoOpenOverItems keeps folder-specific menus independent. This popup
     -- belongs to the scrollable folder child, including its empty space.
     local flags=1

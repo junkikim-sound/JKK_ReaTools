@@ -43,6 +43,7 @@ local ViewportSafe = require('ui.window.viewport_safe')
 local StartupInit = require('ui.shell.startup_init')
 local ColdSnapshotWriter = require('ui.database.cold_snapshot_writer')
 local FocusReturn = require('ui.window.focus_return')
+local WindowLayer = require('ui.window.layer')
 local ChildWindowGuard = require('ui.components.child_window_guard')
 local WorkspaceGeometry = require('ui.layout.workspace_geometry')
 local PanelAnim = require('ui.layout.panel_anim')
@@ -1686,6 +1687,7 @@ function M.start(script_dir,options)
       FocusReturn.note_aux_closed(state,aux_before_draw,r)
       -- External -> REAPER Alt+Tab restoration remains separately opt-in.
       FocusReturn.tick(state,r)
+      WindowLayer.tick(state,r)
     end, debug.traceback)
 
     -- A failure BEFORE Begin (e.g. invalid SetNextWindowPos) must unwind

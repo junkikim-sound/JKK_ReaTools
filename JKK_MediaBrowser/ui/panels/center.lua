@@ -180,10 +180,8 @@ local function add_flag(flags, name)
   return flags
 end
 
--- no_reorder: while a column EDGE is hovered or being dragged, the header
--- under it must not start ImGui's native drag-to-reorder (that made a
--- neighbouring column jump to the other side during a width resize).
-local function table_flags(stretch_mode,managed,needs_horizontal_scroll,no_reorder)
+-- Keep Reorderable set across frames so ImGui can apply queued header moves.
+local function table_flags(stretch_mode,managed,needs_horizontal_scroll)
   local flags = 0
   local names = {
     "ImGui_TableFlags_BordersOuter",
@@ -208,9 +206,7 @@ local function table_flags(stretch_mode,managed,needs_horizontal_scroll,no_reord
   -- The browser draws its own header-only grips and persists widths in
   -- the named results profile, leaving row drags free for Marquee Select.
   if managed then names[#names+1]='ImGui_TableFlags_NoSavedSettings' end
-  for _, name in ipairs(names) do
-    if not (no_reorder and name=='ImGui_TableFlags_Reorderable') then flags = add_flag(flags, name) end
-  end
+  for _, name in ipairs(names) do flags = add_flag(flags, name) end
   return flags
 end
 
@@ -851,14 +847,14 @@ function M.draw(ctx, model, state)
   end
   state._results_palette=Palette.get(state)
   local active_profile = state.layout_profiles and LayoutProfiles.active(state.layout_profiles, "results")
-  if active_profile and state.results_profile_changed then
+  local profile_changed=active_profile and state.results_profile_changed
+  if profile_changed then
     for _, col in ipairs(model.column_config and model.column_config.columns or {}) do
       if active_profile.visible and active_profile.visible[col.id] ~= nil and not col.locked then
         col.visible = active_profile.visible[col.id]
       end
     end
     model:save_column_config()
-    model.result_sort_array_ref = nil
     state.results_profile_changed = nil
     state.results_visibility_apply_token=nil
   end
@@ -972,7 +968,8 @@ function M.draw(ctx, model, state)
   state._marquee_last_row_ref=nil
   -- A new press (including one outside the table) invalidates the previous
   -- owner. Keep a row press until AFTER all rows have handled its release.
-  if type(r.ImGui_IsMouseClicked)=='function' and r.ImGui_IsMouseClicked(ctx,0) then
+  local mouse_clicked=type(r.ImGui_IsMouseClicked)=='function' and r.ImGui_IsMouseClicked(ctx,0)
+  if mouse_clicked then
     state._result_row_press=nil
   end
   local table_x,table_y=r.ImGui_GetCursorScreenPos(ctx)
@@ -1024,13 +1021,20 @@ function M.draw(ctx, model, state)
     -- the table a NEW ImGui ID and therefore a fresh scroll position (it used to
     -- jump to the first row). Carry the previous scroll over to the new table.
     local last_scroll=state._results_last_scroll
-    if last_scroll and last_scroll.id~=draw_id and last_scroll.base==table_id
-        and not state.search_tab_scroll_pending then
+    local table_changed=last_scroll and last_scroll.id~=draw_id
+    local layout_recreated=table_changed and last_scroll.base==table_id
+    local preset_changed=profile_changed or (table_changed and not layout_recreated)
+    if layout_recreated and not state.search_tab_scroll_pending then
       state.search_tab_scroll_pending={x=last_scroll.x or 0,y=last_scroll.y or 0}
     end
     local resize_key='_absolute_drag_'..tostring(table_id):gsub('[^%w]','_')
-    local resizing_column=state[resize_key]~=nil or state._results_resize_grip_hover==true
-    if begin_table(ctx, draw_id, #columns, table_flags(proportional_columns,managed,needs_horizontal_scroll,resizing_column), available_w, available_h, inner_width) then
+    local mouse_held=not mouse_clicked and type(r.ImGui_IsMouseDown)=='function' and r.ImGui_IsMouseDown(ctx,0)
+    -- An active header drag can cross a grip. Block new moves only for a
+    -- hovered grip before the drag starts, or during a width resize.
+    local resizing_column=state[resize_key]~=nil or (state._results_resize_grip_hover==true and not mouse_held)
+    local resize_flags=resizing_column and type(r.ImGui_TableColumnFlags_NoReorder)=='function'
+      and r.ImGui_TableColumnFlags_NoReorder() or 0
+    if begin_table(ctx, draw_id, #columns, table_flags(proportional_columns,managed,needs_horizontal_scroll), available_w, available_h, inner_width) then
       table_opened = true
       if r.ImGui_GetScrollMaxY then
         state._results_has_vertical_scroll=r.ImGui_GetScrollMaxY(ctx)>0
@@ -1054,7 +1058,7 @@ function M.draw(ctx, model, state)
         ResultWaveform.scroll_can_read(state,clock,scroll_y,wheel_active))
       for col_index, column in ipairs(columns) do
         local label = tostring(column.label or column.key) .. "##column_" .. tostring(column.id or column.key)
-        local flags=column_flags(column,proportional_columns)
+        local flags=column_flags(column,proportional_columns) | resize_flags
         -- Resize commits rotate the in-memory table ID to apply fixed widths.
         -- Seed its sort specification from the model so resize never silently
         -- resets a user's chosen metadata sort to the first column.
@@ -1173,11 +1177,20 @@ function M.draw(ctx, model, state)
       -- Sort the currently filtered results, never the database's source array.
       if type(r.ImGui_TableNeedSort) == "function" and type(r.ImGui_TableGetColumnSortSpecs) == "function" then
         local need_sort, has_specs = r.ImGui_TableNeedSort(ctx)
+        -- A fresh table reports its seeded sort as dirty. A column layout
+        -- change alone must not sort the same results or reset navigation.
+        if layout_recreated or preset_changed then need_sort=false end
         if state.result_sort_deferred and not has_specs then
           state.result_sort_deferred = nil
           if state.result_busy_label == "Sorting..." then state.result_busy_label = nil end
         end
         local forced=state.search_navigation_sort_override
+        -- A preset can hide the sorted column or restore different native
+        -- specs. Keep the current result order until a real header click.
+        if preset_changed and forced==nil and not state.result_sort_deferred then
+          forced=model.result_sort or false
+          state.search_navigation_sort_override=forced
+        end
         if state.search_navigation_sort_grace then
           -- First table draw after Back/Forward/tab-switch may report its
           -- native settings as changed; that is not a user header click.
@@ -1393,6 +1406,11 @@ function M.draw(ctx, model, state)
     end
   end, debug.traceback)
 
+  -- A native assertion can destroy the context before Lua unwinds.
+  if not ok and type(r.ImGui_ValidatePtr)=='function' then
+    local checked,valid=pcall(r.ImGui_ValidatePtr,ctx,'ImGui_Context*')
+    if not checked or not valid then error(draw_error, 0) end
+  end
   if table_opened then
       pcall(r.ImGui_EndTable, ctx)
   end

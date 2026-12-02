@@ -1,7 +1,7 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
 --   Add a JKK Profiler launcher button to the toolbar (next to Visualizer) and its icon.
 --   Update TrackTool controller

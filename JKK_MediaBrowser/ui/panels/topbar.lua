@@ -643,6 +643,7 @@ function M.draw_controls(ctx,model,state)
   -- keeps the strip vertically centered without changing theme child BG.
   local task=state.db_update_task
   local scan=state.db_edit_rescan_task
+  local applying=scan and scan.sqlite_apply
   local path_edit=state.db_edit_path_task
   local queue=state.db_edit_cache_queue
   local reload=state.db_index_reload_task or state.db_edit_pending_auto_reload
@@ -671,6 +672,7 @@ function M.draw_controls(ctx,model,state)
     local text_h=tonumber(r.ImGui_GetTextLineHeight and r.ImGui_GetTextLineHeight(ctx)) or 16
 
     local title=task and (DatabaseUpdate.status(task) or 'Building...')
+      or applying and (applying.i>applying.total and T('Finalizing scan results...') or T('Applying scan results...'))
       or scan and Editor.status(scan)
       or path_edit and ('Updating DB source path ('..tostring(path_edit.stage or 'working')..')...')
        or queue and (queue.paths and string.format('Preparing caches: %d / %d',
@@ -678,18 +680,21 @@ function M.draw_controls(ctx,model,state)
          or string.format('Preparing caches: %d files',#queue.entries))
       or (reload and (type(reload)=='table' and reload.status or 'Updating search index...'))
       or result_title
-    title=M.ellipsize_progress_text(ctx,title,label_w-5)
+    local visible_title=M.ellipsize_progress_text(ctx,title,label_w-5)
+    local can_show_title=title and title~=visible_title and r.ImGui_IsItemHovered
 
     -- 1. 텍스트: strip_h 기준 완전 세로 중앙
     if r.ImGui_SetCursorPosX then r.ImGui_SetCursorPosX(ctx,x) end
     if r.ImGui_SetCursorPosY then r.ImGui_SetCursorPosY(ctx,start_y-lift+math.floor((strip_h-text_h)*0.5)) end
-    r.ImGui_Text(ctx,title)
+    r.ImGui_Text(ctx,visible_title)
+    local title_hovered=can_show_title and r.ImGui_IsItemHovered(ctx)
 
     -- 2. 프로그레스 바: strip_h 기준 완전 세로 중앙
     r.ImGui_SameLine(ctx,0,0)
     if r.ImGui_SetCursorPosX then r.ImGui_SetCursorPosX(ctx,x+label_w+gap) end
     if r.ImGui_SetCursorPosY then r.ImGui_SetCursorPosY(ctx,start_y-lift+math.floor((strip_h-bar_h)*0.5)) end
     local fraction=task and DatabaseUpdate.progress(task)
+      or applying and math.min(.99,(applying.i-1)/math.max(1,applying.total))
       or scan and Editor.progress(scan)
       or path_edit and ((path_edit.stage=='committing') and .98
         or .90*math.min(1,(path_edit.source and path_edit.source:seek() or path_edit.source_bytes or 0)
@@ -700,17 +705,31 @@ function M.draw_controls(ctx,model,state)
        or (not task and not scan and not queue and not path_edit) and 'Working...'
       or string.format('~%d%%',math.floor(fraction*100))
     if task then overlay=string.format('%d%%',math.floor(fraction*100)) end
+    if applying then overlay=string.format('%d / %d',applying.i-1,applying.total) end
     if type(r.ImGui_ProgressBar)=='function' then
       r.ImGui_ProgressBar(ctx,fraction,progress_w,bar_h,overlay)
     else
       r.ImGui_Text(ctx,overlay)
+    end
+    if can_show_title and (title_hovered or r.ImGui_IsItemHovered(ctx)) then
+      if r.ImGui_BeginTooltip and r.ImGui_EndTooltip and r.ImGui_PushTextWrapPos
+        and r.ImGui_PopTextWrapPos then
+        if r.ImGui_BeginTooltip(ctx) then
+          r.ImGui_PushTextWrapPos(ctx,r.ImGui_GetCursorPosX(ctx)+text_h*30)
+          r.ImGui_Text(ctx,title)
+          r.ImGui_PopTextWrapPos(ctx)
+          r.ImGui_EndTooltip(ctx)
+        end
+      elseif r.ImGui_SetTooltip then
+        r.ImGui_SetTooltip(ctx,title)
+      end
     end
 
     -- 3. Cancel 버튼: strip_h 기준 완전 세로 중앙
     r.ImGui_SameLine(ctx,0,0)
     if r.ImGui_SetCursorPosX then r.ImGui_SetCursorPosX(ctx,x+label_w+gap+progress_w+gap) end
     if r.ImGui_SetCursorPosY then r.ImGui_SetCursorPosY(ctx,start_y-lift+math.floor((strip_h-btn_h)*0.5)) end
-    local can_cancel=task_active and (task or scan or queue or path_edit)
+    local can_cancel=task_active and not applying and (task or scan or queue or path_edit)
       or (not task_active and sorting and model.cancel_result_work)
     local disabled=not can_cancel and r.ImGui_BeginDisabled and r.ImGui_EndDisabled
     if disabled then r.ImGui_BeginDisabled(ctx,true) end

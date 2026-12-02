@@ -4,6 +4,7 @@
 -- modified. This list is discarded on a new REAPER session or real search.
 local Indexer=require('database.search.indexer')
 local M={}
+local HYDRATE_BATCH=100
 local function key(path) return Indexer.normalize_path(path,true) end
 function M.has(state,id)
   return state and state._rescan_new_tabs and state._rescan_new_tabs[id]~=nil or false
@@ -35,8 +36,30 @@ function M.apply(state,model,id)
   if not view then return nil end
   local results={}
   local matched={}
-  if model.engine=='sqlite' then
-    -- Look up each new path (few) instead of walking every library row.
+  if model.engine=='sqlite' and view.member_ids then
+    local sqlite=model.sqlite
+    local hydrate=require('database.sqlite.result_set').hydrate
+    -- Read the committed rows by ID. Insertion order is library sequence order.
+    for first=1,#view.member_ids,HYDRATE_BATCH do
+      local ids={}
+      for i=first,math.min(first+HYDRATE_BATCH-1,#view.member_ids) do
+        ids[#ids+1]=view.member_ids[i]
+      end
+      local items,err=hydrate(sqlite.catalog.db,ids,sqlite.order)
+      if not items then return nil,err end
+      for _,member_id in ipairs(ids) do
+        local item=items[member_id]
+        if item and sqlite.loaded_set[item.library_id] then
+          local path=key(item.path)
+          if view.paths[path] and not matched[path] then
+            results[#results+1]=item
+            matched[path]=true
+          end
+        end
+      end
+    end
+  elseif model.engine=='sqlite' then
+    -- A FileList-based reload may replace the member IDs.
     for path in pairs(view.paths) do
       for _,item in ipairs(model.index.path_to_items[path] or {}) do
         if not matched[path] then results[#results+1]=item;matched[path]=true end
@@ -57,6 +80,7 @@ function M.apply(state,model,id)
       matched[path]=true
     end
   end
+  if model.cancel_result_work then model:cancel_result_work() end
   view.count=#results
   model.results=results
   model.base_items=results
@@ -72,7 +96,7 @@ function M.apply(state,model,id)
   state.suppress_initial_autoplay=true
   return results
 end
-function M.show(state,model,new_paths)
+function M.show(state,model,new_paths,member_ids)
   if not (model and model.index and type(new_paths)=='table') then
     return nil,'No completed scan results'
   end
@@ -94,9 +118,9 @@ function M.show(state,model,new_paths)
   local paths={}
   for _,path in ipairs(new_paths) do paths[key(path)]=true end
   state._rescan_new_tabs=state._rescan_new_tabs or {}
-  state._rescan_new_tabs[slot.id]={paths=paths,count=0}
-  local results=M.apply(state,model,slot.id)
+  state._rescan_new_tabs[slot.id]={paths=paths,member_ids=member_ids,count=0}
+  local results,apply_error=M.apply(state,model,slot.id)
   if type(state.save_layout_profiles)=='function' then state.save_layout_profiles() end
-  return results
+  return results,apply_error
 end
 return M

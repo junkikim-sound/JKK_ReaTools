@@ -251,7 +251,7 @@ local function start_queue(state,model,targets,after)
   end
   if not targets or #targets==0 then return nil,T('Select at least one database') end
   s.queue={entries=targets,index=1,after=after or 'settings',model=model}
-  s.status=T('Starting database transfer...')
+  s.status=after=='export' and T('Starting database transfer...') or 'Importing database...'
   if after=='export' then s.export_status=s.status else s.import_status=s.status end
   return true
 end
@@ -278,7 +278,7 @@ function M.tick(state,model)
         s.selected={};s.confirm=nil
         local ok,err=reload_model(state,model,filename,function(ready,why)
           if ready then
-            s.status=T('Imported %d JKK databases.'):format(count)
+            s.status=('Imported %d JKK databases.'):format(count)
             s.import_status=s.status
             if after=='setup' then s.step=2 end
           else
@@ -286,7 +286,7 @@ function M.tick(state,model)
             s.import_status=s.status
           end
         end)
-        s.status=ok and T('Imported DB files. Building the browser index...') or (T('Import complete; index reload could not start: ')..info(err))
+        s.status=ok and 'Building the browser index...' or (T('Import complete; index reload could not start: ')..info(err))
         s.import_status=s.status
       end
       return
@@ -348,8 +348,13 @@ function M.tick(state,model)
   else
     local t=s.transfer
     local percent=t.bytes>0 and 100*t.copied/t.bytes or 0
-    if entry.foreign_kind then s.status=T('Importing database: %.1f%%'):format(percent)
-    else s.status=T('Copying database %d/%d: %.1f%%'):format(q.index,#q.entries,percent) end
+    if q.after=='export' then
+      s.status=T('Copying database %d/%d: %.1f%%'):format(q.index,#q.entries,percent)
+    elseif #q.entries>1 then
+      s.status=('Importing database %d/%d: %.1f%%'):format(q.index,#q.entries,percent)
+    else
+      s.status=('Importing database: %.1f%%'):format(percent)
+    end
     if q.after=='export' then s.export_status=s.status else s.import_status=s.status end
   end
 end
@@ -549,13 +554,12 @@ local function export_picker(ctx,state,model)
     r.ImGui_TextWrapped(ctx,s.export_status)
   end
 end
-local function show_picker(ctx,s,kind,title)
-  s.picker={kind=kind,title=title}
-  reaper.ImGui_OpenPopup(ctx,title)
+local function request_picker(s,kind,title)
+  s.picker={kind=kind,title=title,pending=true}
 end
 
-local function choose_foreign(ctx,s,kind,label)
-  local accepted,path=reaper.GetUserFileNameForRead('',T('Choose a %s database'):format(label),'')
+local function choose_foreign(s,kind,label)
+  local accepted,path=reaper.GetUserFileNameForRead('',('Choose a %s database'):format(label),'')
   if not accepted or not path or path=='' then return end
   local preview,err=require('database.sqlite.foreign_catalog').inspect(kind,path)
   if not preview then
@@ -563,56 +567,96 @@ local function choose_foreign(ctx,s,kind,label)
     return
   end
   s.foreign={kind=kind,path=path,preview=preview}
-  show_picker(ctx,s,'foreign',T('Import from %s'):format(label))
+  request_picker(s,'foreign','Import from '..label)
+end
+
+local function foreign_centered_text(ctx,text)
+  local r=reaper
+  local width=r.ImGui_CalcTextSize(ctx,text)
+  centered_row(ctx,width)
+  r.ImGui_TextWrapped(ctx,text)
+end
+
+local function draw_foreign_volumes(ctx,volumes)
+  local r=reaper
+  local can_browse=type(r.JS_Dialog_BrowseForFolder)=='function'
+  local browse_label='Browse...'
+  local frame_padding=r.ImGui_GetStyleVar(ctx,r.ImGui_StyleVar_FramePadding())
+  local spacing_x,spacing_y=r.ImGui_GetStyleVar(ctx,r.ImGui_StyleVar_ItemSpacing())
+  local browse_width=r.ImGui_CalcTextSize(ctx,browse_label)+2*frame_padding+2
+  local row_height=r.ImGui_GetTextLineHeightWithSpacing(ctx)+r.ImGui_GetFrameHeightWithSpacing(ctx)
+  local height=math.min(IMPORT_EXPORT_TABLE_HEIGHT,math.ceil(#volumes*row_height-spacing_y))
+  if r.ImGui_BeginChild(ctx,'##foreign_volumes',0,height,0,r.ImGui_WindowFlags_NoBackground()) then
+    for i,volume in ipairs(volumes) do
+      r.ImGui_PushID(ctx,i)
+      foreign_centered_text(ctx,('%s (%d)'):format(volume.path,volume.count))
+      local row_width=math.max(1,(r.ImGui_GetContentRegionAvail(ctx)))
+      local show_browse=can_browse and row_width>browse_width+spacing_x+24
+      r.ImGui_SetNextItemWidth(ctx,show_browse and row_width-browse_width-spacing_x or row_width)
+      local changed,value=r.ImGui_InputText(ctx,'##target_folder',volume.target)
+      if changed then volume.target=value end
+      if show_browse then
+        r.ImGui_SameLine(ctx,0,spacing_x)
+        if r.ImGui_Button(ctx,browse_label,browse_width) then
+          local accepted,folder=r.JS_Dialog_BrowseForFolder('Choose audio folder',volume.target,'')
+          if accepted and accepted~=0 and type(folder)=='string' and folder~='' then volume.target=folder end
+        end
+      end
+      r.ImGui_PopID(ctx)
+    end
+    r.ImGui_EndChild(ctx)
+  end
 end
 
 local function foreign_picker(ctx,state,model,setup)
   local r=reaper;local s=fresh(state);local foreign=s.foreign
-  r.ImGui_TextWrapped(ctx,foreign.path:match('[^/\\]+$') or foreign.path)
-  r.ImGui_Text(ctx,T('%d records'):format(foreign.preview.total))
+  local filename=foreign.path:match('[^/\\]+$') or foreign.path
   local volumes=foreign.preview.volumes
-  if #volumes>0 then
-    r.ImGui_TextWrapped(ctx,T('Map source volumes to audio folders on this computer. Empty mappings keep the stored path.'))
-    local visible=r.ImGui_BeginChild(ctx,'##foreign_volumes',0,math.min(215,#volumes*52+8),0)
-    if visible then
-      for i,volume in ipairs(volumes) do
-        r.ImGui_PushID(ctx,i)
-        r.ImGui_Text(ctx,('%s (%d)'):format(volume.path,volume.count))
-        local can_browse=type(r.JS_Dialog_BrowseForFolder)=='function'
-        r.ImGui_SetNextItemWidth(ctx,can_browse and -90 or -1)
-        local changed,value=r.ImGui_InputText(ctx,'##target_folder',volume.target)
-        if changed then volume.target=value end
-        if can_browse then
-          r.ImGui_SameLine(ctx)
-          if r.ImGui_Button(ctx,T('Browse…')) then
-            local accepted,folder=r.JS_Dialog_BrowseForFolder(T('Choose audio folder'),volume.target,'')
-            if accepted and accepted~=0 and type(folder)=='string' and folder~='' then volume.target=folder end
-          end
-        end
-        r.ImGui_PopID(ctx)
-      end
-      r.ImGui_EndChild(ctx)
+
+  local flags=r.ImGui_ChildFlags_AutoResizeY() | r.ImGui_ChildFlags_AlwaysUseWindowPadding()
+  r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_WindowPadding(),8,6)
+  local visible=r.ImGui_BeginChild(ctx,'##foreign_import_details',0,0,flags)
+  r.ImGui_PopStyleVar(ctx)
+  if visible then
+    local theme=state.theme
+    local accent=theme and type(theme.PushText)=='function' and type(theme.PopText)=='function'
+    if accent then theme.PushText(ctx,'accent') end
+    foreign_centered_text(ctx,filename)
+    if accent then theme.PopText(ctx) end
+    foreign_centered_text(ctx,T('%d records'):format(foreign.preview.total))
+    if #volumes>0 then
+      foreign_centered_text(ctx,T('Map source volumes to audio folders on this computer.'))
+      foreign_centered_text(ctx,T('Leave blank to use the stored path.'))
+      draw_foreign_volumes(ctx,volumes)
     end
+    r.ImGui_EndChild(ctx)
   end
-  if action(ctx,state,T('Import database'),0,30) then
+
+  r.ImGui_Spacing(ctx)
+  centered_row(ctx,PICKER_BUTTON_W)
+  if action(ctx,state,'Import database',PICKER_BUTTON_W,30) then
     local mappings,err=require('database.sqlite.foreign_catalog').path_mappings(volumes)
     if mappings then
-      local base=(foreign.path:match('[^/\\]+$') or foreign.path):gsub('%.[^%.]+$','')
-      local filename=Store.unique_name(base)
-      local dest=Store.root()..package.config:sub(1,1)..filename
+      local name=Store.unique_name((filename:gsub('%.[^%.]+$','')))
+      local dest=Store.root()..package.config:sub(1,1)..name
       local _
       _,err=start_queue(state,model,{{source=foreign.path,dest=dest,direction='import',
-        catalog_import=filename,foreign_kind=foreign.kind,preview=foreign.preview}},setup and 'setup' or 'settings')
+        catalog_import=name,foreign_kind=foreign.kind,preview=foreign.preview}},setup and 'setup' or 'settings')
     end
     if err then s.import_status=info(err);s.status=s.import_status end
   end
-  if not s.queue and s.import_status~='' then r.ImGui_TextWrapped(ctx,s.import_status) end
+  if not s.queue and s.import_status~='' then foreign_centered_text(ctx,s.import_status) end
 end
 
 local function draw_transfer_picker(ctx,state,model,setup)
   local r=reaper;local s=fresh(state)
   local picker=s.picker
   if not picker then return end
+  -- Open in the same ImGui ID scope that renders the modal.
+  if picker.pending then
+    r.ImGui_OpenPopup(ctx,picker.title)
+    picker.pending=nil
+  end
   r.ImGui_SetNextWindowSize(ctx,500,0,r.ImGui_Cond_Appearing())
   -- The modal captures these colors when it begins: dark dim behind it (not
   -- the theme's light gray) and the regular window background, not PopupBg.
@@ -648,6 +692,26 @@ local function draw_transfer_picker(ctx,state,model,setup)
   if open==false or not r.ImGui_IsPopupOpen(ctx,picker.title) then s.foreign=nil;s.picker=nil end
 end
 
+local function draw_transfer_status(ctx,state,s)
+  local r=reaper
+  if s.queue and s.queue.after~='export' then
+    r.ImGui_AlignTextToFramePadding(ctx)
+    r.ImGui_Text(ctx,s.status)
+    r.ImGui_SameLine(ctx)
+    if r.ImGui_Button(ctx,'Cancel transfer') then
+      M.cancel_pending(state)
+      s.status='Import cancelled.'
+      s.import_status=s.status
+    end
+    return
+  end
+  if s.status~='' then r.ImGui_TextWrapped(ctx,s.status) end
+  if s.queue and r.ImGui_Button(ctx,T('Cancel transfer')) then
+    M.cancel_pending(state)
+    s.status=T('Transfer cancelled.')
+  end
+end
+
 local function draw_import_export(ctx,state,model,setup)
   local r=reaper;local s=fresh(state)
   heading(ctx,state,setup and 'STEP 1 - IMPORT DATABASE' or T('Import database'))
@@ -658,8 +722,8 @@ local function draw_import_export(ctx,state,model,setup)
     -- after reserving room for the lines drawn below it.
     local _,avail_h=r.ImGui_GetContentRegionAvail(ctx)
     local line_h=r.ImGui_GetTextLineHeightWithSpacing and r.ImGui_GetTextLineHeightWithSpacing(ctx) or 20
-    local below=(not sqlite and line_h or 0)+(s.status~='' and line_h or 0)
-      +(s.queue and line_h+8 or 0)
+    local status_h=s.queue and r.ImGui_GetFrameHeightWithSpacing(ctx) or (s.status~='' and line_h or 0)
+    local below=(not sqlite and line_h or 0)+status_h
     local offset=math.floor(((tonumber(avail_h) or 0)-30-below)*0.5)
     if offset>0 and r.ImGui_SetCursorPosY and r.ImGui_GetCursorPosY then
       r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)+offset)
@@ -671,18 +735,18 @@ local function draw_import_export(ctx,state,model,setup)
   if r.ImGui_Button(ctx,'REAPER',IMPORT_SOURCE_BUTTON_W,30) then
     refresh_native(s)
     s.selected={};s.import_status='';s.status=''
-    show_picker(ctx,s,'reaper','Import from REAPER')
+    request_picker(s,'reaper','Import from REAPER')
   end
   if not sqlite then r.ImGui_BeginDisabled(ctx,true) end
   r.ImGui_SameLine(ctx,0,IMPORT_SOURCE_BUTTON_GAP)
   if r.ImGui_Button(ctx,'Soundminer',IMPORT_SOURCE_BUTTON_W,30) then
     s.import_status='';s.status=''
-    choose_foreign(ctx,s,'soundminer','Soundminer')
+    choose_foreign(s,'soundminer','Soundminer')
   end
   r.ImGui_SameLine(ctx,0,IMPORT_SOURCE_BUTTON_GAP)
   if r.ImGui_Button(ctx,'BaseHead',IMPORT_SOURCE_BUTTON_W,30) then
     s.import_status='';s.status=''
-    choose_foreign(ctx,s,'basehead','BaseHead')
+    choose_foreign(s,'basehead','BaseHead')
   end
   if not sqlite then
     r.ImGui_EndDisabled(ctx)
@@ -692,16 +756,12 @@ local function draw_import_export(ctx,state,model,setup)
     r.ImGui_Spacing(ctx)
     if r.ImGui_Button(ctx,T('Export to REAPER'),0,30) then
       s.export_selected={};s.export_confirm=false;s.export_status='';s.status=''
-      show_picker(ctx,s,'export',T('Export to REAPER'))
+      request_picker(s,'export',T('Export to REAPER'))
     end
   end
   if busy then r.ImGui_EndDisabled(ctx) end
   draw_transfer_picker(ctx,state,model,setup)
-  if s.status~='' then r.ImGui_TextWrapped(ctx,s.status) end
-  if s.queue and r.ImGui_Button(ctx,T('Cancel transfer')) then
-    M.cancel_pending(state)
-    s.status=T('Transfer cancelled.')
-  end
+  draw_transfer_status(ctx,state,s)
 end
 local function columns_step(ctx,state,model,setup)
   local r=reaper;local s=fresh(state)
@@ -1109,19 +1169,19 @@ local function database_settings(ctx,state,model)
     if r.ImGui_Button(ctx,'REAPER',import_button_w,button_h) then
       refresh_native(s)
       s.selected={};s.import_status='';s.status=''
-      show_picker(ctx,s,'reaper','Import from REAPER')
+      request_picker(s,'reaper','Import from REAPER')
     end
     local sqlite=catalog_mode(model)
     if not sqlite then r.ImGui_BeginDisabled(ctx,true) end
     r.ImGui_SameLine(ctx,0,button_gap)
     if r.ImGui_Button(ctx,'Soundminer',import_button_w,button_h) then
       s.import_status='';s.status=''
-      choose_foreign(ctx,s,'soundminer','Soundminer')
+      choose_foreign(s,'soundminer','Soundminer')
     end
     r.ImGui_SameLine(ctx,0,button_gap)
     if r.ImGui_Button(ctx,'BaseHead',import_button_w,button_h) then
       s.import_status='';s.status=''
-      choose_foreign(ctx,s,'basehead','BaseHead')
+      choose_foreign(s,'basehead','BaseHead')
     end
     if not sqlite then r.ImGui_EndDisabled(ctx) end
     if busy then r.ImGui_EndDisabled(ctx) end
@@ -1132,18 +1192,14 @@ local function database_settings(ctx,state,model)
     if busy then r.ImGui_BeginDisabled(ctx,true) end
     if r.ImGui_Button(ctx,'Export to REAPER',value_w,button_h) then
       s.export_selected={};s.export_confirm=false;s.export_status='';s.status=''
-      show_picker(ctx,s,'export',T('Export to REAPER'))
+      request_picker(s,'export',T('Export to REAPER'))
     end
     if busy then r.ImGui_EndDisabled(ctx) end
     Grid.finish(ctx)
   end
   draw_transfer_picker(ctx,state,model,false)
   local s=fresh(state)
-  if s.status~='' then r.ImGui_TextWrapped(ctx,s.status) end
-  if s.queue and r.ImGui_Button(ctx,T('Cancel transfer')) then
-    M.cancel_pending(state)
-    s.status=T('Transfer cancelled.')
-  end
+  draw_transfer_status(ctx,state,s)
 end
 
 function M.draw_settings(ctx,state,model)

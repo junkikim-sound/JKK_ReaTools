@@ -255,6 +255,11 @@ local function cache_queue_tick(state,model)
     state.db_edit_report=state.db_edit_report..' Cache build failed: '..tostring(why)
   end
 end
+function M.rescan_apply_status(job)
+  if job.i>job.total then return T('Finalizing scan results in the database...') end
+  return T('Applying scan results to the database (%d / %d)...'):format(job.i-1,job.total)
+end
+
 function M.tick(state,model)
   -- Path edits are cooperative and must NEVER trigger a rescan or index reload.
   local path_task=state.db_edit_path_task
@@ -340,6 +345,7 @@ function M.tick(state,model)
       local newly_registered=state._db_rescan_new_paths
       local job,why=IndexReload.start(state,model,{
         discard_search=false,clear_search=false,mode='reload',
+        skip_catalog_backup=pending.skip_catalog_backup,
         on_finish=function(success,err)
           local report=state._db_rescan_final_result or state.db_edit_report
             or 'Rescan completed.'
@@ -348,7 +354,7 @@ function M.tick(state,model)
             state._db_rescan_new_paths=nil
             if newly_registered then
               local ok_show,show_error=require('ui.database.rescan_new_results').show(
-                state,model,newly_registered)
+                state,model,newly_registered,pending.new_member_ids)
               if not ok_show then
                 report=report..T(' New-file view unavailable: ')..tostring(show_error)
               end
@@ -412,8 +418,7 @@ function M.tick(state,model)
     if task.sqlite_apply and not task.sqlite_applied then
       local status,why=Engine.rescan_apply_step(task.sqlite_apply,0.008)
       if status=='running' then
-        local job=task.sqlite_apply
-        state.db_edit_report=(T('Applying scan results to the database (%d / %d)...')):format(job.i-1,job.total)
+        state.db_edit_report=M.rescan_apply_status(task.sqlite_apply)
         return
       end
       task.sqlite_applied=true
@@ -464,7 +469,11 @@ function M.tick(state,model)
       -- Editor adds to new_paths ONLY when the previous MediaDB had no
       -- matching FILE record; changed metadata never counts as new.
       state._db_rescan_new_paths=task.new_paths or {}
-      state.db_edit_pending_auto_reload={path=task.path,status='Preparing search index...'}
+      local applied=task.no_write and task.sqlite_apply or nil
+      -- Rescan already committed to the catalog. Leave the full backup to a regular load.
+      state.db_edit_pending_auto_reload={path=task.path,status='Preparing search index...',
+        skip_catalog_backup=applied~=nil,
+        new_member_ids=applied and applied.new_member_ids}
       if (task.cache_waveform or task.cache_spectrogram) and #(task.all_paths or {})>0 then
         state.db_edit_cache_queue={
           paths=task.all_paths or {},index=1,entries={},
@@ -1221,13 +1230,15 @@ local function editor_contents(ctx,state,model)
   if busy then
     local important=state.theme and type(state.theme.PushButton)=='function'
       and pcall(state.theme.PushButton,ctx,'important')
-    local disable_cancel=(state.db_index_reload_task or state.db_edit_pending_auto_reload)
+    local applying=state.db_edit_rescan_task and state.db_edit_rescan_task.sqlite_apply
+    local disable_cancel=applying or (state.db_index_reload_task or state.db_edit_pending_auto_reload)
       and not (state.db_edit_path_task or state.db_edit_rescan_task
         or state.db_edit_cache_queue or state.db_update_task)
     if disable_cancel and r.ImGui_BeginDisabled then r.ImGui_BeginDisabled(ctx,true) end
-    if r.ImGui_Button(ctx,(state.db_index_reload_task and 'Updating search index##db_cancel' or
+    if r.ImGui_Button(ctx,(applying and (T('Applying scan results...')..'##db_cancel') or
+        state.db_index_reload_task and 'Updating search index##db_cancel' or
         state.db_edit_path_task and 'Cancel path edit##db_cancel' or
-        'Cancel scan / cache job##db_cancel'),delta_width+space+all_width,btn_h) then
+        'Cancel scan / cache job##db_cancel'),delta_width+space+all_width,btn_h) and not disable_cancel then
       local cancelled,why
       local was_scanning=state.db_edit_rescan_task~=nil
       if was_scanning then cancelled,why=Editor.cancel_rescan(state.db_edit_rescan_task) end

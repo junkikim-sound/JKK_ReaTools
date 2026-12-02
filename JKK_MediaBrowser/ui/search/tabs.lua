@@ -96,8 +96,8 @@ function M.apply(state, model, slot)
   if err then return nil, err end
   local RescanNew=require('ui.database.rescan_new_results')
   if RescanNew.has(state,slot.id) then
-    if model.cancel_result_work then model:cancel_result_work() end
-    result=RescanNew.apply(state,model,slot.id)
+    result,err=RescanNew.apply(state,model,slot.id)
+    if err then return nil,err end
   else
     state._rescan_result_banner=nil
   end

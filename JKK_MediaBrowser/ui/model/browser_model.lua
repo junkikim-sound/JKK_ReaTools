@@ -232,7 +232,7 @@ function M:initialize()
   return self:load_database(preferred)
 end
 
-function M:load_database(database)
+function M:load_database(database, options)
   -- A pending save belongs to the previous model version, never to this load.
   self._cold_snapshot_pending=nil
   local databases = {}
@@ -248,7 +248,7 @@ function M:load_database(database)
   end
 
   if self.engine == 'sqlite' then
-    local ok, result, err = pcall(sqlite_engine().load, self, databases, mode)
+    local ok, result, err = pcall(sqlite_engine().load, self, databases, mode, options)
     if ok and result then return result end
     -- Keep the browser usable: this session continues with the FileList engine.
     local reason = tostring(ok and err or result)
@@ -386,11 +386,11 @@ function M:load_database(database)
   return success,refresh_error
 end
 
-function M:reload()
+function M:reload(options)
   if self.selection_mode == "all" then
-    return self:load_database("__ALL_DATABASES__")
+    return self:load_database("__ALL_DATABASES__", options)
   end
-  if self.selected_database then return self:load_database(self.selected_database) end
+  if self.selected_database then return self:load_database(self.selected_database, options) end
   return self:initialize()
 end
 

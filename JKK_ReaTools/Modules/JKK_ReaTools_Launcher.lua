@@ -277,7 +277,7 @@ function M.Create(opts)
         local localized_add_fx = RPR.JS_Localize and RPR.JS_Localize(add_fx, "fxadd") or add_fx
 
         local function Release(hwnd, w)
-            if w.has_down then RPR.JS_WindowMessage_Release(hwnd, down_msg) end
+            RPR.JS_WindowMessage_Release(hwnd, down_msg)
             if w.has_up then RPR.JS_WindowMessage_Release(hwnd, up_msg) end
         end
         local function StopTCPFX()
@@ -299,13 +299,12 @@ function M.Create(opts)
                         current[hwnd] = windows[hwnd]
                     else
                         local has_down = RPR.JS_WindowMessage_Intercept(hwnd, down_msg, true) == 1
-                        local has_up = direct and RPR.JS_WindowMessage_Intercept(hwnd, up_msg, true) == 1
-                        if has_down or has_up then
-                        current[hwnd] = {
-                            down_time = 0, up_time = 0,
-                            has_down = has_down, has_up = has_up,
-                            blocked = false,
-                        }
+                        if has_down then
+                            current[hwnd] = {
+                                down_time = 0, up_time = 0,
+                                has_up = direct and RPR.JS_WindowMessage_Intercept(hwnd, up_msg, true) == 1,
+                                blocked = false,
+                            }
                         end
                     end
                 end
@@ -316,7 +315,7 @@ function M.Create(opts)
             windows = current
         end
 
-        local function BlankInsert(x, y, project)
+        local function BlankInsert(x, y)
             local track, info = RPR.GetThingFromPoint(x, y)
             if not track or not info then return end
             -- Occupied FX slots carry an extra fx: suffix. A plain fxparm
@@ -378,7 +377,7 @@ function M.Create(opts)
 
         local function BlockClick(hwnd, w, block)
             if not w.has_up or w.blocked == block then return end
-            local down_ok = not w.has_down or RPR.JS_WindowMessage_PassThrough(hwnd, down_msg, not block) == 1
+            local down_ok = RPR.JS_WindowMessage_PassThrough(hwnd, down_msg, not block) == 1
             local up_ok = RPR.JS_WindowMessage_PassThrough(hwnd, up_msg, not block) == 1
             if down_ok and up_ok then
                 w.blocked = block
@@ -393,7 +392,7 @@ function M.Create(opts)
             if not seen or stamp <= w[stamp_key] then return end
             w[stamp_key] = stamp
             local sx, sy = RPR.JS_Window_ClientToScreen(hwnd, x, y)
-            return {pass = pass, keys = keys, high = high, x = x, y = y, sx = sx, sy = sy}
+            return {pass = pass, stamp = stamp, keys = keys, high = high, x = x, y = y, sx = sx, sy = sy}
         end
 
         local function SendClick(hwnd, msg, e)
@@ -419,62 +418,42 @@ function M.Create(opts)
             local buttons = RPR.JS_Mouse_GetState(63)
             local plain = (buttons & 62) == 0
             local left_down = (buttons & 1) ~= 0
-            local track, can_block = BlankInsert(x, y, project)
+            local track, can_block = BlankInsert(x, y)
             local under_mouse = can_block and direct and RPR.JS_Window_FromPoint(x, y)
             for hwnd, w in pairs(windows) do
-                local down = w.has_down and ReadClick(hwnd, w, down_msg, "down_time")
+                local down = ReadClick(hwnd, w, down_msg, "down_time")
                 local up = w.has_up and ReadClick(hwnd, w, up_msg, "up_time")
                 local replayed = false
-                if not w.has_down and w.has_up and w.blocked and left_down and not was_left_down
-                    and hwnd == under_mouse and plain and track then
-                    local cmd = SearchCommand(track, project)
-                    if cmd ~= 0 then
-                        w.suppress_up = true
-                        was_left_down = true
-                        OpenSearch(track, project, cmd)
-                        return
-                    end
-                end
-                if w.suppress_up then
-                    if up or not left_down then
-                        w.suppress_up = nil
-                        BlockClick(hwnd, w, false)
-                    end
-                else
                 if down then
                     request = nil
-                    local target, confirmed = BlankInsert(down.sx, down.sy, project)
+                    local target, confirmed = BlankInsert(down.sx, down.sy)
                     if not down.pass then
-                        local cmd = confirmed and down.keys == 1 and plain and target
-                            and SearchCommand(target, project) or 0
-                        if cmd ~= 0 then
-                            w.suppress_up = true
-                            was_left_down = true
-                            OpenSearch(target, project, cmd)
-                            return
-                        end
+                        -- Keep both messages blocked until the click completes or is replayed.
                         down.track, down.project = confirmed and down.keys == 1 and plain and target, project
                         w.held = down
+                        was_left_down = true
                     elseif down.keys == 1 and plain then
                         if not target and hover and hover.project == project and hover.hwnd == hwnd and
                             Near(down, hover.x, hover.y) then target = hover.track end
-                        if target then
+                        if target and SearchCommand(target, project) ~= 0 then
                             request = {track = target, project = project, expires = now + 2}
-                            local cmd = SearchCommand(target, project)
-                            if cmd ~= 0 then OpenSearch(target, project, cmd) end
                         end
                     end
                 end
                 if w.held then
                     local press = w.held
-                    local release_track = up and BlankInsert(up.sx, up.sy, project)
+                    if up and up.stamp < press.stamp then up = nil end
+                    local release_track, confirmed
+                    if up then release_track, confirmed = BlankInsert(up.sx, up.sy) end
                     local accepted = press.track and project == press.project and plain and
-                        up and up.keys == 0 and release_track == press.track and Near(press, up.sx, up.sy)
+                        up and not up.pass and up.keys == 0 and confirmed and
+                        release_track == press.track and Near(press, up.sx, up.sy)
                     local cmd = accepted and SearchCommand(press.track, project) or 0
                     if cmd ~= 0 then
                         w.held = nil
                         request = nil
                         BlockClick(hwnd, w, false)
+                        was_left_down = left_down
                         OpenSearch(press.track, project, cmd)
                         return
                     end
@@ -501,33 +480,29 @@ function M.Create(opts)
                         SearchCommand(track, project) ~= 0
                     BlockClick(hwnd, w, arm)
                 end
-                end
             end
 
-            -- If another script owns the click message, mouse state can still
-            -- launch Search during the press. The dialog path below closes the
-            -- native browser if REAPER opens it on release.
+            -- On a native click, remember the target during the press and
+            -- wait for REAPER's Add FX dialog before opening Search.
             if left_down and not was_left_down and not request and plain then
                 local target = can_block and track or nil
                 if not target and hover and hover.project == project and hover.hwnd
                     and math.abs(x - hover.x) <= 4 and math.abs(y - hover.y) <= 4 then
                     target = hover.track
                 end
-                if target then
-                    local cmd = SearchCommand(target, project)
-                    if cmd ~= 0 then
-                        request = {track = target, project = project, expires = now + 2}
-                        OpenSearch(target, project, cmd)
-                    end
+                if target and SearchCommand(target, project) ~= 0 then
+                    request = {track = target, project = project, expires = now + 2}
                 end
             end
 
             local dialog = AddFXDialog()
             local handled_dialog = false
             if request then
-                if project ~= request.project or (not dialog and now > request.expires) then
+                if project ~= request.project then
                     request = nil
-                elseif dialog and not left_down then
+                elseif left_down then
+                    request.expires = now + 2
+                elseif dialog then
                     local target = request
                     request = nil
                     local dialog_track = DialogTrack(dialog)
@@ -542,13 +517,15 @@ function M.Create(opts)
                         OpenSearch(target.track, project, cmd)
                         handled_dialog = true
                     end
+                elseif now > request.expires then
+                    request = nil
                 end
             end
 
             -- A different script may already own WM_LBUTTONDOWN, in which
             -- case our interception cannot be installed. Catch a newly opened
             -- Add FX dialog using the empty slot hovered just before it opened.
-            if dialog and dialog ~= last_dialog and not handled_dialog and not request and hover
+            if dialog and not left_down and dialog ~= last_dialog and not handled_dialog and not request and hover
                 and hover.project == project and hover.hwnd
                 and RPR.JS_Window_GetClassName(hover.hwnd) == "REAPERTCPDisplay"
                 and DialogTrack(dialog) == hover.track then

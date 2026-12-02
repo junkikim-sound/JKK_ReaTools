@@ -159,7 +159,7 @@ local function drive(model, step, job, label)
 end
 
 -- Makes the catalog mirror the given FileList databases. Returns library ids.
-function M.sync(model, databases)
+function M.sync(model, databases, options)
   local cat, err = M.open_catalog(model)
   if not cat then return nil, err end
   local db = cat.db
@@ -231,7 +231,7 @@ function M.sync(model, databases)
   end
   -- Reclaim replaced libraries a little at a time (also continued by tick()).
   cat:purge_step(0.01)
-  M.daily_backup(model)
+  if not (options and options.skip_catalog_backup) then M.daily_backup(model) end
   return ids
 end
 
@@ -509,10 +509,10 @@ local function register_imported_roots(cat, source, tree, paths)
 end
 
 -- Called by BrowserModel:load_database for the SQLite engine.
-function M.load(model, databases, mode)
+function M.load(model, databases, mode, options)
   local ok, reason = M.check()
   if not ok then return nil, reason end
-  local ids, err = M.sync(model, databases)
+  local ids, err = M.sync(model, databases, options)
   if not ids then return nil, err end
   require('database.catalog.db_editor').set_catalog_provider(M.catalog_provider(model))
   M.attach_store(model)
@@ -1382,7 +1382,7 @@ function M.replace_media_files(model, op)
 end
 
 local MAX_RECORD_CHANGES = 20000
-local APPLY_CHUNK = 250
+local APPLY_CHUNK = 100
 
 -- Applies a finished Rescan (db_editor task) to the catalog in small
 -- transactions (no long UI freeze on big scans).
@@ -1405,10 +1405,10 @@ function M.begin_rescan_apply(model, task)
   for _, entry in ipairs(task.new_entries or {}) do ops[#ops + 1] = { 'add', entry } end
   if not task.no_write and #ops > MAX_RECORD_CHANGES then return nil, 'many changes: full refresh is faster' end
   return { model = model, task = task, library_id = library_id, desc = desc, ops = ops, i = 1,
-           status = 'running', total = #ops }
+           status = 'running', total = #ops, new_member_ids = {} }
 end
 
-local function apply_op(tx, job, op, refresh)
+local function apply_op(tx, job, op, refresh, added)
   local kind = op[1]
   if kind == 'remove' then
     local id = W.member_by_path(tx, job.library_id, op[2])
@@ -1425,6 +1425,7 @@ local function apply_op(tx, job, op, refresh)
     local id, err = W.append_member(tx, job.library_id, op[2].lines)
     if not id then return nil, err end
     refresh[#refresh + 1] = id
+    added[#added + 1] = id
     return true
   end
 end
@@ -1435,16 +1436,17 @@ function M.rescan_apply_step(job, budget)
   local db = model.sqlite.catalog.db
   local deadline = clock() + (budget or 0.008)
   while job.i <= #job.ops do
-    local refresh = {}
+    local refresh, added = {}, {}
     local last = math.min(#job.ops, job.i + APPLY_CHUNK - 1)
     local ok, err = db:transaction(function(tx)
       for k = job.i, last do
-        local done, why = apply_op(tx, job, job.ops[k], refresh)
+        local done, why = apply_op(tx, job, job.ops[k], refresh, added)
         if not done then return nil, why end
       end
       return SearchIndex.refresh_members(tx, model.index.search_columns, refresh)
     end)
     if not ok then job.status = 'failed'; job.error = err; return 'failed', err end
+    for _, id in ipairs(added) do job.new_member_ids[#job.new_member_ids + 1] = id end
     job.i = last + 1
     if clock() >= deadline then return 'running' end
   end

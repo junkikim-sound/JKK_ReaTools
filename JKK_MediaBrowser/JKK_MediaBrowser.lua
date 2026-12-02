@@ -1,8 +1,11 @@
 -- @description JKK Media Browser
--- @version 1.0.7
+-- @version 1.0.8
 -- @changelog
---   Add JKK Profiler callback instrumentation to JKK Cache Manager.
---   Fix: JKK SQLite is no longer reported as unavailable when it is installed and working
+--   Show database write progress during Rescan and disable cancellation while scan results are being saved.
+--   Fix database import dialogs for REAPER, Soundminer, and BaseHead, and restore the REAPER export dialog.
+--   Redesign the Soundminer and BaseHead database import dialogs.
+--   Fix a Search Results crash when switching between column reordering and resizing.
+--   Avoid re-sorting search results when only column widths, column order, or the View Preset changes.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

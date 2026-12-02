@@ -1,61 +1,66 @@
 -- @noindex
--- Keep independently opened JKK editor windows above the browser when the
--- browser itself is newly raised.  Never scan native windows or change Z-order
--- continuously while a Settings/DB window is open.
 local M={}
-local AUX_WINDOWS={
-  {open='settings_window_open',title='Settings'},
-  {open='db_edit_window_open',title='Edit & Rescan'},
-}
+local CHECK_INTERVAL=0.10
+local POSITION_FLAGS='NOMOVE NOSIZE NOACTIVATE NOOWNERZORDER'
 
-local function is_above(r,a,b)
-  if type(r.JS_Window_GetRelated)~='function' then return nil end
-  local current=a
-  for _=1,100 do
-    current=r.JS_Window_GetRelated(current,'NEXT')
-    if not current or current==a then return false end
-    if current==b then return true end
+local function owned_by_main(r,hwnd,main,browser)
+  for _=1,16 do
+    local owner=r.JS_Window_GetRelated(hwnd,'OWNER')
+    if not owner or owner==browser or owner==hwnd then return false end
+    if owner==main then return true end
+    hwnd=owner
   end
   return false
 end
 
-function M.keep_above_browser(state)
-  local r=reaper
-  if not state then return false end
-  local signature=(state.settings_window_open and 'S' or '')..
-    (state.db_edit_window_open and 'D' or '')
-  if signature=='' then
-    state._aux_layer_last_browser_foreground=false
-    state._aux_layer_open_signature=''
-    return false
+function M.tick(state,r)
+  if not state.open or not state._startup_ready or state.setup_required or state.docked then
+    state._floating_window_layer=nil
+    return
   end
-  if type(r.JS_Window_GetForeground)~='function' then return false end
+  if not (r.GetOS and r.GetOS():match('^Win') and r.GetMainHwnd
+    and r.JS_Window_Find and r.JS_Window_IsVisible and r.JS_Window_GetForeground
+    and r.JS_Window_GetRelated and r.JS_Window_SetPosition) then return end
+
+  local layer=state._floating_window_layer
+  if not layer then
+    layer={}
+    state._floating_window_layer=layer
+  end
   local foreground=r.JS_Window_GetForeground()
-  local title=foreground and type(r.JS_Window_GetTitle)=='function' and r.JS_Window_GetTitle(foreground)
-  local browser_focused=(title=='JKK MEDIA BROWSER' or title=='JKK MEDIA BROWSER##jkk')
-  local was_browser=state._aux_layer_last_browser_foreground==true
-  local old_sig=state._aux_layer_open_signature
-  state._aux_layer_last_browser_foreground=browser_focused
-  state._aux_layer_open_signature=signature
-  -- Opening Settings is not a reason to enumerate OS windows.  The native
-  -- window is naturally placed above its creator.  Only respond if a user
-  -- later raises the browser while an auxiliary remains open.
-  if not browser_focused or was_browser or old_sig~=signature then return false end
-  if type(r.JS_Window_Find)~='function' or type(r.JS_Window_SetZOrder)~='function' then return false end
-  local browser=foreground
-  local wins={}
-  for _,info in ipairs(AUX_WINDOWS) do
-    if state[info.open] then
-      local hwnd=r.JS_Window_Find(info.title,true)
-      if hwnd and hwnd~=browser then wins[#wins+1]=hwnd end
+  local now=r.time_precise and r.time_precise() or os.clock()
+  local mouse=foreground==layer.browser and r.JS_Mouse_GetState and r.JS_Mouse_GetState(3)
+  if foreground==layer.foreground and mouse==layer.mouse and now<(layer.next_check or 0) then return end
+  layer.foreground,layer.mouse,layer.next_check=foreground,mouse,now+CHECK_INTERVAL
+
+  local main=r.GetMainHwnd()
+  if not main or not foreground then return end
+  local browser=layer.browser
+  if not browser or not r.JS_Window_IsVisible(browser) then
+    browser=r.JS_Window_Find('JKK MEDIA BROWSER',true)
+    if not browser or browser==main or not r.JS_Window_IsVisible(browser) then return end
+    layer.browser=browser
+  end
+  if foreground~=browser and foreground~=main
+    and not owned_by_main(r,foreground,main,browser) then return end
+
+  -- Only consider windows between the browser and REAPER's main window.
+  -- A click on Arrange can still leave the browser behind the main window.
+  local current,lowest=browser,nil
+  for _=1,256 do
+    current=r.JS_Window_GetRelated(current,'NEXT')
+    if not current or current==browser then return end
+    if current==main then
+      if lowest then
+        -- js_ReaScriptAPI accepts a stringified HWND as the insert-after target.
+        r.JS_Window_SetPosition(browser,0,0,0,0,tostring(lowest),POSITION_FLAGS)
+      end
+      return
+    end
+    if r.JS_Window_IsVisible(current) and owned_by_main(r,current,main,browser) then
+      lowest=current
     end
   end
-  if #wins==0 then return false end
-  local lowest=wins[1]
-  for i=2,#wins do
-    if is_above(r,lowest,wins[i])==true then lowest=wins[i] end
-  end
-  local ok,result=pcall(r.JS_Window_SetZOrder,browser,'INSERT_AFTER',lowest)
-  return ok and result==true
 end
+
 return M
