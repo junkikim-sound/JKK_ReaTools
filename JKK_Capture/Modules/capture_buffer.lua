@@ -282,7 +282,7 @@ local function step_native_export(job)
     if job.export_only then
         -- The scratch track only existed to let REAPER render and peak the file;
         -- the real OS file drag (or a scripted fallback insert) still follows.
-        r.DeleteTrackMediaItem(job.project,item)
+        r.DeleteTrackMediaItem(job.track,item)
         if job.scratch_track then r.DeleteTrack(job.scratch_track); job.scratch_track=nil end
         if r.GetCursorPositionEx(job.project)==(job.position or 0) then
             r.SetEditCurPos2(job.project,job.cursor,false,false)
