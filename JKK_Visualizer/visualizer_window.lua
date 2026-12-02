@@ -76,7 +76,23 @@ function Window:finish(items)
         r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_ItemSpacing(),8,6)
         if r.ImGui_BeginPopup(ctx,'visualizer_menu') then
             for _,item in ipairs(items) do
-                if r.ImGui_MenuItem(ctx,item.label,nil,item.checked or false) then item.action();self.dirty=true end
+                local kind=item.kind or 'menuitem'
+                if kind=='separator' then
+                    r.ImGui_Separator(ctx)
+                elseif kind=='disabled' then
+                    r.ImGui_MenuItem(ctx,item.label,nil,false,false)
+                elseif kind=='slider' then
+                    local en=item.enabled
+                    if en==false then r.ImGui_BeginDisabled(ctx,true) end
+                    r.ImGui_Indent(ctx,21)
+                    r.ImGui_SetNextItemWidth(ctx,140)
+                    local changed,val=r.ImGui_SliderDouble(ctx,item.label,item.get(),item.min,item.max,item.format)
+                    if changed then item.set(val);self.dirty=true end
+                    r.ImGui_Unindent(ctx,21)
+                    if en==false then r.ImGui_EndDisabled(ctx) end
+                else
+                    if r.ImGui_MenuItem(ctx,item.label,nil,item.checked or false) then item.action();self.dirty=true end
+                end
             end
             r.ImGui_EndPopup(ctx)
         end

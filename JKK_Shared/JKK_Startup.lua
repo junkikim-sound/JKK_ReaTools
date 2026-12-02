@@ -292,4 +292,6 @@ local function frame()
     if open then r.defer(frame) end
 end
 
+local meter=loadfile(modules..'JKK_CallbackMeter.lua')
+frame=meter and meter().wrap(r,'JKK_Startup',frame) or frame
 r.defer(frame)

@@ -41,6 +41,7 @@ M.ITEMS = {
     { id = "colorpalette", label = "C",  name = "JKK Color Palette",    path = "JKK_ColorPalette/JKK_ColorPalette.lua",      icon = "Launcher_ColorPalette" },
     { id = "globalsampler", label = "Cp", name = "JKK Capture",         path = "JKK_Capture/JKK_Capture.lua",        icon = "Launcher_GlobalSampler" },
     { id = "visualizer",   label = "Vz", name = "JKK Visualizer",       path = "JKK_Visualizer/JKK_Visualizer.lua",      icon = "Launcher_Visualizer" },
+    { id = "profiler",     label = "Pf", name = "JKK Profiler",         path = "JKK_Profiler/JKK_Profiler.lua",          icon = "Launcher_Profiler" },
     { id = "theme",        label = "Th", name = "JKK Theme",            path = "JKK_Theme/JKK_Theme.lua",             icon = "Launcher_Theme" },
     { id = "mediabrowser", label = "M",  name = "JKK Media Browser",    path = "JKK_MediaBrowser/JKK_MediaBrowser.lua",  icon = "Launcher_MediaBrowser" },
 }

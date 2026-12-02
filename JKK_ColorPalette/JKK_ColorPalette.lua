@@ -1,7 +1,9 @@
 --========================================================
 -- @description JKK Color Palette
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [nomain] Modules/JKK_ColorPalette_UI.lua
 -- @about
@@ -92,4 +94,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(reaper,'JKK_ColorPalette',Main) or Main
 reaper.defer(Main)

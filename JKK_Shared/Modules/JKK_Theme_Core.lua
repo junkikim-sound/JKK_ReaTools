@@ -1010,6 +1010,9 @@ local function EditorLoop()
     end
 end
 
+local meter = loadfile(core_dir .. 'JKK_CallbackMeter.lua')
+EditorLoop = meter and meter().wrap(RPR, 'JKK_Theme', EditorLoop) or EditorLoop
+
 local function OpenEditor()
     if editor_open and editor_ctx then
         if RPR.ImGui_SetWindowFocus then

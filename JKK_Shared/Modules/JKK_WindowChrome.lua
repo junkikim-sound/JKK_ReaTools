@@ -14,6 +14,7 @@ local icons = {
     capture='GlobalSampler', xy_pad='XYPad', theme='Theme', search='Search',
     startup='Setting', folder_items_setup='Setting', mediabrowser='MediaBrowser',
     visualizer='Visualizer', visualizer_editor='Visualizer', reatools='Home',
+    profiler='Profiler',
 }
 local images = setmetatable({}, {__mode='k'})
 local title_clicks = setmetatable({}, {__mode='k'})

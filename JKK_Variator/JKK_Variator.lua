@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 1.0.0
--- @changelog 최대 베리에이션 갯수 조정
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
+--   최대 베리에이션 갯수 조정
 -- @provides
 --   [nomain] Modules/JKK_Variator_Item.lua
 --   [nomain] Modules/JKK_Variator_Layout.lua
@@ -161,4 +163,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(RPR,'JKK_Variator',Main) or Main
 RPR.defer(Main)

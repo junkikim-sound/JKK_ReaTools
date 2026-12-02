@@ -1,5 +1,11 @@
 -- @description JKK Profiler
--- @version 1.0.0
+-- @version 1.1.0
+-- @changelog
+--   Rebuilt as a universal profiler: tracks every JKK script that has a
+--   persistent window or background loop (not just a fixed few), shows each
+--   one's CPU % of total system capacity and % of REAPER's own CPU usage, and
+--   drops the earlier avg/peak/calls/RAM columns in favor of just those two.
+--   Smaller, fixed-size window with a "Total (all JKK)" summary row.
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua
@@ -44,27 +50,29 @@ r.atexit(function()
  if r.set_action_options then r.set_action_options(8) end
 end)
 
-local state={scripts={},last_live=-math.huge,gap=0,display_gap=nil}
+local state={scripts={},last_live=-math.huge}
 local runtime_scripts={
  {'JKK_Visualizer','JKK Visualizer','JKK_Visualizer.lua'},
+ {'JKK_VisualizerEditor','JKK Visualizer Editor','JKK_Visualizer Editor.lua'},
  {'JKK_MediaBrowser','JKK Media Browser','JKK_MediaBrowser_Core.lua'},
+ {'JKK_CacheManager','JKK Cache Manager','JKK_Cache_Manager.lua'},
  {'JKK_Capture','JKK Capture','JKK_Capture.lua'},
  {'JKK_ReaTools','JKK ReaTools','JKK_ReaTools.lua'},
+ {'JKK_Renderer','JKK Renderer','JKK_Renderer.lua'},
+ {'JKK_FolderItems_Setup','JKK Folder Items - Setup','JKK_FolderItems_Setup.lua'},
+ {'JKK_Home','JKK Home','JKK_Home.lua'},
+ {'JKK_Renamer','JKK Renamer','JKK_Renamer.lua'},
+ {'JKK_Search','JKK Search','JKK_Search.lua'},
+ {'JKK_TrackManager','JKK Track Manager','JKK_TrackManager.lua'},
+ {'JKK_Variator','JKK Variator','JKK_Variator.lua'},
+ {'JKK_XYPad','JKK XY Pad','JKK_XYPad.lua'},
+ {'JKK_Loopmaker','JKK Loopmaker','JKK_Loopmaker.lua'},
+ {'JKK_ColorPalette','JKK Color Palette','JKK_ColorPalette.lua'},
+ {'JKK_Startup','JKK Startup','JKK_Startup.lua'},
+ {'JKK_Actions_SyncSnap','JKK Actions · Sync Snap','JKK_Actions_Sync Snap.lua'},
+ {'JKK_Theme','JKK Theme','JKK_Theme.lua'},
 }
 local script_actions=Metrics.find_script_actions(r,runtime_scripts)
-local function device_value(key)
- if not r.GetAudioDeviceInfo then return nil end
- local ok,value=r.GetAudioDeviceInfo(key)
- value=ok and tonumber(value)
- return value and value>0 and value or nil
-end
-local function audio_device()
- return {rate=device_value('SRATE'),buffer=device_value('BSIZE')}
-end
-local function age_ms(stamp,now)
- if type(stamp)~='number' or stamp==0 or type(now)~='number' then return nil end
- return (now-stamp)&0xffffffff
-end
 local function refresh_scripts(now)
  local scripts={}
  for _,script in ipairs(runtime_scripts) do
@@ -82,108 +90,11 @@ local function refresh_scripts(now)
  state.scripts=scripts
 end
 local function update_live(now)
- local gap=state.previous and (now-state.previous)*1000 or 0
- state.previous=now
- state.gap=math.max(state.gap,gap)
  if sampler.poll then sampler:poll() end
- if r.GetUnderrunTime then
-  local audio,media,stamp=r.GetUnderrunTime()
-  state.audio_age,state.media_age=age_ms(audio,stamp),age_ms(media,stamp)
- end
  if now-state.last_live>=1 then
   state.last_live=now
-  state.display_gap,state.gap=state.gap,0
-  state.device=audio_device()
   refresh_scripts(now)
-  state.tracks,state.track_status=Metrics.read_track_cpu(r)
  end
-end
-
--- A read-only scan of actual reported plug-in delay, while the table is open.
-local function collect_fx(project)
- local rows={}
- local track_api={get=r.TrackFX_GetNamedConfigParm,name=r.TrackFX_GetFXName,
-  enabled=r.TrackFX_GetEnabled,offline=r.TrackFX_GetOffline}
- local take_api={get=r.TakeFX_GetNamedConfigParm,name=r.TakeFX_GetFXName,
-  enabled=r.TakeFX_GetEnabled,offline=r.TakeFX_GetOffline}
- local function add(owner,api,index,kind,label,instrument)
-  if not api.enabled(owner,index) or api.offline(owner,index) then
-   coroutine.yield();return
-  end
-  local ok,value=api.get(owner,index,'pdc')
-  local samples=ok and math.tointeger(tonumber(value) or -1) or nil
-  if samples and samples>0 then
-   local _,fx=api.name(owner,index)
-   fx=fx or 'FX'
-   if kind=='Track FX' and (index==instrument or fx:match('^[%w]+i:')) then kind='Instrument' end
-   rows[#rows+1]={name=fx,kind=kind,location=label,samples=samples}
-  end
-  coroutine.yield()
- end
- local function track_fx(track,label,is_master)
-  local enabled=is_master or not r.GetMediaTrackInfo_Value or r.GetMediaTrackInfo_Value(track,'B_FXEN')~=0
-  local instrument=not is_master and r.TrackFX_GetInstrument and r.TrackFX_GetInstrument(track)
-  if enabled then
-   for i=0,r.TrackFX_GetCount(track)-1 do add(track,track_api,i,is_master and 'Master FX' or 'Track FX',label,instrument) end
-  end
-  for i=0,r.TrackFX_GetRecCount(track)-1 do
-   add(track,track_api,0x1000000+i,is_master and 'Monitor FX' or 'Input FX',label)
-  end
-  if is_master then return end
-  for i=0,r.CountTrackMediaItems(track)-1 do
-   local item=r.GetTrackMediaItem(track,i)
-   local take=r.GetActiveTake(item)
-   if take then
-    local count=r.TakeFX_GetCount(take)
-    if count>0 then
-     local name=r.GetTakeName(take)
-     local position=r.GetMediaItemInfo_Value(item,'D_POSITION')
-     local location=string.format('%s / %s @ %.2fs',label,(name and name~='' and name) or 'Take',position)
-     for j=0,count-1 do add(take,take_api,j,'Take FX',location) end
-    end
-   end
-   coroutine.yield()
-  end
-  coroutine.yield()
- end
- local master=r.GetMasterTrack(project)
- if master then track_fx(master,'Master',true) end
- for i=0,r.CountTracks(project)-1 do
-  local track=r.GetTrack(project,i)
-  local _,name=r.GetTrackName(track)
-  track_fx(track,string.format('#%d %s',i+1,name or ''),false)
- end
- table.sort(rows,function(a,b)
-  if a.samples~=b.samples then return a.samples>b.samples end
-  if a.location~=b.location then return a.location<b.location end
-  return a.name<b.name
- end)
- return rows
-end
-local function step_fx(now)
- local project=r.EnumProjects(-1,'')
- if not project then return end
- local revision=r.GetProjectStateChangeCount(project)
- if state.fx_project~=project or state.fx_revision~=revision then
-  state.fx_project,state.fx_revision=project,revision
-  state.fx_rows,state.fx_job,state.fx_next,state.fx_error=nil,nil,nil,nil
- end
- if not state.fx_job then
-  if state.fx_next and now<state.fx_next then return end
-  state.fx_job=coroutine.create(function()return collect_fx(project)end)
- end
- local started=r.time_precise()
- repeat
-  local ok,result=coroutine.resume(state.fx_job)
-  if not ok then
-   state.fx_rows,state.fx_job,state.fx_error=nil,nil,true
-   state.fx_next=now+2;return
-  end
-  if coroutine.status(state.fx_job)=='dead' then
-   state.fx_rows,state.fx_job,state.fx_error=result,nil,nil
-   state.fx_next=now+2;return
-  end
- until r.time_precise()-started>=.003
 end
 
 local function tooltip(message)
@@ -192,23 +103,23 @@ end
 local function format(value,fmt)
  return value~=nil and string.format(fmt,value) or '—'
 end
-local function last_event(age)
- if not r.GetUnderrunTime then return '—' end
- return age and format(age/1000,'%.1f s ago') or 'None reported'
-end
-local function table_header(id,headers,flags,height)
- if not r.ImGui_BeginTable(ctx,id,#headers,r.ImGui_TableFlags_RowBg()|(flags or 0),0,height or 0) then return false end
- for _,label in ipairs(headers) do r.ImGui_TableSetupColumn(ctx,label) end
- if height then r.ImGui_TableSetupScrollFreeze(ctx,0,1) end
- r.ImGui_TableHeadersRow(ctx)
- return true
-end
-local function table_row(...)
- r.ImGui_TableNextRow(ctx)
- for i=1,select('#',...) do
-  r.ImGui_TableSetColumnIndex(ctx,i-1)
-  r.ImGui_Text(ctx,(select(i,...)))
+-- Offsets the cursor so text lands centered (0.5) or right-aligned (1.0) in the
+-- current table cell; left-aligned (0) is a plain ImGui_Text with no offset.
+local function aligned_text(text,align)
+ if align and align>0 then
+  local avail=r.ImGui_GetContentRegionAvail(ctx)
+  local tw=r.ImGui_CalcTextSize(ctx,text)
+  if avail>tw then r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+(avail-tw)*align) end
  end
+ r.ImGui_Text(ctx,text)
+end
+local function script_row(name,cpu,share,highlight)
+ r.ImGui_TableNextRow(ctx)
+ if highlight then Theme.PushText(ctx,'accent') end
+ r.ImGui_TableSetColumnIndex(ctx,0);aligned_text(name,0)
+ r.ImGui_TableSetColumnIndex(ctx,1);aligned_text(cpu,1)
+ r.ImGui_TableSetColumnIndex(ctx,2);aligned_text(share,1)
+ if highlight then Theme.PopText(ctx) end
 end
 
 local clipper
@@ -228,94 +139,72 @@ local function draw_rows(rows,draw_row)
  end
 end
 
-local track_status_text={
- closed='Open REAPER Performance Meter to read live track CPU.',
- empty='Right-click Performance Meter and enable Display FX and Media Item CPU use.',
- columns='Track CPU columns could not be read. View the native Performance Meter.',
- unavailable='Track CPU is available in the native Performance Meter.',
-}
-
 local function readout()
  local sample=sampler.value
- local audio=state.device or {}
- local buffer=audio.rate and audio.buffer and audio.buffer/audio.rate*1000
- r.ImGui_Text(ctx,'REAPER CPU  '..format(sample and sample.cpu,'%.2f%%'))
- tooltip(sampler.error or 'REAPER process CPU across all logical cores. Bridged FX processes are excluded.')
- r.ImGui_SameLine(ctx,0,24)
- r.ImGui_Text(ctx,'RAM  '..format(sample and sample.working_mb,'%.0f MiB'))
- tooltip('Working set: memory currently resident in physical RAM, including shared pages.')
- r.ImGui_SameLine(ctx,0,24)
- r.ImGui_Text(ctx,'Private commit  '..format(sample and sample.private_mb,'%.0f MiB'))
- tooltip('Committed private memory for the REAPER process. Some may be outside physical RAM.')
- r.ImGui_Text(ctx,'UI callback gap  '..format(state.display_gap,'max %.1f ms'))
- tooltip('Longest observed interval between Profiler callbacks in the latest sample.')
- r.ImGui_SameLine(ctx,0,24)
- r.ImGui_Text(ctx,'Audio buffer  '..format(buffer,'%.1f ms'))
- r.ImGui_Text(ctx,'Audio dropout  '..last_event(state.audio_age))
- r.ImGui_SameLine(ctx,0,24)
- r.ImGui_Text(ctx,'Media dropout  '..last_event(state.media_age))
- r.ImGui_SameLine(ctx,0,24)
- if r.ImGui_Button(ctx,'REAPER Performance Meter') then r.Main_OnCommand(40240,0) end
- tooltip('Live per-track FX and media CPU, real-time audio CPU and disk activity.')
+ r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_CellPadding(),8,2)
+ if r.ImGui_BeginTable(ctx,'overall_usage',3,r.ImGui_TableFlags_SizingStretchSame()) then
+  r.ImGui_TableNextRow(ctx)
+  for i,label in ipairs({'CPU %','RAM','Private commit'}) do
+   r.ImGui_TableSetColumnIndex(ctx,i-1);aligned_text(label,0.5)
+  end
+  r.ImGui_TableNextRow(ctx)
+  for i,v in ipairs({format(sample and sample.cpu,'%.2f%%'),format(sample and sample.working_mb,'%.0f MiB'),format(sample and sample.private_mb,'%.0f MiB')}) do
+   r.ImGui_TableSetColumnIndex(ctx,i-1);aligned_text(v,0.5)
+  end
+  r.ImGui_EndTable(ctx)
+ end
+ r.ImGui_PopStyleVar(ctx)
+ if sampler.error then r.ImGui_TextDisabled(ctx,sampler.error) end
  r.ImGui_Separator(ctx)
 
- r.ImGui_Text(ctx,'Live track CPU')
- tooltip('CPU as reported by REAPER Performance Meter. Media CPU includes take FX and media processing.')
- if not state.tracks then
-  r.ImGui_TextDisabled(ctx,track_status_text[state.track_status] or track_status_text.closed)
- elseif table_header('track_cpu',{'Track','FX CPU','Media CPU'},r.ImGui_TableFlags_ScrollY(),155) then
-  draw_rows(state.tracks,function(track)
-   table_row(track.name,format(track.fx,'%.2f%%'),format(track.media,'%.2f%%'))
-  end)
-  r.ImGui_EndTable(ctx)
- end
-
- r.ImGui_Text(ctx,'Live script callbacks')
- tooltip('Measured JKK callback time includes synchronous waits and excludes asynchronous GPU work. On is the action toggle state.')
  if #state.scripts==0 then r.ImGui_TextDisabled(ctx,'No supported JKK scripts detected.')
- elseif table_header('script_runtime',{'Script','Callback (ms/s)','Avg (ms/call)','Peak (ms/call)','Calls/s'}) then
-  local missing=false
-  for _,script in ipairs(state.scripts) do
-   local s=script.sample
-   if s then
-    table_row(script.name,format(s.busy,'%.1f'),format(s.fps>0 and s.busy/s.fps or nil,'%.2f'),format(s.peak,'%.2f'),format(s.fps,'%.1f'))
-   else
-    table_row(script.name,'On · no timing','—','—','—')
-    missing=true
-   end
-  end
-  r.ImGui_EndTable(ctx)
-  if missing then r.ImGui_TextDisabled(ctx,'Reopen an unmeasured JKK script to load its callback meter.') end
- end
+ else
+  r.ImGui_PushStyleVar(ctx,r.ImGui_StyleVar_CellPadding(),8,2)
+  if r.ImGui_BeginTable(ctx,'script_runtime',3,r.ImGui_TableFlags_ScrollY(),0,220) then
+   r.ImGui_TableSetupColumn(ctx,'Script',r.ImGui_TableColumnFlags_WidthStretch())
+   r.ImGui_TableSetupColumn(ctx,'CPU %',r.ImGui_TableColumnFlags_WidthFixed(),92)
+   r.ImGui_TableSetupColumn(ctx,'% of REAPER',r.ImGui_TableColumnFlags_WidthFixed(),92)
+   r.ImGui_TableSetupScrollFreeze(ctx,0,2)
+   r.ImGui_PushStyleColor(ctx,r.ImGui_Col_TableHeaderBg(),0x00000000)
+   r.ImGui_TableHeadersRow(ctx)
+   r.ImGui_PopStyleColor(ctx)
 
- state.fx_visible=r.ImGui_CollapsingHeader(ctx,'Live FX latency (PDC)')
- if state.fx_visible then
-  tooltip('Plug-in delay compensation in samples or milliseconds. CPU and RAM are not exposed per plug-in or item.')
-  local rows=state.fx_rows
-  if state.fx_error then r.ImGui_TextDisabled(ctx,'FX latency unavailable.')
-  elseif not rows then r.ImGui_TextDisabled(ctx,'Reading FX latency…')
-  elseif #rows==0 then r.ImGui_TextDisabled(ctx,'No enabled FX reported extra delay.')
-  elseif table_header('fx_latency',{'FX','Chain','Track / Take','Delay'},r.ImGui_TableFlags_ScrollY(),220) then
-   draw_rows(rows,function(fx)
-    local delay=audio.rate and string.format('%.2f ms',fx.samples/audio.rate*1000) or string.format('%d spl',fx.samples)
-    table_row(fx.name,fx.kind,fx.location,delay)
+   local cores=sample and sample.cores
+   local reaper_cpu=sample and sample.cpu
+   local total_system_pct,any=0,false
+   for _,script in ipairs(state.scripts) do
+    local s=script.sample
+    if s and cores then total_system_pct=total_system_pct+s.busy/10/cores;any=true end
+   end
+   local total_share_pct=(any and reaper_cpu and reaper_cpu>0) and total_system_pct/reaper_cpu*100 or nil
+   script_row('Total (all JKK)',format(any and total_system_pct or nil,'%.2f %%'),format(total_share_pct,'%.0f %%'),true)
+
+   local missing=false
+   draw_rows(state.scripts,function(script)
+    local s=script.sample
+    if s then
+     local system_pct=cores and s.busy/10/cores or nil
+     local share_pct=(system_pct and reaper_cpu and reaper_cpu>0) and system_pct/reaper_cpu*100 or nil
+     script_row(script.name,format(system_pct,'%.2f %%'),format(share_pct,'%.0f %%'))
+    else
+     script_row(script.name,'On · no timing','—')
+     missing=true
+    end
    end)
    r.ImGui_EndTable(ctx)
+   if missing then r.ImGui_TextDisabled(ctx,'Reopen an unmeasured JKK script to load its callback meter.') end
   end
- else
-  state.fx_job,state.fx_next,state.fx_rows,state.fx_error=nil,nil,nil,nil
+  r.ImGui_PopStyleVar(ctx)
  end
 end
 
 local function loop()
  local now=r.time_precise()
  update_live(now)
- if state.fx_visible then step_fx(now) end
- r.ImGui_SetNextWindowSize(ctx,780,480,r.ImGui_Cond_FirstUseEver())
- r.ImGui_SetNextWindowSizeConstraints(ctx,660,320,16384,16384)
+ r.ImGui_SetNextWindowSize(ctx,430,0,r.ImGui_Cond_Always())
  local sp,cp=Theme.ApplyTheme(ctx,1.0)
  Theme.PushFont(ctx,1.0,'base')
- local visible,open=r.ImGui_Begin(ctx,'JKK Profiler',true,Chrome.flags())
+ local visible,open=r.ImGui_Begin(ctx,'JKK Profiler',true,Chrome.flags()|r.ImGui_WindowFlags_NoResize())
  if visible then
   if Chrome.header(ctx,'JKK Profiler','profiler') then open=false end
   if r.ImGui_IsWindowFocused(ctx,r.ImGui_FocusedFlags_RootAndChildWindows())
@@ -330,7 +219,6 @@ local function loop()
 end
 
 if rawget(_G,'JKK_PROFILER_TEST') then
- return {state=state,loop=loop,refresh_scripts=refresh_scripts,collect_fx=collect_fx,
-  audio_device=audio_device,age_ms=age_ms}
+ return {state=state,loop=loop,refresh_scripts=refresh_scripts}
 end
 r.defer(loop)

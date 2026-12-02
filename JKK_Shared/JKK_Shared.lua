@@ -1,6 +1,9 @@
 -- @description JKK Shared
--- @version 1.0.2
--- @changelog Include the project folder launcher icon and rebuild invalid theme fonts.
+-- @version 1.0.3
+-- @changelog
+--   Add the JKK Profiler launcher icon, and JKK Profiler callback
+--   instrumentation to JKK Startup's Main-action loop and JKK Theme's editor loop.
+--   Include the project folder launcher icon and rebuild invalid theme fonts.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
@@ -17,6 +20,7 @@
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Note.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Profiler.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renamer.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renderer.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Search.png

@@ -1,8 +1,18 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.0.0
--- @changelog Update info window
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
+--   Fix: the Rename Tab modal would never appear because its popup was opened
+--   from inside the tab's right-click context menu, a different ID scope than
+--   where the modal itself was opened from.
+--   Fix: renaming a tab no longer changes which tab is selected.
+--   Fix: leaving the output directory empty no longer creates a literal
+--   "$projectpath" folder inside the project folder; the actual render
+--   location now always matches what the UI shows as the target directory.
+--   Rename Tab dialog: shows "Rename Tab" as its title, OK/Cancel are
+--   centered, OK uses the confirm color, and pressing Enter confirms.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 -- @about
@@ -387,6 +397,7 @@ local active_tab_idx = 1
 local pending_tab_selection = nil  -- Selected flag applied on startup and when tabs change
 local rename_tab_target = nil
 local rename_input_buf = ""
+local request_open_rename_modal = false
 local fav_name_buf = ""
 local fav_modal_open = false
 local open = true
@@ -846,12 +857,9 @@ local function ApplyRenderSettingsToProject(tab, p_item, explicit_pattern, opts)
   local use_custom_bounds = opts and opts.custom_bounds
       and (tab.render_source == 0 or tab.render_source == 1) and tab.render_bounds == 1
   local proj = 0
-  local resolved_dir, is_empty = ResolveOutputDirectory(tab.file_directory)
-  local dir_to_set = is_empty and "" or resolved_dir
-  if dir_to_set ~= "" then
-    r.RecursiveCreateDirectory(dir_to_set, 0)
-  end
-  r.GetSetProjectInfo_String(proj, "RENDER_FILE", dir_to_set, true)
+  local resolved_dir = ResolveOutputDirectory(tab.file_directory)
+  r.RecursiveCreateDirectory(resolved_dir, 0)
+  r.GetSetProjectInfo_String(proj, "RENDER_FILE", resolved_dir, true)
   r.GetSetProjectInfo_String(proj, "RENDER_PATTERN", explicit_pattern or tab.file_pattern, true)
   
   local settings_val = 0
@@ -1635,7 +1643,7 @@ local function Main()
       local tab_to_delete = nil
       for idx, t_data in ipairs(tabs) do
         local tab_flags = (pending_tab_selection == idx) and r.ImGui_TabItemFlags_SetSelected() or 0
-        local is_selected = r.ImGui_BeginTabItem(ctx, t_data.name .. "##tab_" .. tostring(idx), nil, tab_flags)
+        local is_selected = r.ImGui_BeginTabItem(ctx, t_data.name .. "###tab_" .. tostring(idx), nil, tab_flags)
         if is_selected then
           if active_tab_idx ~= idx then
             active_tab_idx = idx
@@ -1647,7 +1655,7 @@ local function Main()
           if r.ImGui_MenuItem(ctx, "Rename Tab") then
             rename_tab_target = idx
             rename_input_buf = t_data.name
-            r.ImGui_OpenPopup(ctx, "RenameTabModal")
+            request_open_rename_modal = true
           end
           if r.ImGui_MenuItem(ctx, "Duplicate Tab") then
             AddRenderTab(t_data.name .. " (Copy)", t_data)
@@ -1668,18 +1676,38 @@ local function Main()
       end
     end
     
-    if r.ImGui_BeginPopupModal(ctx, "RenameTabModal", nil, r.ImGui_WindowFlags_AlwaysAutoResize()) then
+    if request_open_rename_modal then
+      r.ImGui_OpenPopup(ctx, "Rename Tab##RenameTabModal")
+      request_open_rename_modal = false
+    end
+
+    if r.ImGui_BeginPopupModal(ctx, "Rename Tab##RenameTabModal", nil, r.ImGui_WindowFlags_AlwaysAutoResize()) then
       r.ImGui_Text(ctx, "Enter new tab name:")
-      _, rename_input_buf = r.ImGui_InputText(ctx, "##rename_buf", rename_input_buf)
-      if r.ImGui_Button(ctx, "OK", 80, 0) then
+      if r.ImGui_IsWindowAppearing(ctx) then r.ImGui_SetKeyboardFocusHere(ctx) end
+      local enter_rename
+      enter_rename, rename_input_buf = r.ImGui_InputText(ctx, "##rename_buf", rename_input_buf,
+        r.ImGui_InputTextFlags_EnterReturnsTrue())
+
+      local body_x, body_y = r.ImGui_GetCursorPos(ctx)
+      local body_w = r.ImGui_GetContentRegionAvail(ctx)
+      local btn_row_w = 172 -- 80 + gap(12) + 80
+      r.ImGui_SetCursorPos(ctx, body_x + math.max(0, (body_w - btn_row_w) / 2), body_y)
+
+      PushButton(ctx, "confirm")
+      local ok_clicked = r.ImGui_Button(ctx, "OK", 80, 0)
+      PopButton(ctx)
+      r.ImGui_SameLine(ctx, 0, 12)
+      local cancel_clicked = r.ImGui_Button(ctx, "Cancel", 80, 0)
+
+      if ok_clicked or enter_rename then
         if rename_tab_target and tabs[rename_tab_target] and rename_input_buf ~= "" then
           tabs[rename_tab_target].name = rename_input_buf
           SaveAllExtState()
         end
         r.ImGui_CloseCurrentPopup(ctx)
+      elseif cancel_clicked then
+        r.ImGui_CloseCurrentPopup(ctx)
       end
-      r.ImGui_SameLine(ctx)
-      if r.ImGui_Button(ctx, "Cancel", 80, 0) then r.ImGui_CloseCurrentPopup(ctx) end
       r.ImGui_EndPopup(ctx)
     end
 
@@ -2495,4 +2523,6 @@ local function Main()
   else if r.ImGui_DestroyContext then r.ImGui_DestroyContext(ctx) end end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(r,'JKK_Renderer',Main) or Main
 r.defer(Main)

@@ -1,8 +1,12 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0.0
--- @changelog Update
+-- @version 1.0.1
+-- @changelog
+--   Add LUFS auto-reset settings to the right-click menu: reset when the
+--   signal drops below a threshold (adjustable slider, default -60 LUFS),
+--   when playback stops, when the edit cursor moves, or when no item is
+--   under the playhead. All are off by default.
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_canvas.lua
@@ -139,6 +143,22 @@ local Window=dofile(script_dir..'visualizer_window.lua').new(reaper,JKK_Theme,Ch
 local gfx=Window.canvas
 local layout_mode=tonumber(reaper.GetExtState('JKK_Visualizer','VerticalLayout')) or 0
 local g_is_standby=false
+
+-- LUFS auto-reset settings (right-click menu, all off by default)
+local lufs_reset_threshold_enabled = reaper.GetExtState('JKK_Visualizer','LufsResetThresholdEnabled')=='1'
+local lufs_reset_threshold_value = tonumber(reaper.GetExtState('JKK_Visualizer','LufsResetThresholdValue')) or -60.0
+local lufs_reset_not_playing_enabled = reaper.GetExtState('JKK_Visualizer','LufsResetNotPlaying')=='1'
+local lufs_reset_cursor_moved_enabled = reaper.GetExtState('JKK_Visualizer','LufsResetCursorMoved')=='1'
+local lufs_reset_no_item_enabled = reaper.GetExtState('JKK_Visualizer','LufsResetNoItemAtCursor')=='1'
+local last_lufs_cursor_pos = reaper.GetCursorPosition()
+local lufs_was_below_threshold = false
+-- When true, draw_lufs shows "- Inf" directly instead of the engine's last computed value.
+-- The JSFX reset (gmem 30) only runs while audio is actually being processed (i.e. during
+-- playback), so it can't make the meter go silent the instant playback stops / the item
+-- disappears; this flag gives an immediate UI freeze while that reset stays primed for the
+-- moment real processing resumes.
+local g_lufs_force_inf = false
+
 local function menu_items()
     local follow=reaper.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1'
     return {
@@ -153,7 +173,85 @@ local function menu_items()
         end},
         {label=Window.docked and 'Undock window' or 'Dock window',action=function() Window:toggle_dock() end},
         {label='Add JKK Monitor...',action=add_monitor},
+        {kind='separator'},
+        {kind='disabled',label='LUFS Reset Setting'},
+        {label='Auto-reset: signal below threshold',checked=lufs_reset_threshold_enabled,action=function()
+            lufs_reset_threshold_enabled = not lufs_reset_threshold_enabled
+            reaper.SetExtState('JKK_Visualizer','LufsResetThresholdEnabled',lufs_reset_threshold_enabled and '1' or '0',true)
+        end},
+        {kind='slider',label='Threshold##lufs_reset_threshold',enabled=lufs_reset_threshold_enabled,
+            min=-90.0,max=-20.0,format='%.0f LUFS',
+            get=function() return lufs_reset_threshold_value end,
+            set=function(v)
+                lufs_reset_threshold_value = v
+                reaper.SetExtState('JKK_Visualizer','LufsResetThresholdValue',tostring(v),true)
+            end},
+        {label='Auto-reset: not playing',checked=lufs_reset_not_playing_enabled,action=function()
+            lufs_reset_not_playing_enabled = not lufs_reset_not_playing_enabled
+            reaper.SetExtState('JKK_Visualizer','LufsResetNotPlaying',lufs_reset_not_playing_enabled and '1' or '0',true)
+        end},
+        {label='Auto-reset: edit cursor moved',checked=lufs_reset_cursor_moved_enabled,action=function()
+            lufs_reset_cursor_moved_enabled = not lufs_reset_cursor_moved_enabled
+            reaper.SetExtState('JKK_Visualizer','LufsResetCursorMoved',lufs_reset_cursor_moved_enabled and '1' or '0',true)
+        end},
+        {label='Auto-reset: no item under playhead',checked=lufs_reset_no_item_enabled,action=function()
+            lufs_reset_no_item_enabled = not lufs_reset_no_item_enabled
+            reaper.SetExtState('JKK_Visualizer','LufsResetNoItemAtCursor',lufs_reset_no_item_enabled and '1' or '0',true)
+        end},
     }
+end
+
+-- Returns true if any media item in the project covers the given time position.
+local function item_exists_at_position(pos)
+    local cnt = reaper.CountMediaItems(0)
+    for i = 0, cnt - 1 do
+        local it = reaper.GetMediaItem(0, i)
+        local ip = reaper.GetMediaItemInfo_Value(it, "D_POSITION")
+        local il = reaper.GetMediaItemInfo_Value(it, "D_LENGTH")
+        if pos >= ip and pos <= ip + il then return true end
+    end
+    return false
+end
+
+-- Polled once per tick while the window is visible.
+local function check_lufs_auto_reset()
+    g_lufs_force_inf = false
+
+    -- Below-threshold: fire the engine reset once on the way down, then let it measure
+    -- normally again (writing the reset every tick would never let new audio accumulate,
+    -- since the just-reset value is itself still below the threshold).
+    if lufs_reset_threshold_enabled then
+        local mom_val = reaper.gmem_read(20)
+        local below = mom_val <= lufs_reset_threshold_value
+        if below and not lufs_was_below_threshold then
+            reaper.gmem_write(30, 1)
+        end
+        lufs_was_below_threshold = below
+    end
+
+    -- Not playing: the JSFX only consumes gmem(30) while it's actually processing audio
+    -- (i.e. during playback), so it can't go silent the instant playback stops. Force the
+    -- displayed value to "- Inf" immediately here, and keep the reset flag primed so the
+    -- engine clears itself the moment real processing resumes.
+    if lufs_reset_not_playing_enabled and (reaper.GetPlayState() & 1) == 0 then
+        g_lufs_force_inf = true
+        reaper.gmem_write(30, 1)
+    end
+
+    -- No item under the playhead: same immediate-freeze pattern as above.
+    if lufs_reset_no_item_enabled and not item_exists_at_position(reaper.GetPlayPosition()) then
+        g_lufs_force_inf = true
+        reaper.gmem_write(30, 1)
+    end
+
+    -- Edit cursor moved: one-shot reset on change.
+    if lufs_reset_cursor_moved_enabled then
+        local cur = reaper.GetCursorPosition()
+        if cur ~= last_lufs_cursor_pos then
+            reaper.gmem_write(30, 1)
+        end
+        last_lufs_cursor_pos = cur
+    end
 end
 
 -- 사용자 설정 범위
@@ -258,6 +356,9 @@ g_ui_drag = false
         local short_val = reaper.gmem_read(21)
         local mom_peak = reaper.gmem_read(22)
         local short_peak = reaper.gmem_read(23)
+        if g_lufs_force_inf then
+            mom_val, short_val, mom_peak, short_peak = -144, -144, -144, -144
+        end
 
         local base_label_size = 11
         local base_val_size = 24 * g_lufs_val_scale
@@ -1352,6 +1453,7 @@ g_ui_drag = false
             return
         end
         tick_count=tick_count+1
+        check_lufs_auto_reset()
         if tick_count%60==0 then render_every=read_render_every();read_perf_lite() end
         if tick_count%render_every~=0 and not Window.redraw and gfx.count>0 then
             gfx.replay();Window:finish(menu_items())

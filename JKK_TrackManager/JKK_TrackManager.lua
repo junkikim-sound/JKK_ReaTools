@@ -1,7 +1,9 @@
 --========================================================
 -- @description JKK Track Manager
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [main] Actions/JKK_TrackManager_Open.lua
 --   [main] Actions/JKK_TrackManager_TrackActivation.lua
@@ -107,4 +109,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(RPR,'JKK_TrackManager',Main) or Main
 RPR.defer(Main)

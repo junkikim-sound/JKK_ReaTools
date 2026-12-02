@@ -1,7 +1,9 @@
 --========================================================
 -- @description JKK XY Pad
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================
@@ -663,4 +665,6 @@ function Loop()
 end
 
 reaper.atexit(GestureUndo.Finish)
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Loop=meter and meter().wrap(reaper,'JKK_XYPad',Loop) or Loop
 reaper.defer(Loop)

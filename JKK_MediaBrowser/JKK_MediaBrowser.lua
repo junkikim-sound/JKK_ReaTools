@@ -1,6 +1,7 @@
 -- @description JKK Media Browser
--- @version 1.0.6
+-- @version 1.0.7
 -- @changelog
+--   Add JKK Profiler callback instrumentation to JKK Cache Manager.
 --   Fix: JKK SQLite is no longer reported as unavailable when it is installed and working
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx

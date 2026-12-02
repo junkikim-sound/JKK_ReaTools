@@ -1,7 +1,9 @@
 --========================================================
 -- @description JKK Renamer
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [nomain] Modules/JKK_Renamer_Engine.lua
 --   [nomain] Modules/JKK_Renamer_QueueUI.lua
@@ -1192,4 +1194,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(r,'JKK_Renamer',Main) or Main
 r.defer(Main)

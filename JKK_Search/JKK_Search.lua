@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.1
--- @changelog Moved all generated files into JKK_Search/cache (nothing is written to REAPER/Data anymore; existing files are migrated automatically)
+-- @version 1.0.2
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
+--   Moved all generated files into JKK_Search/cache (nothing is written to REAPER/Data anymore; existing files are migrated automatically)
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png
@@ -317,4 +319,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(RPR,'JKK_Search',Main) or Main
 RPR.defer(Main)

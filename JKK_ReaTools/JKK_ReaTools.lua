@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.0
--- @changelog Update TrackTool controller
+-- @version 1.0.1
+-- @changelog
+--   Add a JKK Profiler launcher button to the toolbar (next to Visualizer) and its icon.
+--   Update TrackTool controller
 -- @provides
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
@@ -10,6 +12,7 @@
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Note.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Profiler.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renamer.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renderer.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Search.png

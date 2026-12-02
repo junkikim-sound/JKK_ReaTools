@@ -1,7 +1,9 @@
 --========================================================
 -- @title JKK_Visualizer Editor
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [nomain] LOGO.png
 --========================================================
@@ -628,4 +630,6 @@ local Chrome = dofile(shared_dir .. "JKK_WindowChrome.lua")
         end
     end
 
+local meter = loadfile(shared_dir .. 'JKK_CallbackMeter.lua')
+loop = meter and meter().wrap(reaper, 'JKK_VisualizerEditor', loop) or loop
 loop()

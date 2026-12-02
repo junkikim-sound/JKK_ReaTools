@@ -1,7 +1,9 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 1.0.0
+-- @version 1.0.1
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
 --   [main] Actions/JKK_FolderItems_GroupTracks.lua
@@ -386,4 +388,6 @@ local function Main()
     end
 end
 
+local meter=loadfile(jkk_shared_dir..'JKK_CallbackMeter.lua')
+Main=meter and meter().wrap(RPR,'JKK_FolderItems_Setup',Main) or Main
 RPR.defer(Main)

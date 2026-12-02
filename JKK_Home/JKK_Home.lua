@@ -1,7 +1,9 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 1.0.1
--- @changelog Label updates for the JKK Shared package as JKK Shared in Home.
+-- @version 1.0.2
+-- @changelog
+--   Add JKK Profiler callback instrumentation.
+--   Label updates for the JKK Shared package as JKK Shared in Home.
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png
@@ -904,4 +906,6 @@ local function main()
     end
 end
 
+local meter=loadfile(shared..'JKK_CallbackMeter.lua')
+main=meter and meter().wrap(R,'JKK_Home',main) or main
 R.defer(main)

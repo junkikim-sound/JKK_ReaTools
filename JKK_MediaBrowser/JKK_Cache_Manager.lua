@@ -260,4 +260,6 @@ local function loop()
   end
   if state.open then r.defer(loop) end
 end
+local meter=loadfile((root.."/../JKK_Shared/Modules/")..'JKK_CallbackMeter.lua')
+loop=meter and meter().wrap(r,'JKK_CacheManager',loop) or loop
 r.defer(loop)
