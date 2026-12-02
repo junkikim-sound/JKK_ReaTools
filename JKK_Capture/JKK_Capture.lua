@@ -1,6 +1,6 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
 --   Fix the real OS file drag being much slower than before: it now renders
 --   through the Monitor's fast JSFX export path onto a disposable scratch
