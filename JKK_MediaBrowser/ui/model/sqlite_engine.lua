@@ -30,7 +30,7 @@ local Indexer = require('database.search.indexer')
 local ColumnConfig = require('database.metadata.column_config')
 
 local M = {}
-M.MIN_EXTENSION = { 1, 1, 0 }
+M.MIN_EXTENSION = { 1, 0, 0 }
 M.RESULT_TABLE = 'jkk_results'
 
 local function clock()
@@ -70,7 +70,8 @@ function M.check()
     return false, 'SQLite runtime unavailable: ' .. tostring(reason)
   end
   if not version_at_least(info.ext, M.MIN_EXTENSION) then
-    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is too old (1.1.0 or newer required; close REAPER and update it)'
+    return false, 'JKK SQLite extension ' .. tostring(info.ext) .. ' is too old (' ..
+      table.concat(M.MIN_EXTENSION, '.') .. ' or newer required; close REAPER and update it)'
   end
   local missing = M.missing_api()
   if #missing > 0 then
