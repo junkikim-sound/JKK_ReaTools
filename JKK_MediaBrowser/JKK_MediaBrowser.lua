@@ -1,9 +1,7 @@
 -- @description JKK Media Browser
--- @version 1.0.9
+-- @version 1.0.10
 -- @changelog
---   Fix recurring freezes while Current Project is expanded by removing periodic Project Bay checks.
---   Refresh Current Project after project filter changes, project item selection, folder activation, or an explicit refresh.
---   Reuse the current project catalog when its sources are unchanged, and keep tree expansion, scrolling, and hover responsive.
+--   이제 하단 preview 패널이 접혀있어도 소리가 재생됩니다.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
