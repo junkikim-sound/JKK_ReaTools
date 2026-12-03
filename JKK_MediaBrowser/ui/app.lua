@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/app.lua
-Version: 0.4.0
+Version: 0.4.1
 
 ReaImGui application shell. The browser model and panels are intentionally
 separate so data behavior can be tested without opening the GUI.
@@ -358,9 +358,10 @@ local function draw_layout(ctx,model,state)
   local wanted_bottom=clamp(state.bottom_height or 330,math.min(220,max_bottom),max_bottom)
   -- Raised side panels start BELOW the full-width custom titlebar.
   layout_flags.title_height=title_h
-  -- Folded waveform panel: its height eases to 0 and the workspace grows.
+  -- Keep a single transport row when the waveform is folded.
   local bottom_t=PanelAnim.ease(A.bottom)
-  local effective_bottom=math.max(0,wanted_bottom*bottom_t)
+  local compact_bottom=(r.ImGui_GetFrameHeight(ctx) or 26)+2*PANEL_CONTENT_PADDING
+  local effective_bottom=compact_bottom+math.max(0,wanted_bottom-compact_bottom)*bottom_t
   local rect=WorkspaceGeometry.rects(total_w,total_h,top_h,effective_bottom,widths,left_open,right_open,layout_flags)
 
   local function expander(side,edge,x,y,w,arrow)
@@ -522,15 +523,18 @@ local function draw_layout(ctx,model,state)
   end
   local no_scroll=type(r.ImGui_WindowFlags_NoScrollbar)=='function' and r.ImGui_WindowFlags_NoScrollbar() or 0
   local no_wheel=type(r.ImGui_WindowFlags_NoScrollWithMouse)=='function' and r.ImGui_WindowFlags_NoScrollWithMouse() or 0
-  local function draw_bottom_panel(h)
+  local function draw_bottom_panel(h,compact)
     return draw_padded('bottom_panel',rect.bottom.w,h,no_scroll | no_wheel,function()
       local profiler_token=SelectionProfiler.begin_scope('ui.bottom')
-      BottomPanel.draw(ctx,model,state)
+      BottomPanel.draw(ctx,model,state,compact)
       SelectionProfiler.end_scope(profiler_token)
     end)
   end
   local shown=true
-  if A.bottom>=1 then
+  if A.bottom<=0 then
+    place(rect.bottom.x,rect.bottom.y)
+    shown=draw_bottom_panel(rect.bottom.h,true)
+  elseif A.bottom>=1 then
     place(rect.bottom.x,rect.bottom.y)
     shown=draw_bottom_panel(rect.bottom.h)
   elseif A.bottom>0 then
