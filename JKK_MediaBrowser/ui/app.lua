@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui/app.lua
-Version: 0.4.1
+Version: 0.4.2
 
 ReaImGui application shell. The browser model and panels are intentionally
 separate so data behavior can be tested without opening the GUI.
