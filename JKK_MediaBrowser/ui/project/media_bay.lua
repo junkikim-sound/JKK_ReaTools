@@ -87,11 +87,6 @@ function M.open(r)
   return list~=nil,err
 end
 
-function M.state(r)
-  local list=source_list(r,false)
-  if list then return tostring(list)..':'..r.JS_ListView_GetItemCount(list) end
-end
-
 function M.live_sources(r)
   local list,err=source_list(r,false)
   if not list then return nil,err end

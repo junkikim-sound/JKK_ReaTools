@@ -53,7 +53,7 @@ function M.reload_index(state,model)
   local _,reload_err=model:reload()
   if reload_err then return nil,reload_err end
   if current then
-    local _,restore_err=SearchTabs.apply(state,model,current)
+    local _,restore_err=SearchTabs.apply(state,model,current,false)
     if restore_err then return nil,restore_err end
   end
   return true

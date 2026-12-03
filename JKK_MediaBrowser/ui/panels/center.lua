@@ -259,6 +259,7 @@ local function result_selection(state,model,item,ctrl,shift)
     state.multi_anchor_id=item.id
   end
   state.multi_selected=chosen
+  if chosen[item.id] then Project.select_item(state,item) end
   state._validated_results_ref=model.results
   state._validated_selection_ref=chosen
   state.results_keyboard_selected=item.id

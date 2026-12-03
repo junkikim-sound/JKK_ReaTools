@@ -2,6 +2,7 @@
 -- v2.8.9: one canonical filter-block model shared by search, folders,
 -- metadata, collections, tabs and favorites. Never edits source MediaDB.
 local Thesaurus=require('database.search.thesaurus')
+local Project=require('ui.project.current_project')
 local M={}
 local function trim(v) return tostring(v or ''):match('^%s*(.-)%s*$') end
 local function folder_key(path)
@@ -84,14 +85,15 @@ function M.compose(chips)
   for _,c in ipairs(chips or {}) do if trim(c.text)~='' then parts[#parts+1]='('..c.text..')' end end
   return table.concat(parts,' AND ')
 end
-function M.apply(state,model)
+function M.apply(state,model,observe_project_filters)
   if not state._rescan_restoring then
     require('ui.database.rescan_new_results').dismiss_active(state)
   end
   -- Only a real filter operation reaches apply; on input, the previous
   -- scan result is no longer the user's focus.
   require('ui.notifications.job_result_notice').dismiss(state)
-  M.ensure(state,model)
+  local blocks=M.ensure(state,model)
+  Project.sync_filters(state,blocks,observe_project_filters)
   M.sync_legacy(state,model)
   model.search_active=state.search_session_active or #state.filter_blocks>0
   model.collections=state.layout_profiles and state.layout_profiles.collections and state.layout_profiles.collections.slots or {}
@@ -209,6 +211,7 @@ end
 -- Project root and subfolders use transient source membership, not MediaDB
 -- folder paths. No permanent path or metadata writes are made.
 function M.select_project(state,model,path,options)
+  Project.request(state)
   if path=='jkk-project://root' then path=nil end
   options=options or {}
   local blocks=M.ensure(state,model)
@@ -221,9 +224,6 @@ function M.select_project(state,model,path,options)
     state.query_input=''
     -- A folder click is a navigation request: do not inherit stale results.
     state.search_chips={}
-    if not (model.project_items and #model.project_items>0) then
-      require('ui.project.current_project').invalidate(state)
-    end
   end
   if not options.append and not options.toggle then
     for i=#blocks,1,-1 do
@@ -242,7 +242,7 @@ function M.select_project(state,model,path,options)
   if found and options.toggle then table.remove(blocks,found)
   elseif not found then
     blocks[#blocks+1]=block(kind,path and {path=path,project_only=true,
-      project_external=path==require('ui.project.current_project').EXTERNAL} or {},'or')
+      project_external=path==Project.EXTERNAL} or {},'or')
   end
   state.search_session_active=true
   return M.apply(state,model)
@@ -252,7 +252,7 @@ function M.add_project_filter(state,model,path,status)
   local blocks=M.ensure(state,model)
   blocks[#blocks+1]=block(path and 'folder' or 'project',path and
     {path=path,project_only=true,
-      project_external=path==require('ui.project.current_project').EXTERNAL,
+      project_external=path==Project.EXTERNAL,
       locked=false} or {locked=false,project_status=status},'and')
   state.search_session_active=true
   return M.apply(state,model)

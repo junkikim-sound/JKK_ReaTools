@@ -145,7 +145,6 @@ function M.draw(ctx,state,model)
     local project_changed,project_on=r.ImGui_Checkbox(ctx,'##show_project_folder',cfg.show_project_folder~=false)
     if project_changed then
       cfg.show_project_folder=project_on
-      if project_on then require('ui.project.current_project').resume(state) end
       state.save_layout_profiles()
     end
     checkbox('Show Unreal Game Project folder','show_unreal_project_folder',true)

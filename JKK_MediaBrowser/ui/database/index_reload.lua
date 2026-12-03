@@ -44,7 +44,7 @@ function M.start(state,model,opts)
     end
     if tab then
       task.status='Restoring search tabs...'
-      local _,restore_error=SearchTabs.apply(state,model,tab)
+      local _,restore_error=SearchTabs.apply(state,model,tab,false)
       if restore_error then return false,restore_error end
       if keep_scroll then state.search_tab_scroll_pending=keep_scroll end
     end

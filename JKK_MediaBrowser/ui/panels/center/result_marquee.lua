@@ -114,6 +114,11 @@ function M.update(ctx,state,model,first_visible,row_height,viewport)
     end
   end
   -- Retain state through rendering of release-frame Selectable events.
-  if not mouse_down then state.result_marquee=nil end
+  if not mouse_down then
+    if drag.dragging then
+      require('ui.project.current_project').select_items(state,model,state.multi_selected or {})
+    end
+    state.result_marquee=nil
+  end
 end
 return M

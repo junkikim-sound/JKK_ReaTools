@@ -9,9 +9,8 @@ local Bay=require('ui.project.media_bay')
 local M={}
 M.ROOT='jkk-project://root'
 M.EXTERNAL='jkk-project://external'
-local POLL=0.75
-local QUIET=0.4
 local BUDGET=160
+local FILE_CHECK_BUDGET=24
 local function now(r) return type(r.time_precise)=='function' and r.time_precise() or os.clock() end
 local function norm(path) return Indexer.normalize_path(path,package.config:sub(1,1)=='\\') end
 local function base(path) return tostring(path or ''):match('[^/\\]+$') or path end
@@ -222,7 +221,8 @@ local function commit(state,model,tracker,scan)
   local metadata_pending={}
   for _,item in ipairs(new_items) do
     local prior=existing_by_path[norm(item.path)] or tracker.item_metadata_cache[norm(item.path)]
-    if prior and prior._source_metadata_done and not tracker.invalidate_metadata then
+    if prior and prior._source_metadata_done and prior.project_missing==item.project_missing
+        and not tracker.invalidate_metadata then
       item.data=prior.data;item.user=prior.user;item.technical=prior.technical
       item.search_values=prior.search_values;item.search_blob=prior.search_blob
       item._source_metadata_done=true
@@ -253,8 +253,8 @@ local function commit(state,model,tracker,scan)
   end
   state._project_scanning=false
   state._project_ready=true
+  tracker.project,tracker.filename,tracker.version,tracker.dirty=scan.project,scan.filename,scan.version,scan.dirty
   tracker.scan=nil
-  tracker.force=nil
   if changed then
     -- This is an internal data publication, NOT a user navigation action.
     -- Chips.apply() also observes navigation and can reset the scroll, so
@@ -276,24 +276,50 @@ function M.open_bay(state)
   if not ok then state.notice=err end
 end
 
-function M.invalidate(state)
-  -- Explicit Refresh or one-shot Source Reveal can require the catalog even
-  -- while PROJECT is collapsed. Resume must NOT have this side effect.
+function M.request(state,item)
   local t=state._project_tracker or {}
-  t.next_poll=0;t.pending=true;t.dirty_at=0;t.scan=nil;t.force=true
-  t.invalidate_metadata=true
   state._project_tracker=t
+  local pending=t.pending or {items={}}
+  t.pending=pending
+  if item then
+    pending.items[item.id]=item
+  else
+    pending.all=true
+  end
+  return pending
+end
+
+function M.select_item(state,item)
+  if item and item.project_virtual then M.request(state,item) end
+end
+
+function M.select_items(state,model,selected)
+  for id in pairs(model.project_items_by_id or {}) do
+    if selected[id] then M.request(state);return end
+  end
+end
+
+function M.invalidate(state)
+  local pending=M.request(state)
+  pending.force=true
+  pending.reload_metadata=true
   state._project_ready=false
 end
-function M.resume(state)
-  -- Resume only the lightweight project identity poll. If nothing changed
-  -- while hidden, do not schedule a new source scan or disturb results.
-  local t=state._project_tracker or {}
-  t.next_poll=0;t.scan=nil;t.force=nil
-  t.pending=(t.project==nil or t.version==nil)
-  t.dirty_at=0
-  state._project_tracker=t
-  state._project_scanning=false
+
+function M.sync_filters(state,blocks,observe)
+  local ids={}
+  for _,b in ipairs(blocks) do
+    if b.kind=='project' or (b.kind=='folder' and b.project_only) then ids[b.id]=true end
+  end
+  local previous=state._project_filter_ids or {}
+  state._project_filter_ids=ids
+  if observe==false then return end
+  for id in pairs(ids) do
+    if not previous[id] then M.request(state);return end
+  end
+  for id in pairs(previous) do
+    if not ids[id] then M.request(state);return end
+  end
 end
 
 function M.cleanup_targets(state,model,candidates,external)
@@ -409,74 +435,66 @@ end
 
 function M.tick(state,model)
   if state._resident_hidden or state.open==false then return end
-  if not state.layout_profiles or state.layout_profiles.show_project_folder==false then return end
+  local t=state._project_tracker
+  if not t or not (t.pending or t.scan or t.check or t.metadata_queue) then return end
   local r=reaper
   if not r or type(r.CountMediaItems)~='function' or type(r.GetMediaItem)~='function' then return end
   if not model or not model.index then return end
-  local t=state._project_tracker
-  if not t then t={next_poll=0,pending=true,dirty_at=0};state._project_tracker=t end
-  local time=now(r)
-  local function needed()
-    if state.expanded_folders and state.expanded_folders[M.ROOT] then return true end
-    for _,b in ipairs(state.filter_blocks or {}) do
-      if b.kind=='project' or b.kind=='current_project' or
-          (b.kind=='folder' and (b.project_only or b.path==M.ROOT)) then return true end
-    end
-    return false
-  end
-  local required=needed()
-  if required and not t.was_needed then
-    t.next_poll=0;t.pending=true;t.dirty_at=time;t.scan=nil
-    state._project_ready=false
-  end
-  if time>=(t.next_poll or 0) then
-    t.next_poll=time+POLL
-    if required or t.force then
-      local bay_state=Bay.state(r)
-      if bay_state~=t.bay_state then
-        t.bay_state=bay_state
-        t.pending=true;t.dirty_at=time;t.scan=nil
-        state._project_ready=false
-      end
-    end
+
+  local pending=t.pending
+  if pending then
+    t.pending=nil
     local proj,filename,dir=project_info(r)
     local version=type(r.GetProjectStateChangeCount)=='function' and r.GetProjectStateChangeCount(proj) or 0
     local dirty=r.IsProjectDirty and r.IsProjectDirty(proj) or 0
-    local just_saved=t.dirty==1 and dirty==0
-    t.dirty=dirty
-    if proj~=t.project or filename~=t.filename or version~=t.version or just_saved then
-      if t.project and (proj~=t.project or filename~=t.filename) then
-        commit(state,model,t,{dir=dir,file_map={},used={},missing={}})
-      end
-      t.project=proj;t.filename=filename;t.dir=dir;t.version=version
-      t.pending=true;t.dirty_at=time;t.scan=nil
+    local current=t.scan or t
+    if pending.force or (not t.scan and not state._project_ready) or proj~=current.project or
+        filename~=current.filename or version~=current.version or (current.dirty==1 and dirty==0) then
+      t.scan=create_scan(r,proj,version,filename,dir)
+      t.scan.dirty=dirty
+      t.check=nil
+      t.invalidate_metadata=pending.reload_metadata or t.invalidate_metadata
+      state._project_scanning=true
       state._project_ready=false
+    elseif not t.scan then
+      if pending.all then
+        t.check={items=model.project_items or {},next=1,all=true}
+      elseif not (t.check and t.check.all) then
+        local items=t.check and t.check.items or {}
+        for _,item in pairs(pending.items) do items[#items+1]=item end
+        t.check={items=items,next=t.check and t.check.next or 1}
+      end
     end
   end
-  t.was_needed=required
-  if not required and not t.force then
-    -- Keep only the cheap project version check while the Project tree and
-    -- filters are unused. Cancel any incomplete catalog build.
-    if t.scan then t.pending=true end
+
+  local check=t.check
+  if check then
+    local last=math.min(#check.items,check.next+FILE_CHECK_BUDGET-1)
+    for i=check.next,last do
+      local item=check.items[i]
+      local missing=not source_exists(r,item.path)
+      if missing~=(item.project_missing==true) then
+        t.check=nil
+        M.request(state).force=true
+        state._project_ready=false
+        return
+      end
+    end
+    check.next=last+1
+    if check.next>#check.items then t.check=nil end
+  end
+
+  local s=t.scan
+  if not s then metadata_step(state,model,t,r);return end
+  -- Validate only while completing a user-requested scan.
+  local project,filename=s.project,s.filename
+  if r.EnumProjects then project,filename=r.EnumProjects(-1,'') end
+  if (project or 0)~=s.project or (filename or '')~=s.filename or (r.GetProjectStateChangeCount and
+      r.GetProjectStateChangeCount(s.project)~=s.version) then
     t.scan=nil;state._project_scanning=false
     return
   end
-  metadata_step(state,model,t,r)
-  if t.pending and not t.scan and time-(t.dirty_at or 0)>=QUIET then
-    t.scan=create_scan(r,t.project,t.version,t.filename,t.dir)
-    t.pending=false
-    state._project_scanning=true
-  end
-  local s=t.scan
-  if not s then return end
-  -- Cancel a scan if project/timeline changes before it can be committed.
-  if t.project~=s.project or (r.GetProjectStateChangeCount and
-      r.GetProjectStateChangeCount(s.project)~=s.version) then
-    t.scan=nil;t.pending=true;t.dirty_at=time;state._project_scanning=false
-    return
-  end
-  local remaining=BUDGET
-  if s.phase=='takes' then remaining=remaining-step_takes(r,s,remaining) end
+  if s.phase=='takes' then step_takes(r,s,BUDGET) end
   if s.phase=='bay' then
     collect_bay(r,s)
     commit(state,model,t,s)

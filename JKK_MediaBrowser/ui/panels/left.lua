@@ -593,7 +593,6 @@ local function show_current_project_menu(ctx,state)
   local shown=(state.layout_profiles or {}).show_project_folder~=false
   if reaper.ImGui_MenuItem(ctx,':: Show Current Project',nil,shown) then
     state.layout_profiles.show_project_folder=not shown
-    if not shown then Project.resume(state) end
     if state.save_layout_profiles then state.save_layout_profiles() end
   end
 end
@@ -619,7 +618,7 @@ local function folder_context_menu(ctx, model, state, node, original)
       if r.ImGui_Selectable(ctx,':: Show Unused Project Files') then
         Chips.show_project_status(state,model,'unused')
       end
-      if Project.has_hidden_external(state) and
+      if Project.has_hidden_external and Project.has_hidden_external(state) and
           r.ImGui_Selectable(ctx,':: Restore removed External Sources') then
         local _,count=Project.restore_hidden_external(state)
         state.notice=string.format('Restored %d External Source(s)',tonumber(count) or 0)

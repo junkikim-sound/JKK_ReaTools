@@ -1199,7 +1199,6 @@ function M.start(script_dir,options)
     if state.open then return end
     state.open=true
     state._resident_hidden=false
-    CurrentProject.resume(state)
     -- Rebuild the preview in a stopped state on warm Show. Keeping the
     -- Auto-Play preference must NOT immediately replay the old selection.
     -- The next deliberate item selection re-enables normal Auto-Play.

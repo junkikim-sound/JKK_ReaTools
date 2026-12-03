@@ -1,5 +1,6 @@
 -- @noindex
 local SelectionProfiler = require('ui.selection_profiler')
+local Project = require('ui.project.current_project')
 -- v2.8.5 configurable shortcuts. Chords have exact modifier matching so
 -- Ctrl+Shift+Tab cannot also trigger Ctrl+Tab in the same frame.
 local SearchTabs=require('ui.search.tabs')
@@ -136,7 +137,9 @@ function M.navigate(model,state,key,extend)
   elseif key=='end' then next_index=#items
   else next_index=math.max(1,math.min(#items,index+(offsets[key] or 0))) end
   local next_id=model:result_id_at(next_index)
-  SelectionProfiler.begin_selection(items[next_index])
+  local item=items[next_index]
+  SelectionProfiler.begin_selection(item)
+  Project.select_item(state,item)
   local handler_token=SelectionProfiler.begin_scope('selection.handler')
   local chosen={}
   local count=1
@@ -496,6 +499,7 @@ function M.handle(ctx,state,model,bottom)
             end
             if hit then
               local item=items[hit]
+              Project.select_item(state,item)
               SelectionProfiler.begin_selection(item)
               local handler_token=SelectionProfiler.begin_scope('selection.handler')
               state.multi_selected={[item.id]=true}

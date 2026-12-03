@@ -1,11 +1,9 @@
 -- @description JKK Media Browser
--- @version 1.0.8
+-- @version 1.0.9
 -- @changelog
---   Show database write progress during Rescan and disable cancellation while scan results are being saved.
---   Fix database import dialogs for REAPER, Soundminer, and BaseHead, and restore the REAPER export dialog.
---   Redesign the Soundminer and BaseHead database import dialogs.
---   Fix a Search Results crash when switching between column reordering and resizing.
---   Avoid re-sorting search results when only column widths, column order, or the View Preset changes.
+--   Fix recurring freezes while Current Project is expanded by removing periodic Project Bay checks.
+--   Refresh Current Project after project filter changes, project item selection, folder activation, or an explicit refresh.
+--   Reuse the current project catalog when its sources are unchanged, and keep tree expansion, scrolling, and hover responsive.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -170,6 +168,8 @@
 --   [nomain] ui/panels/right.lua
 --   [nomain] ui/panels/topbar.lua
 --   [nomain] ui/project/current_project.lua
+--   [nomain] ui/project/media_bay.lua
+--   [nomain] ui/project/source_replace.lua
 --   [nomain] ui/project/find_usage.lua
 --   [nomain] ui/project/missing_candidates.lua
 --   [nomain] ui/search/chips.lua
@@ -234,8 +234,6 @@
 --   [nomain] assets/icons/Icon_Galaxy_View.png
 --   [nomain] assets/icons/Icon_Table_View.png
 --   [nomain] assets/icons/Icon_Viz_Colors.png
---   [nomain] ui/project/source_replace.lua
---   [nomain] ui/project/media_bay.lua
 --   [nomain] audio/unreal_source.lua
 --   [nomain] audio/unreal_asset_class.lua
 --   [nomain] ui/project/unreal_catalog.lua

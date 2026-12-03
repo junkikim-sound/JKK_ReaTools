@@ -162,7 +162,7 @@ function M.restore(state, model, saved, options)
     state.search_session_active = true
   end
   -- Preserve a fresh empty results list if nothing was selected/searched.
-  local _, err = Chips.apply(state, model)
+  local _, err = Chips.apply(state, model, false)
   if err then state.notice = err end
   if saved.selected_item_id then
     local function restore_selection()

@@ -175,21 +175,19 @@ end
 local function descendant_items(model, idx)
     local list = {}
     for _, ti in ipairs(descendant_tracks(model, idx)) do
-        if not model.tracks[ti].muted then
-            for _, it in ipairs(live_items_on(model, ti)) do
-                if not it.muted and (it.e - it.s) > EPS then list[#list + 1] = it end
-            end
+        for _, it in ipairs(live_items_on(model, ti)) do
+            if (it.e - it.s) > EPS then list[#list + 1] = it end
         end
     end
     return list
 end
 M.descendant_items = descendant_items
 
-local function folder_items_of(model, idx, active_only)
+local function folder_items_of(model, idx)
     local list = {}
     if not model.tracks[idx].is_folder then return list end
     for _, it in ipairs(live_items_on(model, idx)) do
-        if it.is_fi and not (active_only and it.muted) then list[#list + 1] = it end
+        if it.is_fi then list[#list + 1] = it end
     end
     table.sort(list, function(a, b)
         if a.s ~= b.s then return a.s < b.s end
@@ -217,13 +215,12 @@ end
 --  conflict = { kind = "fi_overlap"|"multi"|"partial", folder, items = {key...}, ... }
 -- 규칙:
 --  - 열린 폴더: 자식 폴더들의 그룹을 합친다 (펼쳐진 경로는 계속 탐색).
---  - 접힌 폴더: 뮤트되지 않은 각 FI + 시간상 겹치는 뮤트되지 않은 하위 아이템.
+--  - 접힌 폴더: 자신의 각 Folder Item = FI + 시간상 겹치는 모든 하위 아이템.
 --    하위 그룹이 상위 그룹과 겹치지 않으면 보존, 하나의 상위 그룹에 완전히 포함되면 흡수,
 --    부분적으로 걸치면 충돌. 하위 충돌은 관련 아이템이 모두 상위 그룹에 흡수될 때만 무시.
 --  - 멤버가 FI 자신뿐인 그룹은 만들지 않는다.
 local function groups_of(model, idx, closed_fn)
     local t = model.tracks[idx]
-    if t.muted then return {}, {} end
     local child_groups, child_conf = {}, {}
     for _, c in ipairs(t.children) do
         if model.tracks[c].is_folder then
@@ -234,7 +231,7 @@ local function groups_of(model, idx, closed_fn)
     end
     if not (t.is_folder and closed_fn(idx)) then return child_groups, child_conf end
 
-    local fis = folder_items_of(model, idx, true)
+    local fis = folder_items_of(model, idx)
     if #fis == 0 then return child_groups, child_conf end
 
     local conf = {}
@@ -848,7 +845,11 @@ function M.plan_create(model)
     local new_n = 0
     for _, idx in ipairs(targets) do
         local inputs = {}
-        for _, it in ipairs(descendant_items(model, idx)) do inputs[#inputs + 1] = { s = it.s, e = it.e } end
+        for _, it in ipairs(descendant_items(model, idx)) do
+            if not it.muted and not model.tracks[it.track].muted then
+                inputs[#inputs + 1] = { s = it.s, e = it.e }
+            end
+        end
         local islands = M.merge_intervals(inputs)
         local existing = folder_items_of(model, idx)
         local res = M.match_existing(existing, islands)

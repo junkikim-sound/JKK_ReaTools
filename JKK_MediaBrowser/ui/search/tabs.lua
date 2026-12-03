@@ -68,7 +68,7 @@ function M.capture(state, model)
   slot.sound_character=copy(state.sound_character)
   return slot
 end
-function M.apply(state, model, slot)
+function M.apply(state, model, slot, observe_project_filters)
   if not slot then return nil,'No search tab' end
   state.query_input = slot.query_input or ''
   state.search_chips = copy(slot.search_chips or {})
@@ -91,7 +91,7 @@ function M.apply(state, model, slot)
   state.last_metadata_chip_key = metadata and tostring(metadata.source)..'|'..tostring(metadata.key)..'|'..tostring(metadata.value) or ''
   model.result_sort=nil
   state._rescan_restoring=true
-  local result, err = Chips.apply(state, model)
+  local result, err = Chips.apply(state, model, observe_project_filters)
   state._rescan_restoring=nil
   if err then return nil, err end
   local RescanNew=require('ui.database.rescan_new_results')
@@ -121,6 +121,7 @@ end
 -- queries. Preserve the number/identities of tabs, Favorites, Collections and
 -- user-defined filters; only the search state is cleared.
 function M.clear_after_rescan(state,model)
+  require('ui.project.current_project').sync_filters(state,{},false)
   state._rescan_new_tabs=nil
   state._rescan_result_banner=nil
   local group=state.search_tabs

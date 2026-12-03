@@ -199,6 +199,7 @@ local function begin_selection(rt,map,c,p,b,model,state)
   state.multi_selected=selected;local n,single=0,nil
   for id in pairs(selected) do n=n+1;single=id end
   state.multi_count=n;model:select_item(n==1 and single or nil)
+  require('ui.project.current_project').select_items(state,model,selected)
  end)
 end
 -- Axis values use "nice" numbers only (1 / 2 / 3 / 5 x 10^n on log axes such

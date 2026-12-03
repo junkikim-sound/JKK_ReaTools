@@ -20,6 +20,7 @@ function M.play(model,state,random)
   state.multi_count=1
   state.multi_anchor_id=item.id
   state.selected_item_id=item.id
+  require('ui.project.current_project').select_item(state,item)
   model:select_item(item.id)
   require('ui.notifications.job_result_notice').dismiss(state)
   state.focus_result_row_id=item.id

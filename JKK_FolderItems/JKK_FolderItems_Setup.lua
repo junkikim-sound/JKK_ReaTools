@@ -1,9 +1,9 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
---   Exclude muted items and items on muted tracks from folder item ranges and groups.
+--   Keep muted items eligible for folder links while excluding them and items on muted tracks from folder item ranges.
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
 --   [main] Actions/JKK_FolderItems_GroupTracks.lua
