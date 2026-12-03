@@ -2,7 +2,7 @@
 --[[
 JKK Media Browser
 Module: ui.panel_bottom
-version: 1.0.0
+version: 1.0.1
 
 Hybrid waveform/FFT lower deck with isolated SWS CF_Preview audio playback.
 No REAPER project tracks/items or main transport are changed.
@@ -344,7 +344,7 @@ local function draw_midi_source_controls(ctx,state,button,scale)
   end
 end
 
-local function draw_transport_buttons(ctx, state, preview, scale)
+local function draw_transport_buttons(ctx, state, preview, scale, compact)
   local r=reaper
   local y=r.ImGui_GetCursorPosY and r.ImGui_GetCursorPosY(ctx)
   local height=r.ImGui_GetFrameHeight and r.ImGui_GetFrameHeight(ctx) or 26
@@ -430,6 +430,7 @@ local function draw_transport_buttons(ctx, state, preview, scale)
       end
     end
   end
+  if compact then return end
   r.ImGui_SameLine(ctx,0,4)
   -- Random: dice icon at the same width (text 'Random' if the icon is missing).
   if icon_button('random','Random','preview_random',icon_width('random',80)) then
@@ -626,8 +627,15 @@ end
 -- Expanded side panels reduce the waveform's width. Preserve every native
 -- transport/Region control at its original comfortable size: when the deck
 -- is narrow, scroll the toolbar itself, NOT the waveform or the whole panel.
-local function draw_controls(ctx,state,preview)
+local function draw_controls(ctx,state,preview,compact)
   local r=reaper
+  if compact then
+    local room=r.ImGui_GetContentRegionAvail(ctx)
+    local width=(Icons.available(ctx,'play') and 28 or 56)
+      +(state.midi_active_path and 32 or 64)
+    r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.max(0,(room-width)*0.5))
+    return draw_transport_buttons(ctx,state,preview,1,true)
+  end
   local room=type(r.ImGui_GetContentRegionAvail)=='function'
     and tonumber((r.ImGui_GetContentRegionAvail(ctx))) or 1200
   if room>=1040 or type(r.ImGui_WindowFlags_HorizontalScrollbar)~='function'
@@ -1062,8 +1070,9 @@ local function draw_preview_details(ctx,state,text)
   r.ImGui_DrawList_PopClipRect(dl)
 end
 
-local function draw_pending_visualizer(ctx,state,item,preview,palette)
+local function draw_pending_visualizer(ctx,state,item,preview,palette,compact)
   local r=reaper
+  if compact then return draw_controls(ctx,state,preview,true) end
   local duration=tonumber(item.technical and item.technical.duration_seconds) or 0
   -- Preserve the normal canvas footprint while native media is pending.
   -- Never display the previous file's waveform.
@@ -1091,7 +1100,7 @@ local function draw_pending_visualizer(ctx,state,item,preview,palette)
   M.draw_info(ctx,state,nil,preview,canvas_w)
 end
 
-local function first_paint_selection(ctx,state,item,preview,palette)
+local function first_paint_selection(ctx,state,item,preview,palette,compact)
   local r=reaper
   local duration=tonumber(item.technical and item.technical.duration_seconds) or 0
   -- Reset cursor/regions now, so the previous file's time selection cannot
@@ -1128,12 +1137,12 @@ local function first_paint_selection(ctx,state,item,preview,palette)
   state.suppress_initial_autoplay=false
   apply_source_reveal(state,item,preview,'first_paint')
   if preview.playing then preview:tick() end
-  draw_pending_visualizer(ctx,state,item,preview,palette)
+  draw_pending_visualizer(ctx,state,item,preview,palette,compact)
 end
 
 -- MIDI selection path bypasses the native PCM waveform/FFT engine entirely.
 -- Parse instantly for piano roll; generate stereo WAV in cooperative UI ticks.
-local function draw_midi_preview(ctx,state,item,preview,engine,palette)
+local function draw_midi_preview(ctx,state,item,preview,engine,palette,compact)
  local r=reaper
  local renderer=state.midi_browser_renderer
  if not renderer then renderer=MidiRenderer.new();state.midi_browser_renderer=renderer end
@@ -1197,6 +1206,10 @@ local function draw_midi_preview(ctx,state,item,preview,engine,palette)
   preview:tick()
   state.visualizer_cursor_time=preview.position
  end
+ if compact then
+  state.audio_preview_notice=renderer.error or err
+  return draw_controls(ctx,state,preview,true)
+ end
  if visual then
   draw_preview_details(ctx,state,string.format('%s | %.1f sec | %d notes | %.1f BPM',
    tostring(item.filename or item.path:match('[^/\\]+$') or 'MIDI'),visual.duration,visual.notes,visual.bpm))
@@ -1245,8 +1258,10 @@ local function draw_midi_preview(ctx,state,item,preview,engine,palette)
  M.draw_info(ctx,state,nil,preview,canvas.width)
 end
 
-function M.draw(ctx, model, state)
+function M.draw(ctx, model, state, compact)
   local r = reaper
+  state._preview_header_details=nil
+  if not compact then
   local header_x,header_y=r.ImGui_GetCursorScreenPos(ctx)
   local header_width=r.ImGui_GetContentRegionAvail(ctx)
   r.ImGui_TextColored(ctx,theme_color(state,'accent',0xE3DB8EFF),'PREVIEW')
@@ -1256,6 +1271,7 @@ function M.draw(ctx, model, state)
   }
   -- Fixed 4px gap below the title, independent of default item spacing.
   r.ImGui_SetCursorScreenPos(ctx,header_x,header_y+r.ImGui_GetTextLineHeight(ctx)+4)
+  end
   local engine = ensure_engine(state)
   local preview = ensure_preview(state)
   local palette=Palette.get(state)
@@ -1280,6 +1296,7 @@ function M.draw(ctx, model, state)
     if preview.path~=nil then preview:set_item(nil,0) end
     -- Multi-selection information is already visible in Search Results;
     -- do not inject an extra shortcut/status line below the tabs.
+    if compact then return draw_controls(ctx,state,preview,true) end
     r.ImGui_TextDisabled(ctx,'Waveform preview is hidden during multi-selection.')
     -- With no canvas, reserve the flexible middle area so the shared send
     -- controls remain at the bottom edge of the deck, not under the caption.
@@ -1302,7 +1319,8 @@ function M.draw(ctx, model, state)
       preview:set_item(nil,0)
       engine:set_item(nil)
       state.audio_preview_notice=item.unreal_error
-      r.ImGui_TextWrapped(ctx,item.unreal_error or 'Preparing Unreal WAV...')
+      if compact then draw_controls(ctx,state,preview,true)
+      else r.ImGui_TextWrapped(ctx,item.unreal_error or 'Preparing Unreal WAV...') end
       return -- never open the game asset, or an unresolved placeholder, as PCM
     end
     if item.unreal_play_pending then
@@ -1315,6 +1333,7 @@ function M.draw(ctx, model, state)
   -- Windows otherwise rejects os.rename() and Apply appears to do nothing.
   local metadata_job=state.metadata_write_task
   if metadata_job and item and metadata_job.entries[item.path] then
+    if compact then return draw_controls(ctx,state,preview,true) end
     r.ImGui_TextDisabled(ctx,'Saving WAV metadata...')
     if type(r.ImGui_GetContentRegionAvail)=='function' and type(r.ImGui_Dummy)=='function' then
       local _,remaining_h=r.ImGui_GetContentRegionAvail(ctx)
@@ -1326,7 +1345,7 @@ function M.draw(ctx, model, state)
     return
   end
   if item and MidiRenderer.is_midi(item.path) then
-    draw_midi_preview(ctx,state,item,preview,engine,palette)
+    draw_midi_preview(ctx,state,item,preview,engine,palette,compact)
     return
   end
   if state.midi_active_path then
@@ -1348,7 +1367,7 @@ function M.draw(ctx, model, state)
     state._visualizer_source_dwell_until=begin_now+0.12
     -- A new explicit selection overrides any replay request for the old file.
     state.restart_preview_item_id=nil
-    first_paint_selection(ctx,state,item,preview,palette)
+    first_paint_selection(ctx,state,item,preview,palette,compact)
     return
   end
   local staged_selection=item_changed and target_id~=nil and first_paint_id==target_id
@@ -1364,7 +1383,7 @@ function M.draw(ctx, model, state)
     local now=type(r.time_precise)=='function' and r.time_precise() or os.clock()
     if now<(state._visualizer_source_dwell_until or 0) then
       state.restart_preview_item_id=nil
-      draw_pending_visualizer(ctx,state,item,preview,palette)
+      draw_pending_visualizer(ctx,state,item,preview,palette,compact)
       return
     end
   end
@@ -1538,6 +1557,7 @@ function M.draw(ctx, model, state)
     state.visualizer_cursor_time = to_display_time(preview,preview.position)
   end
 
+  if compact then return draw_controls(ctx,state,preview,true) end
   if engine.metadata then
     draw_preview_details(ctx,state,string.format(
       "%s  |  %.1f sec  |  %d Hz  |  %d ch",
