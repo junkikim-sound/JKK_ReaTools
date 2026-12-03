@@ -1,5 +1,5 @@
 -- @description JKK Media Browser
--- @version 1.0.10
+-- @version 1.0.11
 -- @changelog
 --   이제 하단 preview 패널이 접혀있어도 소리가 재생됩니다.
 -- @provides
