@@ -210,10 +210,10 @@ end
 
 -- Delete ONLY registered cache containers with freshly validated ownership.
 -- By default offline media and missing caches remain protected.
--- Only an EXPLICIT, confirmed "Delete selected" action may opt in to:
+-- Explicit, confirmed manual cleanup may opt in to:
 --   1) forgetting missing cache paths (registry event only, no os.remove)
 --   2) deleting a verified, still-present cache whose owner WAV is offline.
--- Automatic LRU and Delete ALL never pass those overrides.
+-- Automatic LRU never passes those overrides.
 function M.delete_registered(targets,options)
   options=options or {}
   if type(targets)~='table' then return nil,'Select cache paths first' end
@@ -266,6 +266,184 @@ function M.delete_registered(targets,options)
   local ok,why=Registry.flush()
   if not ok then return nil,'Caches deleted: '..done.deleted..', but registry flush FAILED: '..tostring(why) end
   return done
+end
+
+-- User-facing maintenance works on the shared cache, never on the selected DB.
+-- Discover only the fixed JKK cache directory; validate every container before
+-- registration. Work is sliced by the caller outside all ImGui windows.
+local function filelist_stamp(path)
+  -- The native stat signature includes modification time plus sampled content.
+  -- Fail closed if a FileList cannot be monitored while cleanup spans frames.
+  return require('storage.cold_snapshot').quick_file_signature(path)
+end
+function M.begin_maintenance(mode,model,private_dir)
+  if mode~='all' and mode~='unused' then return nil,'Unknown cleanup mode' end
+  local job={mode=mode,phase='discover',index=0,deleted=0,forgotten=0,
+    skipped=0,failed=0,sources={},candidates={},done=false}
+  job.dir=require('storage.paths').directory('media_cache',false)
+  if not job.dir or not reaper or not reaper.EnumerateFiles then
+    return nil,'Cache directory enumeration unavailable'
+  end
+  local flushed,err=Registry.flush()
+  if not flushed then return nil,err end
+  local known,err=registered_index()
+  if not known then return nil,err end
+  job.known=known
+  if mode=='unused' then
+    job.db=model and model.sqlite and model.sqlite.catalog and model.sqlite.catalog.db
+    if not job.db then
+      -- Even in FileList mode, catalog-only libraries must remain protected.
+      local Catalog=require('database.sqlite.catalog')
+      local path=private_dir and join(private_dir,Catalog.FILENAME)
+      local f=path and io.open(path,'rb')
+      if f then
+        f:close()
+        local cat,err=Catalog.open(private_dir,{create=false,readonly=true})
+        if not cat then return nil,'Cannot check all catalog libraries: '..tostring(err) end
+        job.owned_catalog=cat;job.db=cat.db
+      end
+    end
+    if job.db then
+      local Schema=require('database.sqlite.schema')
+      job.rule=Schema.path_rule(job.db)
+      job.sql='SELECT EXISTS(SELECT 1 FROM files f JOIN library_files lf ON lf.file_id=f.id '
+        ..'JOIN libraries l ON l.id=lf.library_id WHERE '
+        ..Schema.path_key_sql(job.rule,'f.path')..' = '
+        ..Schema.path_key_sql(job.rule,'?').." AND l.state IN ('ready','importing'))"
+    end
+    local list,err=require('database.catalog.jkk_store').list()
+    if not list then
+      if job.owned_catalog then job.owned_catalog:close() end
+      return nil,'Cannot enumerate all databases: '..tostring(err)
+    end
+    job.filelists={};job.members={};job.stamps={}
+    for _,db in ipairs(list) do
+      if not db.catalog_only then
+        local stamp=filelist_stamp(db.path)
+        if not stamp then
+          M.close_maintenance(job)
+          return nil,'Cannot monitor database changes; JS_ReaScriptAPI file stat is required: '..db.path
+        end
+        job.filelists[#job.filelists+1]=db.path;job.stamps[db.path]=stamp
+      elseif not job.db then
+        return nil,'Catalog-only database cannot be checked'
+      end
+    end
+    job.filelist_index=1
+  end
+  return job
+end
+function M.close_maintenance(job)
+  if job.file then job.file:close();job.file=nil end
+  if job.owned_catalog then job.owned_catalog:close();job.owned_catalog=nil end
+end
+local function maintenance_referenced(job,source)
+  if job.members[norm(source)] then return true end
+  if not job.db then return false end
+  local value,err=job.db:value(job.sql,{source})
+  if value==nil then error('All-database lookup failed: '..tostring(err)) end
+  return tonumber(value)==1
+end
+function M.maintenance_tick(job,budget)
+  if job.done then return true end
+  budget=budget or 16
+  local ok,err=pcall(function()
+    if job.phase=='discover' then
+      local found={}
+      for _=1,budget do
+        local name=reaper.EnumerateFiles(job.dir,job.index)
+        if not name then job.phase='inventory';break end
+        job.index=job.index+1
+        if is_cache(name) then
+          local entry=M.probe(join(job.dir,name))
+          if entry and not job.known[norm(entry.cache)] then
+            found[#found+1]=entry;job.known[norm(entry.cache)]=entry
+          end
+        end
+      end
+      if #found>0 then
+        local saved,why=Registry.register_existing_batch(found)
+        if not saved then error(why) end
+      end
+    elseif job.phase=='inventory' then
+      if not job.inventory then
+        local flushed,why=Registry.flush();if not flushed then error(why) end
+        local inv,why=M.begin_inventory();if not inv then error(why) end
+        if inv.inventory.invalid>0 then error('Invalid cache registry; no cleanup performed') end
+        job.inventory=inv
+      end
+      M.inventory_tick(job.inventory,budget)
+      if job.inventory.done then
+        job.candidates=job.inventory.inventory.entries
+        -- Keep memory proportional to cache count, rather than DB size.
+        if job.members then
+          job.wanted={}
+          for _,e in ipairs(job.candidates) do job.wanted[norm(e.source)]=true end
+        end
+        job.phase=job.mode=='unused' and 'filelists' or 'delete';job.index=1
+      end
+    elseif job.phase=='filelists' then
+      -- Stream ALL on-disk databases, including ones not currently selected.
+      local Parser=require('database.catalog.filelist_parser')
+      for _=1,budget*32 do
+        if not job.file then
+          local path=job.filelists[job.filelist_index]
+          if not path then job.phase='delete';break end
+          local f,why=io.open(path,'rb');if not f then error('Database unavailable: '..tostring(why)) end
+          job.file=f
+        end
+        local line=job.file:read('*l')
+        if not line then
+          job.file:close();job.file=nil;job.filelist_index=job.filelist_index+1
+        elseif line:gsub('^\239\187\191',''):match('^%s*FILE%s') then
+          local tokens,why=Parser.tokenize(line:gsub('^\239\187\191',''))
+          if why or not tokens or not tokens[2] then error('Cannot parse database FILE record') end
+          local id=norm(tokens[2])
+          if job.wanted[id] then job.members[id]=true end
+        end
+      end
+    elseif job.phase=='delete' then
+      if job.mode=='unused' then
+        local list,why=require('database.catalog.jkk_store').list()
+        if not list then error('Cannot recheck databases: '..tostring(why)) end
+        local count=0
+        for _,db in ipairs(list) do
+          if not db.catalog_only then
+            count=count+1
+            if not job.stamps[db.path] or filelist_stamp(db.path)~=job.stamps[db.path] then
+              error('Database changed during cleanup; run cleanup again')
+            end
+          end
+        end
+        if count~=#job.filelists then error('Database list changed during cleanup; run cleanup again') end
+      end
+      local paths={}
+      local last=math.min(#job.candidates,job.index+budget-1)
+      for i=job.index,last do
+        local e=job.candidates[i]
+        -- Recheck catalog membership immediately before each deletion batch.
+        if job.mode=='all' or not maintenance_referenced(job,e.source) then
+          paths[#paths+1]=e.cache
+        end
+      end
+      if #paths>0 then
+        local result,why=M.delete_registered(paths,{forget_missing=true,allow_source_offline=true})
+        if not result then error(why) end
+        for _,key in ipairs({'deleted','forgotten','skipped','failed'}) do job[key]=job[key]+(result[key] or 0) end
+        local gone={}
+        for _,path in ipairs(result.deleted_paths) do gone[norm(path)]=true end
+        for i=job.index,last do
+          local e=job.candidates[i]
+          if gone[norm(e.cache)] then job.sources[#job.sources+1]=e.source end
+        end
+      end
+      job.index=last+1
+      if job.index>#job.candidates then job.done=true end
+    end
+  end)
+  if not ok then job.error=tostring(err);job.done=true end
+  if job.done then M.close_maintenance(job) end
+  return job.done
 end
 
 function M.compact() return Registry.compact() end

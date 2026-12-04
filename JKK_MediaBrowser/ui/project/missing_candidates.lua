@@ -1,6 +1,7 @@
 -- @noindex
 -- Safe matching assistant: exact filename candidates only, never auto-relinks.
 local M={}
+local WindowChrome=require('ui.window.chrome')
 local BUDGET=3500
 local POPUP='Find Missing Source##jkk_missing_candidates'
 local function lower(s) return tostring(s or ''):lower() end
@@ -40,15 +41,14 @@ function M.draw(ctx,state,model)
   local s=state._missing_candidates
   if not s then return end
   local r=reaper
-  if s.open_pending and type(r.ImGui_OpenPopup)=='function' then
-    r.ImGui_OpenPopup(ctx,POPUP);s.open_pending=false
-  end
   if type(r.ImGui_BeginPopupModal)~='function' then return end
-  if not r.ImGui_BeginPopupModal(ctx,POPUP,true) then return end
-  if s.close_pending then
+  local flags=r.ImGui_WindowFlags_AlwaysAutoResize()|r.ImGui_WindowFlags_NoScrollbar()|r.ImGui_WindowFlags_NoScrollWithMouse()
+  if not WindowChrome.begin_modal(ctx,POPUP,flags) then return end
+  local closed=WindowChrome.header(ctx,'Find Missing Source','missing_candidates',state)
+  local escape=r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false)
+  if s.close_pending or closed or escape then
     state._missing_candidates=nil
-    if r.ImGui_CloseCurrentPopup then r.ImGui_CloseCurrentPopup(ctx) end
-    r.ImGui_EndPopup(ctx)
+    WindowChrome.end_modal(ctx,true)
     return
   end
   r.ImGui_Text(ctx,'Missing: '..tostring(s.filename or ''))

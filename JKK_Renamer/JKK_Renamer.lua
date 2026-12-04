@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Renamer
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Hide the window's own scrollbar; the layout now reflows to fit instead.
 --   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [nomain] Modules/JKK_Renamer_Engine.lua
@@ -760,7 +762,8 @@ local function Main()
 
     local style_pop_count, color_pop_count = ApplyTheme(ctx)
 
-    local visible, open_flag = r.ImGui_Begin(ctx, 'JKK_Renamer', open, WindowChrome.flags())
+    local visible, open_flag = r.ImGui_Begin(ctx, 'JKK_Renamer', open, WindowChrome.flags()
+        | r.ImGui_WindowFlags_NoScrollbar() | r.ImGui_WindowFlags_NoScrollWithMouse())
     open = open_flag
 
     -- Esc: 창 닫기. 단, 콤보/프리셋 등 팝업이 열려 있으면 팝업만 닫히도록 둔다.
@@ -775,7 +778,7 @@ local function Main()
             popup_rect = nil
             set_focus = true
             r.ImGui_Function_SetValue(completion_callback, "caret_end", 3)
-        else
+        elseif not (r.ImGui_IsWindowDocked and r.ImGui_IsWindowDocked(ctx)) then
             open = false
         end
     end

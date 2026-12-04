@@ -1,8 +1,11 @@
 --========================================================
 -- @title JKK_Visualizer Editor
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Hide the window's own scrollbar; the layout now reflows to fit instead.
+--   Center the Display Font combo's closed-state label instead of left-aligning it.
 --   Add JKK Profiler callback instrumentation.
 -- @provides
 --   [nomain] LOGO.png
@@ -325,11 +328,12 @@ local Chrome = dofile(shared_dir .. "JKK_WindowChrome.lua")
         reaper.ImGui_SetNextWindowSizeConstraints(ctx, 500, 680, 99999, 99999)
 
         local visible, open = reaper.ImGui_Begin(ctx, 'JKK_Visualizer Editor', true,
-            Chrome.flags())
+            Chrome.flags() | reaper.ImGui_WindowFlags_NoScrollbar() | reaper.ImGui_WindowFlags_NoScrollWithMouse())
         reaper.ImGui_PopFont(ctx)
-        if reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape()) then
+        if reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape())
+            and not (reaper.ImGui_IsWindowDocked and reaper.ImGui_IsWindowDocked(ctx)) then
             open = false
-        end    
+        end
         reaper.ImGui_PushFont(ctx, sans_font, 13)
         if visible then
             if Chrome.header(ctx,'JKK Visualizer Editor','visualizer_editor') then open=false end
@@ -460,7 +464,9 @@ local Chrome = dofile(shared_dir .. "JKK_WindowChrome.lua")
                     if reaper.ImGui_IsItemHovered(ctx) then shared_info.hovered_id = "PERFLITE" end
 
                 -- Display Font
-                    if reaper.ImGui_BeginCombo(ctx, "Display Font", g_font_name) then
+                    reaper.ImGui_Text(ctx, "Display Font")
+                    reaper.ImGui_SameLine(ctx, 120)
+                    if reaper.ImGui_BeginCombo(ctx, "##display_font", g_font_name) then
                         for _, fname in ipairs(font_presets) do
                             if reaper.ImGui_Selectable(ctx, fname, fname == g_font_name) then
                                 g_font_name = fname

@@ -15,6 +15,9 @@ M.LOW_WATER_PERCENT=90
 M.CHECK_INTERVAL_SEC=120
 M.DELETE_PER_TICK=8
 local runtime=setmetatable({}, {__mode='k'})
+local function number(value,default)
+  return tonumber(value) or default
+end
 
 function M.settings(state)
   local cache=state and state.layout_profiles and state.layout_profiles.spectrogram_cache
@@ -113,6 +116,8 @@ local function busy(state,manual)
        and not state.visualizer.spectrogram.complete) then return true end
   if not manual and state.settings_window_open then return true end
   local s=state._cache_settings_tab
+  if s and s.maintenance then return true end
+  if s and s.preview_load then return true end
   if s and s.pending then return true end
   if s and s.scan and not s.scan.done then return true end
   return false

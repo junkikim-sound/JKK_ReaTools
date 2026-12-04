@@ -1,7 +1,8 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.4
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Fix the real OS file drag being much slower than before: it now renders
 --   through the Monitor's fast JSFX export path onto a disposable scratch
 --   track instead of always falling back to the slow manual writer.
@@ -514,7 +515,9 @@ local function keys()
         if selection or drag or view_end then
             selection, drag, view_end = nil, nil, nil
             stop_preview()
-        else open = false end
+        elseif not (r.ImGui_IsWindowDocked and r.ImGui_IsWindowDocked(ctx)) then
+            open = false
+        end
     end
     if r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Space(), false) then r.Main_OnCommand(40044, 0) end
     local control = r.ImGui_IsKeyDown(ctx, mac and r.ImGui_Mod_Super() or r.ImGui_Mod_Ctrl())

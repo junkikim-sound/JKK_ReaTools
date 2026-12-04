@@ -1,13 +1,15 @@
 -- @noindex
 local M = {}
 local dir = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
-M.shared_version = '1.0.0'
+M.shared_version = '1.2.5'
+M.settings_version = 3
 
 local shared_modules = {
     'JKK_CallbackMeter.lua', 'JKK_ColorPalette_Data.lua', 'JKK_GestureUndo.lua',
     'JKK_I18n.lua', 'JKK_MiniPopup.lua', 'JKK_Monitor.lua', 'JKK_Renamer_UCSList.lua',
     'JKK_Renamer_WildcardList.lua', 'JKK_SelectionManager.lua', 'JKK_Startup_Core.lua',
     'JKK_Theme_Core.lua', 'JKK_UndoLabels.lua', 'JKK_WindowChrome.lua',
+    'JKK_Settings_Core.lua', 'JKK_Settings_UI.lua', 'JKK_ViewScale.lua',
 }
 
 function M.check_shared()
@@ -21,7 +23,7 @@ function M.check_shared()
         local ok, module = pcall(probe.dofile, dir .. name)
         if not ok or type(module) ~= 'table' then return false, name end
     end
-    for _, name in ipairs({'../JKK_Startup.lua', '../JKK_Startup_Run.lua', 'JKK_UpdateWorker.lua'}) do
+    for _, name in ipairs({'../JKK_Startup.lua', '../JKK_Startup_Run.lua', '../JKK_Settings.lua', 'JKK_UpdateWorker.lua'}) do
         if not loadfile(dir .. name) then return false, name end
     end
     local ok, updates = pcall(dofile, dir .. 'JKK_UpdateNotice.lua')
@@ -35,6 +37,10 @@ end
 function M.init_shared(id, owner_path)
     local ready, _, checked = M.check_shared()
     if not ready then return false end
+    if id then
+        local scale = dofile(dir .. 'JKK_ViewScale.lua')
+        scale.install(reaper, id)
+    end
     local updates = rawget(_G, 'JKK_UpdateNotice') or checked
     _G.JKK_UpdateNotice = updates
     updates.watch(id, owner_path)

@@ -375,16 +375,26 @@ local function BaseFontSize()
 end
 
 local function CurrentFontSize()
+    local settings = _G.JKK_Settings
+    if settings and settings.manages_scale('search') then
+        return BaseFontSize() * settings.factor('search')
+    end
     local fs = tonumber(Store.Get("font_size")) or 0
     if fs <= 0 then return BaseFontSize() end
     return math.floor(fs + 0.5)
 end
 
 function UI.ComputeScale()
+    if _G.JKK_Settings and _G.JKK_Settings.manages_scale('search') then return 1 end
     return CurrentFontSize() / BaseFontSize()
 end
 
 function UI.SetFontSize(px)
+    if _G.JKK_Settings then
+        _G.JKK_Settings.set_follows('search', false)
+        _G.JKK_Settings.set_local_scale('search', px / BaseFontSize())
+        return
+    end
     px = math.max(FONT_MIN, math.min(FONT_MAX, math.floor(px + 0.5)))
     Store.Set("font_size", (px == BaseFontSize()) and 0 or px)
 end
@@ -536,7 +546,8 @@ local function GetIcon(ctx, key)
     end
     local now = RPR.time_precise()
     if c and c.missing and (now - c.checked) < 1.5 then return nil end
-    local path = ICON_DIR .. file .. ".png"
+    local path = key == 'settings' and (ICON_DIR .. '../../../../JKK_Shared/Modules/Icons/JKK_Settings.png')
+        or (ICON_DIR .. file .. '.png')
     if not RPR.file_exists(path) then
         icon_cache[key] = { missing = true, checked = now }
         return nil
@@ -2129,25 +2140,8 @@ local function DrawSettingsPopup(ctx, P)
     Theme.PopText(ctx)
     RPR.ImGui_Separator(ctx)
 
-    -- 글자 크기: 정수 px 단위 버튼
-    SectionLabel(ctx, P, "Text size  (Ctrl + = / - / 0)")
-    local fs = CurrentFontSize()
-    local bh = RPR.ImGui_GetFrameHeight(ctx)
-    if RPR.ImGui_Button(ctx, "-##font_minus", bh, bh) then UI.SetFontSize(fs - 1) end
-    RPR.ImGui_SameLine(ctx, 0, 6 * S)
-    RPR.ImGui_AlignTextToFramePadding(ctx)
-    local label = string.format("%d px", fs)
-    local lw = TextW(ctx, "00 px")
-    local cx = RPR.ImGui_GetCursorPosX(ctx)
-    RPR.ImGui_SetCursorPosX(ctx, cx + (lw - TextW(ctx, label)) / 2)
-    RPR.ImGui_Text(ctx, label)
-    RPR.ImGui_SameLine(ctx, 0, 0)
-    RPR.ImGui_SetCursorPosX(ctx, cx + lw + 6 * S)
-    if RPR.ImGui_Button(ctx, "+##font_plus", bh, bh) then UI.SetFontSize(fs + 1) end
-    RPR.ImGui_SameLine(ctx, 0, 10 * S)
-    if RPR.ImGui_Button(ctx, string.format("Default (%d)##font_reset", BaseFontSize())) then
-        UI.SetFontSize(BaseFontSize())
-    end
+    SectionLabel(ctx, P, 'VIEW SIZE')
+    deps.chrome.view_size_controls(ctx, 'search')
     RPR.ImGui_Separator(ctx)
 
     Check(ctx, "Close window after running", "close_after_run")
@@ -2480,7 +2474,8 @@ function UI.Draw(ctx)
     -- 미니 결과 팝업(별도 창)에 포커스가 있어도 JKK Search가 포커스를 가진 것으로 본다
     local focused = RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
         or mini_focused
-    if focused and not AnyPopupOpen(ctx) and Pressed(ctx, RPR.ImGui_Key_Escape(), false) then
+    if focused and not AnyPopupOpen(ctx) and Pressed(ctx, RPR.ImGui_Key_Escape(), false)
+        and not (RPR.ImGui_IsWindowDocked and RPR.ImGui_IsWindowDocked(ctx)) then
         return true
     end
 

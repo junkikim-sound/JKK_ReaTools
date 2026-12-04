@@ -1,8 +1,11 @@
 --========================================================
 -- @description JKK Loopmaker
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.3
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Hide the window's own scrollbar; the layout now reflows to fit instead.
+--   Respect shared View Size while preserving local size preferences.
 --   Add JKK Profiler callback instrumentation.
 -- @about
 --   Install JKK Shared alongside this package.
@@ -41,6 +44,12 @@ package.path = reaper.ImGui_GetBuiltinPath() .. '/?.lua'
 -- Match the shared theme's dynamic-size font API. The 0.9 compatibility
 -- loader replaces reaper.ImGui_PushFont with a two-argument shim.
 local ImGui = require 'imgui' '0.10'
+-- The versioned shim creates its own API table. Apply the same coordinate
+-- boundary to it and to the reaper functions that the shim may have replaced.
+if _G.JKK_ViewScale then
+    _G.JKK_ViewScale.wrap_api(ImGui)
+    _G.JKK_ViewScale.wrap_api(reaper, 'ImGui_')
+end
 local RPR = reaper
 
 -- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
@@ -1269,12 +1278,15 @@ function Loop()
     ImGui.SetNextWindowSizeConstraints(ctx, 500, 500, 9999, 9999)
     ImGui.SetNextWindowSize(ctx, 540, 540, ImGui.Cond_FirstUseEver)
     
-    local visible, open = ImGui.Begin(ctx, 'JKK_Loopmaker', true, WindowChrome.flags())
+    local visible, open = ImGui.Begin(ctx, 'JKK_Loopmaker', true, WindowChrome.flags()
+        | reaper.ImGui_WindowFlags_NoScrollbar() | reaper.ImGui_WindowFlags_NoScrollWithMouse())
     
     if visible then
         if WindowChrome.header(ctx, 'JKK Loopmaker', 'loopmaker') then open = false end
         local enter_pressed = ImGui.IsKeyPressed(ctx, ImGui.Key_Enter) or ImGui.IsKeyPressed(ctx, ImGui.Key_KeypadEnter)
-        if ImGui.IsKeyPressed(ctx, ImGui.Key_Escape) then open = false end
+        if ImGui.IsKeyPressed(ctx, ImGui.Key_Escape) and not (ImGui.IsWindowDocked and ImGui.IsWindowDocked(ctx)) then
+            open = false
+        end
         if ImGui.IsKeyPressed(ctx, ImGui.Key_Space) then reaper.Main_OnCommand(40044, 0) end
         -- Ctrl+Click slider numeric input uses Enter to commit, not to Make Loop.
         if preview_enabled and is_session_active and is_valid and enter_pressed

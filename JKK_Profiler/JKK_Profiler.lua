@@ -1,6 +1,7 @@
 -- @description JKK Profiler
--- @version 1.1.1
+-- @version 1.1.2
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Remove the standalone Color Palette entry from the monitored tools list.
 -- @provides
 --   [nomain] process_sampler.ps1
@@ -203,7 +204,8 @@ local function loop()
  if visible then
   if Chrome.header(ctx,'JKK Profiler','profiler') then open=false end
   if r.ImGui_IsWindowFocused(ctx,r.ImGui_FocusedFlags_RootAndChildWindows())
-    and not r.ImGui_IsAnyItemActive(ctx) and r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false) then open=false end
+    and not r.ImGui_IsAnyItemActive(ctx) and r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false)
+    and not (r.ImGui_IsWindowDocked and r.ImGui_IsWindowDocked(ctx)) then open=false end
   readout()
   r.ImGui_End(ctx)
  end

@@ -276,7 +276,8 @@ local function frame()
         draw()
         if r.ImGui_IsWindowFocused(ctx, r.ImGui_FocusedFlags_RootAndChildWindows())
             and r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape(), false)
-            and not r.ImGui_IsPopupOpen(ctx, "", r.ImGui_PopupFlags_AnyPopupId() | r.ImGui_PopupFlags_AnyPopupLevel()) then
+            and not r.ImGui_IsPopupOpen(ctx, "", r.ImGui_PopupFlags_AnyPopupId() | r.ImGui_PopupFlags_AnyPopupLevel())
+            and not (r.ImGui_IsWindowDocked and r.ImGui_IsWindowDocked(ctx)) then
             open = false
         end
         r.ImGui_End(ctx)

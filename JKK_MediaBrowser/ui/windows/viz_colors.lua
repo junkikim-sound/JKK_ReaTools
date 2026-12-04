@@ -96,6 +96,9 @@ function M.draw(ctx,state)
     r.ImGui_SetNextWindowSize(ctx,300,250,
       type(r.ImGui_Cond_FirstUseEver)=='function' and r.ImGui_Cond_FirstUseEver() or 0)
   end
+  if type(r.ImGui_SetNextWindowSizeConstraints)=='function' then
+    r.ImGui_SetNextWindowSizeConstraints(ctx,260,200,16384,16384)
+  end
   local visible,open=r.ImGui_Begin(ctx,'##jkk_viz_colors',true,WindowChrome.flags())
   if open==false then state.viz_colors_window_open=false end
   if visible then

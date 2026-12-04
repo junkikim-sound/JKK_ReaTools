@@ -1,8 +1,11 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.1.0
+-- @version 1.1.1
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses),
+--   including the FFmpeg Setup window.
+--   Rebuild the Rename Tab popup on the shared borderless header/modal pattern.
 --   Add FFmpeg H.264 high-quality MP4 and MJPEG with 24-bit PCM MOV render presets.
 --   Add the FFmpeg Setup action with detection and Windows installation support.
 -- @provides
@@ -1674,7 +1677,7 @@ local function Main()
       popup_rect = nil
       file_input_set_focus = true
       r.ImGui_Function_SetValue(completion_callback, "caret_end", 3)
-    else
+    elseif not (r.ImGui_IsWindowDocked and r.ImGui_IsWindowDocked(ctx)) then
       open = false
     end
   end
@@ -1752,7 +1755,11 @@ local function Main()
       request_open_rename_modal = false
     end
 
-    if r.ImGui_BeginPopupModal(ctx, "Rename Tab##RenameTabModal", nil, r.ImGui_WindowFlags_AlwaysAutoResize()) then
+    local rename_modal_flags = WindowChrome.flags() | r.ImGui_WindowFlags_AlwaysAutoResize()
+      | r.ImGui_WindowFlags_NoScrollbar() | r.ImGui_WindowFlags_NoScrollWithMouse()
+    if r.ImGui_BeginPopupModal(ctx, "Rename Tab##RenameTabModal", nil, rename_modal_flags) then
+      local close_rename = WindowChrome.header(ctx, 'Rename Tab', 'rename_tab')
+      local escape_rename = r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape(), false)
       r.ImGui_Text(ctx, "Enter new tab name:")
       if r.ImGui_IsWindowAppearing(ctx) then r.ImGui_SetKeyboardFocusHere(ctx) end
       local enter_rename
@@ -1770,13 +1777,13 @@ local function Main()
       r.ImGui_SameLine(ctx, 0, 12)
       local cancel_clicked = r.ImGui_Button(ctx, "Cancel", 80, 0)
 
-      if ok_clicked or enter_rename then
+      if close_rename or escape_rename or cancel_clicked then
+        r.ImGui_CloseCurrentPopup(ctx)
+      elseif ok_clicked or enter_rename then
         if rename_tab_target and tabs[rename_tab_target] and rename_input_buf ~= "" then
           tabs[rename_tab_target].name = rename_input_buf
           SaveAllExtState()
         end
-        r.ImGui_CloseCurrentPopup(ctx)
-      elseif cancel_clicked then
         r.ImGui_CloseCurrentPopup(ctx)
       end
       r.ImGui_EndPopup(ctx)

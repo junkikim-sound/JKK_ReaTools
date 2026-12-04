@@ -1,8 +1,9 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.4
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Keep muted items eligible for folder links while excluding them and items on muted tracks from folder item ranges.
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
@@ -371,7 +372,8 @@ local function Main()
         -- Esc: 창 닫기 (다른 팝업이 열려 있으면 그 팝업이 먼저 닫힌다)
         if RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
             and RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Escape(), false)
-            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel()) then
+            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel())
+            and not (RPR.ImGui_IsWindowDocked and RPR.ImGui_IsWindowDocked(ctx)) then
             open_flag = false
         end
     end

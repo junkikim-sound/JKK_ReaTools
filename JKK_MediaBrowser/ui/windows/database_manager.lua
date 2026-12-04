@@ -838,13 +838,12 @@ local function draw_root_rename(ctx,state,model,db,busy)
   if draft.db_path~=db.path then state.db_edit_root_rename=nil;return end
   local r=reaper
   local title='Change source folder path##jkk_change_folder_path'
-  if draft.open then
-    r.ImGui_OpenPopup(ctx,title)
-    draft.open=nil
-  end
   r.ImGui_SetNextWindowSize(ctx,570,0,r.ImGui_Cond_Appearing())
-  local visible,open=r.ImGui_BeginPopupModal(ctx,title,true,r.ImGui_WindowFlags_AlwaysAutoResize())
+  local flags=r.ImGui_WindowFlags_AlwaysAutoResize()|r.ImGui_WindowFlags_NoScrollbar()|r.ImGui_WindowFlags_NoScrollWithMouse()
+  local visible=WindowChrome.begin_modal(ctx,title,flags)
   if visible then
+    local closed=WindowChrome.header(ctx,'Change source folder path','change_source_folder',state)
+    local escape=r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false)
     r.ImGui_TextWrapped(ctx,T('Use this after moving or renaming a source folder. JKK updates the stored folder and file paths.'))
     r.ImGui_TextWrapped(ctx,draft.old)
     r.ImGui_Text(ctx,T('New folder path'))
@@ -875,9 +874,10 @@ local function draw_root_rename(ctx,state,model,db,busy)
       end
     end
     if blocked then r.ImGui_EndDisabled(ctx) end
-    r.ImGui_EndPopup(ctx)
+    WindowChrome.end_modal(ctx,closed or escape)
+    if closed or escape then state.db_edit_root_rename=nil end
   end
-  if open==false or not r.ImGui_IsPopupOpen(ctx,title) then state.db_edit_root_rename=nil end
+  if not r.ImGui_IsPopupOpen(ctx,title) then state.db_edit_root_rename=nil end
 end
 
 -- All conditional messages and confirmations share ONE bottom drawer.

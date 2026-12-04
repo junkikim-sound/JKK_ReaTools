@@ -10,6 +10,8 @@ local Grid=require('ui.windows.settings_table')
 local Table=Grid
 Grid=setmetatable({cell=function(ctx,index) Table.cell(ctx,index==1 and 2 or 4) end}, {__index=Table})
 local M={}
+local here=(debug.getinfo(1,'S').source or ''):match('^@(.+[\\/])') or ''
+local ViewSettings=dofile(here..'../../../JKK_Shared/Modules/JKK_Settings_Core.lua')
 -- EDIT HERE: width (pixels) of the General table's label column.
 local GENERAL_LABEL_WIDTH=230
 local function center_cell_checkbox(ctx)
@@ -18,6 +20,13 @@ local function center_cell_checkbox(ctx)
   local available=tonumber((r.ImGui_GetContentRegionAvail(ctx))) or 0
   local edge=(r.ImGui_GetFrameHeight and r.ImGui_GetFrameHeight(ctx)) or 24
   if available>edge then r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.floor((available-edge)*0.5)) end
+end
+local function center_value_control(ctx,width)
+  local r=reaper
+  local available=r.ImGui_GetContentRegionAvail(ctx)
+  width=math.max(1,math.min(width,available))
+  r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.max(0,(available-width)*.5))
+  return width
 end
 function M.draw(ctx,state,model)
   local r=reaper
@@ -34,6 +43,13 @@ function M.draw(ctx,state,model)
   local label_w=math.min(GENERAL_LABEL_WIDTH,math.max(165,math.floor(inner_w*0.35)))
   local side=state._settings_side_margin_px or 150
   local value_w=math.max(100,math.floor(math.max(70,inner_w-label_w-2*side)*2/3))
+  local size_button_h=r.ImGui_GetFrameHeight(ctx)
+  local size_gap=8
+  local size_padding=r.ImGui_GetStyleVar(ctx,r.ImGui_StyleVar_FramePadding())
+  local size_text_w=r.ImGui_CalcTextSize(ctx,'180%')
+  local size_reset_min_w=r.ImGui_CalcTextSize(ctx,'Reset')+size_padding*2+12
+  -- Reserve the table's horizontal cell padding as well as the wider Reset.
+  value_w=math.max(value_w,math.ceil(size_button_h*2+size_text_w+size_reset_min_w+size_gap*3+20))
   local budget=math.max(300,available_w-108) -- five cells' native horizontal padding
   label_w=math.min(label_w,math.max(165,budget-value_w-112))
   local margin_w=math.max(24,math.min(side-20,math.floor((budget-label_w-value_w-64)/2)))
@@ -120,11 +136,42 @@ function M.draw(ctx,state,model)
     checkbox('Close browser after Send to REAPER','close_after_send')
     section('INTERFACE')
     Grid.next(ctx,2)
+    Grid.cell(ctx,1);r.ImGui_Text(ctx,T('Use shared View Size'))
+    Grid.cell(ctx,2);center_cell_checkbox(ctx)
+    local follows=ViewSettings.follows('mediabrowser')
+    local follow_changed,follow_value=r.ImGui_Checkbox(ctx,'##general_shared_view_size',follows)
+    if follow_changed then ViewSettings.set_follows('mediabrowser',follow_value);follows=follow_value end
+    Grid.next(ctx,2)
+    Grid.cell(ctx,1);r.ImGui_Text(ctx,T('View Size'))
+    Grid.cell(ctx,2)
+    r.ImGui_BeginDisabled(ctx,follows)
+    local size=follows and ViewSettings.scale() or ViewSettings.local_scale('mediabrowser')
+    local percent=('%.0f%%'):format(size*100)
+    local percent_w=r.ImGui_CalcTextSize(ctx,percent)
+    local controls_w=center_value_control(ctx,value_w)
+    local size_reset_w=math.max(1,controls_w-size_button_h*2-percent_w-size_gap*3)
+    if r.ImGui_Button(ctx,'-##general_view_size_minus',size_button_h,size_button_h) then
+      ViewSettings.set_local_scale('mediabrowser',size-.05)
+    end
+    r.ImGui_SameLine(ctx,0,size_gap)
+    r.ImGui_AlignTextToFramePadding(ctx)
+    r.ImGui_Text(ctx,percent)
+    r.ImGui_SameLine(ctx,0,size_gap)
+    if r.ImGui_Button(ctx,'+##general_view_size_plus',size_button_h,size_button_h) then
+      ViewSettings.set_local_scale('mediabrowser',size+.05)
+    end
+    r.ImGui_SameLine(ctx,0,size_gap)
+    if r.ImGui_Button(ctx,'Reset##general_view_size_reset',size_reset_w,size_button_h) then
+      ViewSettings.set_local_scale('mediabrowser',1)
+    end
+    r.ImGui_EndDisabled(ctx)
+    Grid.next(ctx,2)
     Grid.cell(ctx,1);r.ImGui_Text(ctx,T('Language'))
     Grid.cell(ctx,2)
+    local language_w=center_value_control(ctx,value_w)
     local current_language=I18n.GetLanguage()
     local languages={en='English',ko='한국어'}
-    local selected,hovered=Grid.centered_combo(ctx,'##general_language',value_w,{'en','ko'},current_language,
+    local selected,hovered=Grid.centered_combo(ctx,'##general_language',language_w,{'en','ko'},current_language,
       function(id) return languages[id] or languages.en end)
     if selected~=current_language then
       I18n.SetLanguage(selected)

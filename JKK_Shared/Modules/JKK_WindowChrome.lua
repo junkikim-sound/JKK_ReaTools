@@ -8,6 +8,8 @@
 local R = reaper
 local M = {}
 local module_dir = (debug.getinfo(1, 'S').source or ''):match('^@(.+[\\/])') or ''
+local SettingsUI = dofile(module_dir .. 'JKK_Settings_UI.lua')
+M.view_size_controls = SettingsUI.size_controls
 local icons = {
     home='Home', renderer='Renderer', renamer='Renamer', loopmaker='Loopmaker',
     variator='Variator', track_manager='TrackManager', settings='Setting',
@@ -216,6 +218,65 @@ function M.title(ctx, title, id, max_width, color, notice, row_height)
     end
 end
 
+function M.settings_button(ctx, id, width, height, on_click)
+    height = height or width
+    local x,y = R.ImGui_GetCursorScreenPos(ctx)
+    local popup = '##jkk_view_size_popup_' .. tostring(id)
+    if R.ImGui_InvisibleButton(ctx, '##jkk_view_size_button_' .. tostring(id), width, height) then
+        if on_click then on_click() else R.ImGui_OpenPopup(ctx, popup) end
+    end
+    local hovered = R.ImGui_IsItemHovered(ctx)
+    local theme = rawget(_G, 'JKK_Theme')
+    local text = theme and theme.GetColor and theme.GetColor('text_main')
+        or R.ImGui_GetStyleColor(ctx, R.ImGui_Col_Text())
+    local base = theme and theme.GetColor and theme.GetColor('base_bg')
+        or R.ImGui_GetStyleColor(ctx, R.ImGui_Col_WindowBg())
+    local control = theme and theme.GetColor and theme.GetColor('control_bg') or base
+    -- Match Search's P.muted / P.text and P.row_hover exactly.
+    local color = hovered and text or blend(text, base, .42)
+    local cache = images[ctx]
+    if not cache then cache={};images[ctx]=cache end
+    local icon = cache.view_settings
+    local path = module_dir .. 'Icons/JKK_Settings.png'
+    if R.ImGui_CreateImage and R.file_exists and R.file_exists(path)
+        and (not icon or (R.ImGui_ValidatePtr and not R.ImGui_ValidatePtr(icon,'ImGui_Image*'))) then
+        local ok,value = pcall(R.ImGui_CreateImage,path)
+        if ok and value then icon=value;R.ImGui_Attach(ctx,icon);cache.view_settings=icon end
+    end
+    local dl = R.ImGui_GetWindowDrawList(ctx)
+    if hovered then
+        R.ImGui_DrawList_AddRectFilled(dl,x,y,x+width,y+height,blend(base,control,.55),4)
+    end
+    if icon then
+        local size = math.min(width,height) * .64
+        local left,top = x+(width-size)*.5,y+(height-size)*.5
+        R.ImGui_DrawList_AddImage(dl,icon,left,top,left+size,top+size,0,0,1,1,color)
+    else
+        for i=1,3 do
+            local top=y+height*(.25+i*.125)
+            R.ImGui_DrawList_AddLine(dl,x+width*.25,top,x+width*.75,top,color,1.5)
+        end
+    end
+    -- Hosts with an existing Settings window reuse this icon without also
+    -- opening the shared View Size popup.
+    if on_click then return end
+    local line_h = R.ImGui_GetTextLineHeight(ctx)
+    local frame_h = R.ImGui_GetFrameHeight(ctx)
+    local _, spacing_y = R.ImGui_GetStyleVar(ctx, R.ImGui_StyleVar_ItemSpacing())
+    local _, padding_y = R.ImGui_GetStyleVar(ctx, R.ImGui_StyleVar_WindowPadding())
+    local minimum_h = math.ceil(line_h + frame_h * 2 + (spacing_y or 4) * 3 + (padding_y or 8) * 2 + 2)
+    R.ImGui_SetNextWindowSizeConstraints(ctx,260,minimum_h,600,16384)
+    local flags = R.ImGui_WindowFlags_AlwaysAutoResize() | R.ImGui_WindowFlags_NoResize()
+        | R.ImGui_WindowFlags_NoScrollbar() | R.ImGui_WindowFlags_NoScrollWithMouse()
+    if R.ImGui_BeginPopup(ctx,popup,flags) then
+        local scale = rawget(_G,'JKK_ViewScale')
+        local window_id = scale and scale.window_id(ctx) or id
+        SettingsUI.section(ctx, 'View Size')
+        SettingsUI.size_controls(ctx,window_id)
+        R.ImGui_EndPopup(ctx)
+    end
+end
+
 -- Returns true when the user presses the custom close button.
 -- No BeginChild/EndChild or window scope is introduced, so it can be used
 -- safely in each standalone script's existing ImGui_Begin/End scope.
@@ -233,8 +294,9 @@ function M.header(ctx, title, id, subtitle, update_options)
     local header_x, header_y = R.ImGui_GetCursorScreenPos(ctx)
     local frame_height = R.ImGui_GetFrameHeight(ctx)
     local button_size = math.floor(frame_height)
+    local controls_width = button_size * 2 + 4
     local title_row_height = id == 'reatools' and button_size or update_options and frame_height
-    M.center_on_double_click(ctx, header_x, header_y, avail_w - button_size, button_size)
+    M.center_on_double_click(ctx, header_x, header_y, avail_w - controls_width, button_size)
 
     R.ImGui_AlignTextToFramePadding(ctx)
     -- Match ReaTools panel headings (e.g. Controller) using the active
@@ -250,7 +312,7 @@ function M.header(ctx, title, id, subtitle, update_options)
     for _, entry in ipairs(extra_updates) do
         extra_width = extra_width + R.ImGui_CalcTextSize(ctx, entry.title) + 28
     end
-    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2 - extra_width, title_color,
+    M.title(ctx, tostring(title):upper(), id, start_x + avail_w - controls_width - title_x - 2 - extra_width, title_color,
         update_options and update_options.notice, title_row_height)
     R.ImGui_PopStyleColor(ctx, 1)
     for _, entry in ipairs(extra_updates) do
@@ -268,6 +330,9 @@ function M.header(ctx, title, id, subtitle, update_options)
         R.ImGui_PopStyleColor(ctx, 1)
     end
     R.ImGui_SameLine(ctx, 0, 0)
+    R.ImGui_SetCursorPosX(ctx, start_x + math.max(0, avail_w - controls_width))
+    M.settings_button(ctx, id, button_size, button_size)
+    R.ImGui_SameLine(ctx, 0, 4)
     R.ImGui_SetCursorPosX(ctx, start_x + math.max(0, avail_w - button_size))
     local close = M.close_button(ctx, '##jkk_header_close_' .. tostring(id), button_size, button_size)
     if title_font then theme.PopFont(ctx) end

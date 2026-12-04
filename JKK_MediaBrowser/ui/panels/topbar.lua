@@ -464,10 +464,11 @@ function M.draw_title(ctx,model,state)
   -- Narrow (responsive) layout: no stats text and no Media Explorer button,
   -- so Settings / Maximize / Close always fit.
   local narrow_title=state._narrow_ui==true
-  local explorer_w,settings_w,max_w,close_w=161,87,35,35
+  local explorer_w,max_w,close_w=161,35,35
   local layout_w=32+6 -- Navigation Layout menu button (+ gap)
   if narrow_title then explorer_w=0;stats='' end
-  local buttons_w=explorer_w+settings_w+max_w+close_w+layout_w+(narrow_title and 12 or 18)
+  local view_w=chrome and type(chrome.settings_button)=='function' and close_w+6 or 0
+  local buttons_w=explorer_w+max_w+close_w+layout_w+view_w+(narrow_title and 6 or 12)
   local stats_w=narrow_title and 0 or (r.ImGui_CalcTextSize and r.ImGui_CalcTextSize(ctx,stats) or #stats*7)+6
   if r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx)>stats_w+buttons_w+8 then
     r.ImGui_SameLine(ctx,0,6)
@@ -494,21 +495,20 @@ function M.draw_title(ctx,model,state)
     elseif row_y and r.ImGui_SetCursorPosY then
       r.ImGui_SetCursorPosY(ctx,row_y)
     end
-    local styled=state.theme and type(state.theme.PushButton)=='function'
-      and pcall(state.theme.PushButton,ctx,'important')
-    if r.ImGui_Button(ctx,'Settings##browser_settings',settings_w,row_h) then
-      state.settings_window_open=not state.settings_window_open
-    end
-    exclude_header_button()
-    if styled then pcall(state.theme.PopButton,ctx) end
-    -- Navigation Layout (Side / Top / Auto) menu, right of Settings.
-    r.ImGui_SameLine(ctx,0,6)
+    -- Navigation Layout (Side / Top / Auto) menu.
     require('ui.navigation.top_panel').draw_layout_button(ctx,state,row_h)
     exclude_header_button()
     r.ImGui_SameLine(ctx,0,6)
     maximize_button(ctx,state,row_h)
     exclude_header_button()
     r.ImGui_SameLine(ctx,0,6)
+    if view_w>0 then
+      chrome.settings_button(ctx,'mediabrowser',close_w,row_h,function()
+        state.settings_window_open=not state.settings_window_open
+      end)
+      exclude_header_button()
+      r.ImGui_SameLine(ctx,0,6)
+    end
     -- Close: frameless icon button (assets/icons/Icon_Window_Close.png).
     -- Without the file: the shared JKK close control as before, or a drawn ×.
     local shared_close=chrome and type(chrome.close_button)=='function'

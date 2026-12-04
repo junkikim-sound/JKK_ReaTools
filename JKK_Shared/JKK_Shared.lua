@@ -1,14 +1,29 @@
 -- @description JKK Shared
--- @version 1.1.0
+-- @version 1.2.6
 -- @changelog
---   Add update notification modes for title-bar dots, a REAPER startup window, and off.
---   Show update details for related packages and omit custom title bars in docked windows.
---   Retire the standalone Color Palette launcher icon.
+--   Close non-docked windows with Escape across the JKK tools (docked windows keep Escape
+--   for other uses); Media Browser is exempt since it has its own assignable shortcuts.
+--   Consolidate the hover/muted color blend formula into one shared, side-effect-free module
+--   (Modules/JKK_ColorBlend.lua) instead of duplicating it per tool.
+--   Let Media Browser's header settings icon open its own Settings window.
+--   Prevent Settings scrolling and size its height from the actual content.
+--   Narrow Settings, add five pixels of height, and match Search settings icon colors.
+--   Fix shared View Size measurement and fit settings popups without scrollbars.
+--   Add header View Size controls and move shared selection detection into Settings.
+--   Add standalone JKK Settings and shared per-window View Size preferences.
+--   Add the JKK Profiler launcher icon, and JKK Profiler callback
+--   instrumentation to JKK Startup's Main-action loop and JKK Theme's editor loop.
+--   Include the project folder launcher icon and rebuild invalid theme fonts.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
 --   [main] JKK_Startup.lua
+--   [main] JKK_Settings.lua
+--   [nomain] Modules/JKK_Settings_Core.lua
+--   [nomain] Modules/JKK_Settings_UI.lua
+--   [nomain] Modules/JKK_ViewScale.lua
 --   [nomain] Modules/Icons/JKK_Close.png
+--   [nomain] Modules/Icons/JKK_Settings.png
 --   [nomain] Modules/Icons/JKK_LOGO.png
 --   [nomain] Modules/Icons/JKK_Nav_Down.png
 --   [nomain] Modules/Icons/JKK_Nav_Left.png
@@ -31,6 +46,7 @@
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_XYPad.png
 --   [nomain] Modules/Icons/Launcher_Random.png
 --   [nomain] Modules/JKK_CallbackMeter.lua
+--   [nomain] Modules/JKK_ColorBlend.lua
 --   [nomain] Modules/JKK_ColorPalette_Data.lua
 --   [nomain] Modules/JKK_Dependencies.lua
 --   [nomain] Modules/JKK_GestureUndo.lua

@@ -7,6 +7,25 @@
 local RPR = reaper
 local EXT_SECTION = "JKK_MediaBrowser_Theme"
 local PRESET_SECTION = "JKK_MediaBrowser_Theme_Presets"
+-- A missing JKK_Shared is normal for a standalone Media Browser install (see theme_bridge.lua):
+-- fall back to a local copy of the same blend math instead of a hard dofile.
+local this_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
+local shared_colorblend_path = this_dir .. "../../../JKK_Shared/Modules/JKK_ColorBlend.lua"
+local ColorBlend = (RPR.file_exists and RPR.file_exists(shared_colorblend_path)
+    and dofile(shared_colorblend_path)) or {
+    BlendRGBA = function(col1, col2, t, alpha_override_255)
+        if not RPR.ImGui_ColorConvertU32ToDouble4 then return col1 end
+        local r1, g1, b1, a1 = RPR.ImGui_ColorConvertU32ToDouble4(col1)
+        local r2, g2, b2, a2 = RPR.ImGui_ColorConvertU32ToDouble4(col2)
+        local out_a = alpha_override_255 and (alpha_override_255 / 255.0) or (a1 + (a2 - a1) * t)
+        return RPR.ImGui_ColorConvertDouble4ToU32(
+            r1 + (r2 - r1) * t,
+            g1 + (g2 - g1) * t,
+            b1 + (b2 - b1) * t,
+            math.max(0, math.min(1, out_a))
+        )
+    end,
+}
 
 ----------------------------------------------------------
 -- 100% Native Color Helpers (Strict Alpha Enforced)
@@ -32,18 +51,7 @@ local function ShiftBrightness(col, delta_255, alpha_override_255)
     )
 end
 
-local function BlendRGBA(col1, col2, t, alpha_override_255)
-    if not RPR.ImGui_ColorConvertU32ToDouble4 then return col1 end
-    local r1, g1, b1, a1 = RPR.ImGui_ColorConvertU32ToDouble4(col1)
-    local r2, g2, b2, a2 = RPR.ImGui_ColorConvertU32ToDouble4(col2)
-    local out_a = alpha_override_255 and (alpha_override_255 / 255.0) or (a1 + (a2 - a1) * t)
-    return RPR.ImGui_ColorConvertDouble4ToU32(
-        r1 + (r2 - r1) * t,
-        g1 + (g2 - g1) * t,
-        b1 + (b2 - b1) * t,
-        math.max(0, math.min(1, out_a))
-    )
-end
+local BlendRGBA = ColorBlend.BlendRGBA
 
 ----------------------------------------------------------
 -- Default Configuration & Built-in Presets

@@ -1,8 +1,9 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Add JKK Profiler callback instrumentation.
 --   최대 베리에이션 갯수 조정
 -- @provides
@@ -141,6 +142,13 @@ local function Frame()
     local visible, open_flag = RPR.ImGui_Begin(ctx, SCRIPT_TITLE, open, window_flags)
     if visible then
         if WindowChrome.header(ctx, SCRIPT_TITLE, "variator", View.HeaderInfo()) then open_flag = false end
+        if RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
+            and RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Escape(), false)
+            and not RPR.ImGui_IsAnyItemActive(ctx)
+            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel())
+            and not (RPR.ImGui_IsWindowDocked and RPR.ImGui_IsWindowDocked(ctx)) then
+            open_flag = false
+        end
         if View.Draw(ctx, scale) then open_flag = false end
     end
     RPR.ImGui_End(ctx)

@@ -76,7 +76,7 @@ function Window:begin()
     self.last_hover=hovered
     if hovered and r.ImGui_IsMouseClicked(ctx,1) then r.ImGui_OpenPopup(ctx,'visualizer_menu') end
     if r.ImGui_IsWindowFocused(ctx,r.ImGui_FocusedFlags_RootAndChildWindows()) and not popup then
-        if r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false) then self.open=false end
+        if r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false) and not self.docked then self.open=false end
         if r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Space(),false) then r.Main_OnCommand(40044,0) end
     end
     local dl=r.ImGui_GetWindowDrawList(ctx)

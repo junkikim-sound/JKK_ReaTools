@@ -1,8 +1,11 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.1.0
+-- @version 1.1.2
 -- @changelog
+--   Fix the LUFS value text randomly jumping between two sizes on docked windows: the label
+--   row's reserved height no longer depends on whether the label text happens to fit.
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Add a Ferrofluid style for Symbiote and refine the original outline rendering.
 --   Keep LUFS text sizing stable as readings change.
 --   Restore docked or floating placement when the visualizer context is rebuilt.
@@ -408,13 +411,17 @@ g_ui_drag = false
             slw = gfx.measurestr(s_label)
         end
         local label_y = y + 6
-        local avail_top = label_y
+        -- Always reserve the same vertical space for the label row, whether or not it
+        -- actually gets drawn this frame: letting that toggle also resize the value
+        -- text made the LUFS numbers visibly jump between two sizes whenever the
+        -- panel width hovered right at the fit threshold (common on docked windows,
+        -- where REAPER can report the client width off by a pixel frame to frame).
+        local avail_top = label_y + lab_h + 2
         if math.max(lw, slw) <= column_text_width then
             gfx.x, gfx.y = m_cx - lw * 0.5, label_y
             gfx.drawstr(m_label)
             gfx.x, gfx.y = s_cx - slw * 0.5, label_y
             gfx.drawstr(s_label)
-            avail_top = label_y + lab_h + 2
         end
 
         -- Reserve the same numeric field for every reading, including - Inf and

@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Track Manager
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Use the shared color-blend helper instead of a duplicated copy.
 --   Balance the ImGui child window lifecycle in Track Manager.
 -- @provides
 --   [main] Actions/JKK_TrackManager_Open.lua
@@ -81,7 +83,8 @@ local function Main()
         if RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
             and RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Escape(), false)
             and not RPR.ImGui_IsAnyItemActive(ctx)
-            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel()) then
+            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel())
+            and not (RPR.ImGui_IsWindowDocked and RPR.ImGui_IsWindowDocked(ctx)) then
             open_flag = false
         end
         View.Draw(ctx, { embedded = false, scale = 1.0 })

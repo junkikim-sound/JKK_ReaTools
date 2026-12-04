@@ -1,7 +1,10 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.6
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Unify header View Size controls and shared/local size preferences.
+--   Respect shared View Size while preserving local size preferences.
 --   Show available updates for JKK Actions, JKK Folder Items, and JKK Shared in Home.
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
@@ -42,6 +45,10 @@ if not shared_ok then
     return
 end
 if not shared_deps.require_reaimgui() then return end
+if (tonumber(shared_deps.settings_version) or 0) < 2 then
+    reaper.ShowMessageBox('Update JKK Shared in ReaPack to use the current View Size controls.', 'JKK Shared', 0)
+    return
+end
 
 local Theme = dofile(shared .. "JKK_Theme_Core.lua")
 local Chrome = dofile(shared .. "JKK_WindowChrome.lua")
@@ -100,7 +107,7 @@ local function bounded(value, minimum, maximum)
 end
 
 local button_height = {key = "button_height", default = 32, min = 26, max = 48, step = 2, suffix = " px"}
-local font_size = {key = "font_percent", default = 100, min = 80, max = 140, step = 5, suffix = "%"}
+local font_size = {key = "font_percent", default = 100, min = 50, max = 180, step = 5, suffix = "%"}
 for _, option in ipairs({button_height, font_size}) do
     local saved = tonumber(R.GetExtState(section, option.key))
     option.value = bounded(math.floor(saved or option.default), option.min, option.max)
@@ -698,7 +705,9 @@ local function keys(search_active)
     if ctrl and R.ImGui_IsKeyPressed(ctx, R.ImGui_Key_F(), false) then focus_search = true end
     if R.ImGui_IsKeyPressed(ctx, R.ImGui_Key_Escape(), false) then
         if query ~= "" then query, dirty, reset_scroll, focus_search = "", true, true, true
-        elseif not search_active then open = false end
+        elseif not search_active and not (R.ImGui_IsWindowDocked and R.ImGui_IsWindowDocked(ctx)) then
+            open = false
+        end
     end
     if selected and (search_active or not R.ImGui_IsAnyItemActive(ctx)) then
         if R.ImGui_IsKeyPressed(ctx, R.ImGui_Key_Enter(), false)
@@ -811,6 +820,10 @@ local function draw_footer()
         if decrease or increase then
             setting.value = bounded(setting.value + (decrease and -setting.step or setting.step), setting.min, setting.max)
             R.SetExtState(section, setting.key, tostring(setting.value), true)
+            if setting == font_size and _G.JKK_Settings then
+                _G.JKK_Settings.set_follows('home', false)
+                _G.JKK_Settings.set_local_scale('home', setting.value / 100)
+            end
         end
         R.ImGui_PopID(ctx)
     end
@@ -874,7 +887,10 @@ local function main()
         R.ImGui_SetNextWindowSize(ctx, 1110, 620, R.ImGui_Cond_FirstUseEver())
         R.ImGui_SetNextWindowFocus(ctx)
     end
-    scale = font_size.value / 100
+    local managed = _G.JKK_Settings and _G.JKK_Settings.manages_scale('home')
+    font_size.value = managed and math.floor(_G.JKK_Settings.factor('home') * 100 + .5)
+        or bounded(tonumber(R.GetExtState(section, font_size.key)) or font_size.default, font_size.min, font_size.max)
+    scale = managed and 1 or font_size.value / 100
     R.ImGui_SetNextWindowSizeConstraints(ctx, 760, 460, 16384, 16384)
     local vars, colors = Theme.ApplyTheme(ctx, 1.0)
     Theme.PushFont(ctx, scale, "base")

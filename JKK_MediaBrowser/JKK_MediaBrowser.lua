@@ -1,8 +1,19 @@
 -- @description JKK Media Browser
--- @version 1.0.12
+-- @version 1.0.20
 -- @changelog
---   Restore the previous dock position and keep browser controls visible in docked layouts.
---   Use English labels and clearer conflict messages in Keyboard Shortcuts.
+--   Rebuild the folder-rename and missing-source popups on the shared borderless header/modal
+--   pattern instead of a native titlebar.
+--   Enforce a minimum window size on the standalone Cache Manager and the visualizer color
+--   picker windows.
+--   Route the local theme's color-blend math through a shared helper when JKK Shared is
+--   installed, with an identical built-in fallback for standalone installs.
+--   Simplify Cache & Data by hiding registered cache files and internal cache details.
+--   Add background Delete all caches and Delete unused caches actions.
+--   Check every database, including unselected and catalog-only libraries, before removing unused caches.
+--   Keep caches referenced by another database or by media on disconnected drives.
+--   Fix the undefined number() error in Dry Run and automatic cache quota planning.
+--   Keep Dry Run, Clean up and the maximum cache size controls without exposing the cache file list.
+--   Use English cache controls and messages, with a wrapped Korean tooltip for Delete unused caches.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -262,7 +273,7 @@ end
 local shared_ok, shared_deps = pcall(dofile, dir .. "/../JKK_Shared/Modules/JKK_Dependencies.lua")
 if shared_ok and type(shared_deps) == "table" and type(shared_deps.init_shared) == "function" then
     local ok, ready = pcall(shared_deps.init_shared, "mediabrowser", file)
-    shared_ok = ok and ready
+    shared_ok = ok and ready and (tonumber(shared_deps.settings_version) or 0) >= 3
 else
     shared_ok = false
 end

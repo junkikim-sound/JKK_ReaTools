@@ -44,6 +44,7 @@ if type(r.ImGui_CreateContext)~='function' then
   return
 end
 local Chrome=dofile(root..'/../JKK_Shared/Modules/JKK_WindowChrome.lua')
+local Theme=dofile(root..'/../JKK_Shared/Modules/JKK_Theme_Core.lua')
 local ctx=r.ImGui_CreateContext('JKK Cache Manager')
 local state={open=true,root='',scan=nil,inventory=nil,notice='',selected={},page=1,
   pending=nil}
@@ -141,8 +142,13 @@ local function begin_table(flags)
   return r.ImGui_BeginTable(ctx,'##registry_items',3,flags,0,305,0)
 end
 local function draw()
+  local vars,colors=Theme.ApplyTheme(ctx,1)
+  Theme.PushFont(ctx,1,'base')
   if r.ImGui_SetNextWindowSize then
     r.ImGui_SetNextWindowSize(ctx,970,650,r.ImGui_Cond_FirstUseEver and r.ImGui_Cond_FirstUseEver() or 0)
+  end
+  if r.ImGui_SetNextWindowSizeConstraints then
+    r.ImGui_SetNextWindowSizeConstraints(ctx,600,400,16384,16384)
   end
   local visible,open=r.ImGui_Begin(ctx,'JKK CACHE MANAGER##standalone',state.open,Chrome.flags())
   if open~=nil then state.open=open end
@@ -239,6 +245,9 @@ local function draw()
     if state.notice~='' then r.ImGui_TextWrapped(ctx,short(state.notice,260)) end
   end
   r.ImGui_End(ctx)
+  Theme.PopFont(ctx)
+  r.ImGui_PopStyleVar(ctx,vars)
+  r.ImGui_PopStyleColor(ctx,colors)
 end
 refresh()
 local function loop()

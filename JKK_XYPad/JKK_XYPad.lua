@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK XY Pad
 -- @author Junki Kim
--- @version 1.1.0
+-- @version 1.1.1
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Hide the window's own scrollbar; the layout now reflows to fit instead.
 --   Add an animated comet trail to the XY pad.
 --   Reflow pad controls and mapping sliders to fit narrow windows.
 -- @about
@@ -555,6 +557,7 @@ function Loop()
     reaper.ImGui_SetNextWindowSizeConstraints(ctx, 220, 250, 9999, 9999)
     
     local window_flags = WindowChrome.flags()
+        | reaper.ImGui_WindowFlags_NoScrollbar() | reaper.ImGui_WindowFlags_NoScrollWithMouse()
     local visible, open = reaper.ImGui_Begin(ctx, 'JKK_XYPad', true, window_flags)
     
     if visible then
@@ -568,7 +571,8 @@ function Loop()
         if reaper.ImGui_IsWindowFocused(ctx, reaper.ImGui_FocusedFlags_RootAndChildWindows())
             and reaper.ImGui_IsKeyPressed(ctx, reaper.ImGui_Key_Escape(), false)
             and not reaper.ImGui_IsAnyItemActive(ctx)
-            and not reaper.ImGui_IsPopupOpen(ctx, "", reaper.ImGui_PopupFlags_AnyPopupId() | reaper.ImGui_PopupFlags_AnyPopupLevel()) then
+            and not reaper.ImGui_IsPopupOpen(ctx, "", reaper.ImGui_PopupFlags_AnyPopupId() | reaper.ImGui_PopupFlags_AnyPopupLevel())
+            and not (reaper.ImGui_IsWindowDocked and reaper.ImGui_IsWindowDocked(ctx)) then
             open = false
         end
 

@@ -7,44 +7,12 @@ local Manager=require('visualizer.cache.cache_manager')
 local Registry=require('visualizer.cache.cache_registry')
 local Policy=require('visualizer.cache.cache_policy')
 local UserReset=require('settings.reset')
-local Splitter=require('ui.components.splitter')
 local ConfirmDialog=require('ui.components.confirm_dialog')
-local Palette=require('ui.theme.theme_palette')
 local M={}
-local PAGE_SIZE=18
-local SPLIT_HANDLE_H=7
 local RESET_BUTTON_H=34
 local MIN_TABLE_H=55
--- Adjust the default division between Cache and User Data tables (0.0 - 1.0).
-local DEFAULT_CACHE_RATIO=0.50
--- Zero means auto-fit: table height follows its two lines of content.
--- Set a positive pixel value only if you want an explicitly taller summary.
-local SUMMARY_TABLE_HEIGHT=0
 local CACHE_QUOTA_MIB_INPUT_WIDTH=78
-local CACHE_QUOTA_ACTION_WIDTH=104
--- Cache table column widths (pixels), for direct visual tuning by the user.
--- Set filename_auto=false to make CACHE FILE NAME use the fixed filename width.
--- With filename_auto=true (default), the filename fills remaining window space.
--- NoResize keeps these widths locked against dragging in REAPER.
-local CACHE_COLUMNS={
-  checkbox=36,
-  filename=520,
-  filename_auto=true,
-  size=86,
-  status=125,
-}
 
-local function fmt(n) return string.format('%.2f MiB',(tonumber(n) or 0)/1048576) end
-local function short(s,max)
-  s=tostring(s or '')
-  if #s>max then
-    local start=#s-max+4
-    -- ReaImGui requires valid UTF-8; never split a Korean character mid-byte.
-    while start<=#s and (s:byte(start) & 0xC0)==0x80 do start=start+1 end
-    return '...'..s:sub(start)
-  end
-  return s
-end
 local function available(ctx)
   local r=reaper
   if type(r.ImGui_GetContentRegionAvail)=='function' then
@@ -105,20 +73,6 @@ local function end_table(ctx)
     if padded then reaper.ImGui_PopStyleVar(ctx,1) end
   end
 end
-local function ui_status(message)
-  local text=tostring(message or '')
-  local kind,deleted,skipped,failed=text:match('^(Manual)%s+cleanup finished: deleted (%d+), skipped (%d+), failed (%d+)%.')
-  if not kind then
-    kind,deleted,skipped,failed=text:match('^(Automatic)%s+cleanup finished: deleted (%d+), skipped (%d+), failed (%d+)%.')
-  end
-  if kind then
-    return string.format(T('%s cleanup finished: %s deleted, %s skipped, %s failed'),
-      kind,deleted,skipped,failed)
-  end
-  -- Keep unfamiliar backend messages intact, including technical error details.
-  return text
-end
-
 -- Display-only translations.  The reset backend keeps its stable group IDs
 -- and file format, so saved selections and next-launch resets are unaffected.
 local RESET_DESCRIPTIONS={
@@ -157,19 +111,6 @@ local function ctrl_down(ctx)
   end
   return false
 end
-local function text_centered(ctx,text,accent,state)
-  local r=reaper
-  text=tostring(text)
-  if type(r.ImGui_GetCursorPosX)=='function' and type(r.ImGui_SetCursorPosX)=='function'
-      and type(r.ImGui_CalcTextSize)=='function' then
-    local x=r.ImGui_GetCursorPosX(ctx)
-    local width=select(1,available(ctx))
-    local tw=select(1,r.ImGui_CalcTextSize(ctx,text)) or 0
-    r.ImGui_SetCursorPosX(ctx,x+math.max(0,(width-tw)*0.5))
-  end
-  if accent then heading(ctx,state,text) else r.ImGui_Text(ctx,text) end
-end
--- Align ordinary text to the vertical centre of framed controls.
 local function align_text_to_controls(ctx)
   if type(reaper.ImGui_AlignTextToFramePadding)=='function' then
     reaper.ImGui_AlignTextToFramePadding(ctx)
@@ -212,35 +153,10 @@ local function disabled_button(ctx,state,label,style,enabled,width,height)
 end
 local function ui_state(state)
   if not state._cache_settings_tab then
-    state._cache_settings_tab={inventory=nil,load=nil,scan=nil,root='',notice='',
-      selected={},page=1,filter='',confirm=nil,pending=nil,preview=nil,
-      reset_selection={}}
+    state._cache_settings_tab={notice='',reset_selection={}}
   end
   return state._cache_settings_tab
 end
-local function refresh(s)
-  -- Explicit refresh may flush deferred cache-hit events; never per UI frame.
-  local ok,err=Registry.flush()
-  if not ok then s.notice='Registry flush failed: '..tostring(err);return end
-  local job,why=Manager.begin_inventory()
-  if not job then s.notice=T('Registry inventory failed: ')..tostring(why);return end
-  s.load=job;s.inventory=nil;s.page=1;s.confirm=nil;s.preview=nil
-end
-M.refresh=refresh
-local function tick(s)
-  if s.load and not s.load.done then
-    Manager.inventory_tick(s.load,36)
-    if s.load.done then
-      s.inventory=s.load.inventory
-      local known={}
-      for _,item in ipairs(s.inventory.entries) do known[Manager.normalize(item.cache)]=true end
-      for id in pairs(s.selected) do if not known[id] then s.selected[id]=nil end end
-    end
-  elseif s.load and s.load.done and not s.inventory then
-    s.inventory=s.load.inventory
-  end
-end
--- A destructive action must not race an active Rescan, FFT render or DB build.
 local function busy(state)
   if Policy.status(state).active then return true end
   local db=state.db_int
@@ -251,38 +167,7 @@ local function busy(state)
       and not state.visualizer.spectrogram.complete)
 end
 local function set_notice(s,notice)
-  s.notice=ui_status(notice)
-end
-local function matching_items(s)
-  if s._matched_inventory==s.inventory and s._matched_filter==s.filter then
-    return s._matched_items or {}
-  end
-  local items={}
-  local needle=(s.filter or ''):lower()
-  for _,e in ipairs(s.inventory and s.inventory.entries or {}) do
-    if needle=='' or e.cache:lower():find(needle,1,true)
-        or e.source:lower():find(needle,1,true) or e.status:lower():find(needle,1,true) then
-      items[#items+1]=e
-    end
-  end
-  s._matched_inventory=s.inventory
-  s._matched_filter=s.filter
-  s._matched_items=items
-  return items
-end
-local function selected_paths(s,all)
-  local paths={}
-  for _,e in ipairs(s.inventory and s.inventory.entries or {}) do
-    if all or s.selected[Manager.normalize(e.cache)] then paths[#paths+1]=e.cache end
-  end
-  return paths
-end
-local function title_for(item)
-  return tostring(item.cache or ''):match('[^/\\]+$') or tostring(item.cache or '')
-end
--- Context menus copy only the containing folder, never the .jkksp filename.
-local function containing_folder(path)
-  return tostring(path or ''):match('^(.*)[/\\][^/\\]+$')
+  s.notice=tostring(notice or '')
 end
 local function context_copy_path(ctx,id,path)
   local r=reaper
@@ -307,279 +192,75 @@ local function item_tooltip(ctx,text)
     r.ImGui_SetTooltip(ctx,text)
   end
 end
-local function summary(ctx,state,s)
-  local r=reaper
-  local inv=s.inventory or s.load and s.load.inventory
-  local stats={
-    {'REGISTERED',inv and inv.count or 0},
-    {'READY',inv and inv.valid or 0},
-    {'VERIFIED SIZE',inv and fmt(inv.bytes) or '--'},
-    {'NEEDS REVIEW',inv and (inv.missing+inv.unsafe+inv.source_unavailable) or 0},
-  }
-  local flags=flag({'BordersInnerV','BordersInnerH','NoSavedSettings','NoResize','SizingStretchSame'})
-  if begin_table(ctx,'##jkk_cache_stats',4,flags,SUMMARY_TABLE_HEIGHT) then
-    if type(r.ImGui_TableSetupColumn)=='function' then
-      local stretch=type(r.ImGui_TableColumnFlags_WidthStretch)=='function'
-        and r.ImGui_TableColumnFlags_WidthStretch() or 0
-      for i=1,4 do r.ImGui_TableSetupColumn(ctx,'##stat'..i,stretch,1) end
-    end
-    r.ImGui_TableNextRow(ctx)
-    for i,stat in ipairs(stats) do
-      r.ImGui_TableSetColumnIndex(ctx,i-1)
-      text_centered(ctx,stat[1],false,state)
-      text_centered(ctx,tostring(stat[2]),true,state)
-    end
-    end_table(ctx)
-  else
-    r.ImGui_Text(ctx,string.format(T('Registered %s  |  Ready %s  |  Size %s  |  Review %s'),
-      tostring(stats[1][2]),tostring(stats[2][2]),tostring(stats[3][2]),tostring(stats[4][2])))
-  end
-end
-local function page_range(s,items)
-  local pages=math.max(1,math.ceil(#items/PAGE_SIZE))
-  s.page=math.max(1,math.min(s.page,pages))
-  local first=(s.page-1)*PAGE_SIZE+1
-  return first,math.min(first+PAGE_SIZE-1,#items),pages
-end
-
-local function selected_count(s)
-  local n=0
-  for _,entry in ipairs(s.inventory and s.inventory.entries or {}) do
-    if s.selected[Manager.normalize(entry.cache)] then n=n+1 end
-  end
-  return n
-end
-
--- A purely decorative page label: never changes pages or highlights on hover.
-local function static_page_button(ctx,text,width)
-  local r=reaper
-  local button_color
-  if type(r.ImGui_GetStyleColor)=='function' and type(r.ImGui_Col_Button)=='function' then
-    local ok,color=pcall(r.ImGui_GetStyleColor,ctx,r.ImGui_Col_Button())
-    if ok and type(color)=='number' then button_color=color end
-  end
-  if button_color and type(r.ImGui_PushStyleColor)=='function'
-      and type(r.ImGui_PopStyleColor)=='function'
-      and type(r.ImGui_Col_ButtonHovered)=='function'
-      and type(r.ImGui_Col_ButtonActive)=='function' then
-    r.ImGui_PushStyleColor(ctx,r.ImGui_Col_ButtonHovered(),button_color)
-    r.ImGui_PushStyleColor(ctx,r.ImGui_Col_ButtonActive(),button_color)
-    r.ImGui_Button(ctx,text..'##jkk_cache_page_display',width)
-    r.ImGui_PopStyleColor(ctx,2)
-  elseif type(r.ImGui_BeginDisabled)=='function' and type(r.ImGui_EndDisabled)=='function' then
-    r.ImGui_BeginDisabled(ctx,true)
-    r.ImGui_Button(ctx,text..'##jkk_cache_page_display',width)
-    r.ImGui_EndDisabled(ctx)
-  else
-    r.ImGui_Button(ctx,text..'##jkk_cache_page_display',width) -- ignored
-  end
-end
-
-local function draw_search_row(ctx,s)
-  local r=reaper
-  local nav_w,refresh_w=30,87
-  local spacing=item_spacing(ctx)
-  local items=matching_items(s)
-  local _,_,pages=page_range(s,items)
-  local page_label=string.format('Page %d/%d',s.page,pages)
-  local page_w=math.max(76,label_width(ctx,page_label)+20)
-  local w=select(1,available(ctx))
-  local input_w=math.max(80,w-nav_w*2-page_w-refresh_w-spacing*4)
-  if type(r.ImGui_SetNextItemWidth)=='function' then r.ImGui_SetNextItemWidth(ctx,input_w) end
-  local changed,query
-  if type(r.ImGui_InputTextWithHint)=='function' then
-    changed,query=r.ImGui_InputTextWithHint(ctx,'##jkk_cache_search','Search File name...',s.filter)
-  else
-    changed,query=r.ImGui_InputText(ctx,'##jkk_cache_search',s.filter)
-  end
-  if changed then
-    s.filter=query or ''
-    s.page=1
-    items=matching_items(s)
-    _,_,pages=page_range(s,items)
-    page_label=string.format('Page %d/%d',s.page,pages)
-  end
-  r.ImGui_SameLine(ctx,0,spacing)
-  if r.ImGui_Button(ctx,'◀##jkk_cache_prev',nav_w) then s.page=math.max(1,s.page-1) end
-  r.ImGui_SameLine(ctx,0,spacing)
-  static_page_button(ctx,page_label,page_w)
-  r.ImGui_SameLine(ctx,0,spacing)
-  if r.ImGui_Button(ctx,'▶##jkk_cache_next',nav_w) then s.page=math.min(pages,s.page+1) end
-  r.ImGui_SameLine(ctx,0,spacing)
-  if r.ImGui_Button(ctx,'Refresh##cache_refresh',refresh_w) then
-    s.pending={kind='refresh_maintenance'}
-  end
-  return items
-end
-
-local function draw_list(ctx,state,s,items)
-  local r=reaper
-  local start,finish=page_range(s,items)
-  local table_h=s.cache_table_height or 160
-  local flags=flag({'ScrollY','BordersInnerH','BordersInnerV','NoSavedSettings',
-    'SizingStretchProp','NoHostExtendY','NoResize'})
-  if not begin_table(ctx,'##jkk_settings_cache_entries',4,flags,table_h) then
-    r.ImGui_Text(ctx,T('ReaImGui table support is required to display the cache list.'))
-    return
-  end
-  if type(r.ImGui_TableSetupColumn)=='function' then
-    local fixed=type(r.ImGui_TableColumnFlags_WidthFixed)=='function'
-      and r.ImGui_TableColumnFlags_WidthFixed() or 0
-    local stretch=type(r.ImGui_TableColumnFlags_WidthStretch)=='function'
-      and r.ImGui_TableColumnFlags_WidthStretch() or 0
-    r.ImGui_TableSetupColumn(ctx,'',fixed,CACHE_COLUMNS.checkbox)
-    r.ImGui_TableSetupColumn(ctx,'CACHE FILE NAME',
-      CACHE_COLUMNS.filename_auto and stretch or fixed,
-      CACHE_COLUMNS.filename_auto and 1 or CACHE_COLUMNS.filename)
-    r.ImGui_TableSetupColumn(ctx,'SIZE',fixed,CACHE_COLUMNS.size)
-    r.ImGui_TableSetupColumn(ctx,'STATUS',fixed,CACHE_COLUMNS.status)
-    if type(r.ImGui_TableHeadersRow)=='function' then r.ImGui_TableHeadersRow(ctx) end
-  end
-  for i=start,finish do
-    local item=items[i]
-    local id=Manager.normalize(item.cache)
-    r.ImGui_TableNextRow(ctx)
-    r.ImGui_TableSetColumnIndex(ctx,0)
-    local changed,value=r.ImGui_Checkbox(ctx,'##jkk_cache_item_'..i,s.selected[id]==true)
-    if changed then
-      if ctrl_down(ctx) then
-        if value then
-          -- Ctrl-select only this visible PAGE, respecting the live search.
-          -- Keep previously selected items from other pages unchanged.
-          for j=start,finish do
-            local match=items[j]
-            if match then s.selected[Manager.normalize(match.cache)]=true end
-          end
-        else
-          for j=start,finish do
-            local match=items[j]
-            if match then s.selected[Manager.normalize(match.cache)]=nil end
-          end
-        end
-      else
-        s.selected[id]=value or nil
-      end
-    end
-    r.ImGui_TableSetColumnIndex(ctx,1)
-    local width=select(1,available(ctx))
-    local max_chars=math.max(15,math.floor(width/7.5))
-    r.ImGui_Text(ctx,short(title_for(item),max_chars))
-    item_tooltip(ctx,item.cache..'\nSource: '..tostring(item.source))
-    context_copy_path(ctx,'##jkk_cache_copy_path_'..i,containing_folder(item.cache))
-    r.ImGui_TableSetColumnIndex(ctx,2)
-    r.ImGui_Text(ctx,fmt(item.size))
-    r.ImGui_TableSetColumnIndex(ctx,3)
-    local text=item.source_unavailable and 'SOURCE OFFLINE' or item.status
-    r.ImGui_Text(ctx,text)
-    item_tooltip(ctx,(item.source_unavailable and T('Source media is unavailable or its drive is disconnected.\n') or '')..item.status)
-  end
-  end_table(ctx)
-end
--- Cache quota controls deliberately share the existing Settings tab, but
--- never change the main browser's UI or the existing inventory list geometry.
 local function quota_controls(ctx,state,s)
   local r=reaper
   local current=Policy.settings(state)
   state.layout_profiles.spectrogram_cache=state.layout_profiles.spectrogram_cache or {}
   local store=state.layout_profiles.spectrogram_cache
   local status=Policy.status(state)
-
-  local spacing=item_spacing(ctx)
-  local fpad_x=4
-  if type(r.ImGui_GetStyleVar)=='function' and type(r.ImGui_StyleVar_FramePadding)=='function' then
-    local ok,x=pcall(r.ImGui_GetStyleVar,ctx,r.ImGui_StyleVar_FramePadding())
-    if ok and tonumber(x) then fpad_x=tonumber(x) end
-  end
-
-  local enable_label='Enable##jkk_quota_enabled'
-  local frame_h=type(r.ImGui_GetFrameHeight)=='function' and r.ImGui_GetFrameHeight(ctx) or 20
-  local checkbox_w=frame_h+fpad_x+label_width(ctx,'Enable')
-  local btn_w=CACHE_QUOTA_ACTION_WIDTH
-  -- 실제 그려지는 모든 위젯 너비 + 간격(spacing * 4)을 정확히 합산
-  local controls_w=checkbox_w+label_width(ctx,'Max (MiB):')+CACHE_QUOTA_MIB_INPUT_WIDTH+btn_w+btn_w+spacing*4
-  local controls_x=right_start(ctx,controls_w)
-
   align_text_to_controls(ctx)
   r.ImGui_Text(ctx,'Automatic Cache Limit')
-  r.ImGui_SameLine(ctx,0,spacing)
-  if type(r.ImGui_SetCursorPosX)=='function' then
-    r.ImGui_SetCursorPosX(ctx,math.max(r.ImGui_GetCursorPosX(ctx),controls_x))
-  end
-
-  local changed,enabled=r.ImGui_Checkbox(ctx,enable_label,current.enabled)
+  r.ImGui_SameLine(ctx)
+  local changed,enabled=r.ImGui_Checkbox(ctx,'Enable##jkk_quota_enabled',current.enabled)
   if changed then
     store.policy=Policy.normalize({enabled=enabled,max_mib=current.max_mib})
     if type(state.save_layout_profiles)=='function' then state.save_layout_profiles() end
     if not enabled and status.active and not status.manual then Policy.cancel(state) end
+    state.cache_policy_error=nil
     s.preview=nil
-    s.notice=''
   end
-  r.ImGui_SameLine(ctx,0,spacing)
+  r.ImGui_SameLine(ctx)
   align_text_to_controls(ctx)
   r.ImGui_Text(ctx,'Max (MiB):')
-  r.ImGui_SameLine(ctx,0,spacing)
-  if type(r.ImGui_SetNextItemWidth)=='function' then r.ImGui_SetNextItemWidth(ctx,CACHE_QUOTA_MIB_INPUT_WIDTH) end
-  if type(r.ImGui_InputInt)=='function' then
-    local did,value=r.ImGui_InputInt(ctx,'##jkk_cache_quota_mib',current.max_mib,0,0)
-    if did then
-      store.policy=Policy.normalize({enabled=current.enabled,max_mib=value})
-      if type(state.save_layout_profiles)=='function' then state.save_layout_profiles() end
-      s.preview=nil
-    end
-  else r.ImGui_Text(ctx,tostring(current.max_mib)) end
-  r.ImGui_SameLine(ctx,0,spacing)
-  if r.ImGui_Button(ctx,'Dry Run##jkk_quota_preview',btn_w) then
-    if not s.inventory then set_notice(s,T('Wait for the cache inventory to finish and try again.'))
-    else
-      s.preview=Policy.plan(s.inventory,Policy.settings(state),{
-        protect_source=state.visualizer and state.visualizer.path,
-        protect_cache=Registry.latest_saved()})
-      s.preview_mib=Policy.settings(state).max_mib
-      s.preview_inventory=s.inventory
-      s.notice=''
-    end
+  r.ImGui_SameLine(ctx)
+  r.ImGui_SetNextItemWidth(ctx,CACHE_QUOTA_MIB_INPUT_WIDTH)
+  local did,value=r.ImGui_InputInt(ctx,'##jkk_cache_quota_mib',current.max_mib,0,0)
+  if did then
+    store.policy=Policy.normalize({enabled=changed and enabled or current.enabled,max_mib=value})
+    if type(state.save_layout_profiles)=='function' then state.save_layout_profiles() end
+    state.cache_policy_error=nil
+    s.preview=nil
   end
-  r.ImGui_SameLine(ctx,0,spacing)
-  local can_apply=s.preview and s.preview.count>0
+  local active=s.maintenance~=nil or s.preview_load~=nil or busy(state)
+  r.ImGui_SameLine(ctx)
+  if disabled_button(ctx,state,'Dry Run##jkk_quota_preview',nil,not active,104) then
+    s.pending={kind='dry_run'}
+  end
+  r.ImGui_SameLine(ctx)
+  local can_apply=not active and s.preview and s.preview.count>0
     and s.preview_mib==Policy.settings(state).max_mib
-    and s.preview_inventory==s.inventory
-    and not status.active
-  if disabled_button(ctx,state,'Clean up##jkk_quota_apply','important',can_apply,btn_w) then
-    s.confirm={kind='apply_policy',count=s.preview.count,bytes=s.preview.bytes}
+  if disabled_button(ctx,state,'Clean up##jkk_quota_apply','important',can_apply,104) then
+    s.confirm={kind='apply_policy',count=s.preview.count}
   end
-  item_tooltip(ctx,can_apply and T('Revalidate the LRU candidates from Dry Run before cleanup. Final confirmation is required.')
-    or T('Run Dry Run first. Disabled if there are no candidates or the inventory has changed.'))
-  if s.preview then
-    local plan=s.preview
-    local result=string.format(
-      T('DRY RUN | Current %.2f / Limit %.2f MiB | Delete %d (%.2f MiB) | Remaining %.2f MiB'),
-      plan.current/1048576,plan.limit/1048576,plan.count,plan.bytes/1048576,
-      plan.projected/1048576)
-    if type(r.ImGui_SetCursorPosX)=='function' then
-      r.ImGui_SetCursorPosX(ctx,right_start(ctx,label_width(ctx,result)))
-    end
-    if type(r.ImGui_TextDisabled)=='function' then r.ImGui_TextDisabled(ctx,result)
-    else r.ImGui_Text(ctx,result) end
-    if plan.triggered and plan.projected>plan.target then
-      local caution=T('Protected or unavailable caches may prevent cleanup from reaching the target size.')
-      if type(r.ImGui_SetCursorPosX)=='function' then
-        r.ImGui_SetCursorPosX(ctx,right_start(ctx,label_width(ctx,caution)))
-      end
-      if type(r.ImGui_TextDisabled)=='function' then r.ImGui_TextDisabled(ctx,caution)
-      else r.ImGui_Text(ctx,caution) end
-    end
+  if s.preview_load then
+    r.ImGui_TextWrapped(ctx,'Checking cache usage...')
+  elseif s.preview then
+    local p=s.preview
+    r.ImGui_TextWrapped(ctx,string.format(
+      'DRY RUN | Current %.2f / Limit %.2f MiB | Delete %d (%.2f MiB) | Remaining %.2f MiB',
+      p.current/1048576,p.limit/1048576,p.count,p.bytes/1048576,p.projected/1048576))
   end
-  if status.active then
-    r.ImGui_TextWrapped(ctx,string.format(T('Cleanup in progress | %d/%d | %s'),
-      status.progress,status.total,ui_status(status.notice)))
-    if not status.manual then
-      r.ImGui_TextWrapped(ctx,T('Automatic cleanup pauses while Settings is open and resumes when it closes.'))
-    end
-    if r.ImGui_Button(ctx,'Stop cleanup##jkk_quota_stop') then
-      s.pending={kind='stop_policy'}
-    end
-  elseif state.cache_policy_error then
-    r.ImGui_TextWrapped(ctx,T('Cache policy stopped due to an error: ')..tostring(state.cache_policy_error))
+  local spacing=item_spacing(ctx)
+  local width=math.max(0,(select(1,available(ctx))-spacing)/2)
+  if disabled_button(ctx,state,'Delete all caches'..'##cache_delete_all','important',not active,width,RESET_BUTTON_H) then
+    s.confirm={kind='maintenance_all'}
+  end
+  r.ImGui_SameLine(ctx,0,spacing)
+  if disabled_button(ctx,state,'Delete unused caches'..'##cache_delete_unused','important',not active,width,RESET_BUTTON_H) then
+    s.confirm={kind='maintenance_unused'}
+  end
+  item_tooltip(ctx,'현재 선택하지 않은 DB까지 모두 확인하여\n어떤 DB에서도 참조하지 않는 캐시를 삭제합니다.\n\nDB에 등록된 파일은 드라이브 연결이 끊겨 있어도\n캐시를 유지합니다.')
+  if s.maintenance then
+    r.ImGui_TextWrapped(ctx,'Cleaning caches in the background...')
+    if r.ImGui_Button(ctx,'Stop cleanup##jkk_cache_stop') then s.pending={kind='stop_maintenance'} end
+  elseif status.active then
+    r.ImGui_TextWrapped(ctx,'Cleaning caches in the background...')
+    if r.ImGui_Button(ctx,'Stop cleanup##jkk_quota_stop') then s.pending={kind='stop_policy'} end
+  elseif s.notice and s.notice~='' then
+    r.ImGui_TextWrapped(ctx,s.notice)
+  end
+  if state.cache_policy_error then
+    r.ImGui_TextWrapped(ctx,'Cache policy stopped due to an error: '..tostring(state.cache_policy_error))
   end
 end
 -- Truncate from the middle on UTF-8 character boundaries, preserving both
@@ -672,7 +353,8 @@ local function draw_user_data(ctx,state,s)
         else s.reset_selection[group.id]=selected or nil end
       end
       r.ImGui_TableSetColumnIndex(ctx,1)
-      r.ImGui_Text(ctx,T(RESET_DESCRIPTIONS[group.id] or group.description))
+      local description=RESET_DESCRIPTIONS[group.id] or group.description
+      r.ImGui_Text(ctx,group.id=='cache_prefs' and description or T(description))
     end
     end_table(ctx)
   else
@@ -716,166 +398,15 @@ local function draw_reset_footer(ctx,state,s)
   end
 end
 
--- FileList-engine Cold Snapshot (cold_index_v2.bin and an interrupted
--- writer's .tmp/.old): unused while the SQLite engine runs. Shown with an
--- explicit, confirmed Delete; never removed automatically.
-local function cold_snapshot_files(dir)
-  if not dir then return {},0 end
-  local base=require('storage.cold_snapshot').path(dir)
-  local files,total={},0
-  for _,path in ipairs({base,base..'.tmp',base..'.old'}) do
-    local f=io.open(path,'rb')
-    if f then
-      local size=f:seek('end') or 0
-      f:close()
-      files[#files+1]={path=path,name=path:match('[^/\\]+$') or path,bytes=size}
-      total=total+size
-    end
-  end
-  return files,total
-end
-M._cold_snapshot_files=cold_snapshot_files
-
-local function draw_cold_snapshot(ctx,state,s,model)
-  local r=reaper
-  if not (model and model.engine=='sqlite' and state.user_data_dir) then return end
-  local now=type(r.time_precise)=='function' and r.time_precise() or os.clock()
-  if not s.cold_info or (s.cold_info.at or 0)+5<now then
-    local files,total=cold_snapshot_files(state.user_data_dir)
-    s.cold_info={files=files,total=total,at=now}
-  end
-  local info=s.cold_info
-  if #info.files==0 then return end
-  local spacing=item_spacing(ctx)
-  local btn_w=104
-  local summary_text=string.format('%s | %.2f MiB',info.files[1].name,info.total/1048576)
-  local controls_x=right_start(ctx,label_width(ctx,summary_text)+spacing+btn_w)
-  align_text_to_controls(ctx)
-  r.ImGui_Text(ctx,'FileList Cold Snapshot')
-  r.ImGui_SameLine(ctx,0,spacing)
-  if type(r.ImGui_SetCursorPosX)=='function' then
-    r.ImGui_SetCursorPosX(ctx,math.max(r.ImGui_GetCursorPosX(ctx),controls_x))
-  end
-  align_text_to_controls(ctx)
-  r.ImGui_Text(ctx,summary_text)
-  r.ImGui_SameLine(ctx,0,spacing)
-  if styled_button(ctx,state,'Delete##jkk_cold_snapshot_delete','important',btn_w) then
-    local paths,names={},{}
-    for _,f in ipairs(info.files) do paths[#paths+1]=f.path;names[#names+1]=f.name end
-    s.confirm={kind='delete_cold_snapshot',count=#paths,bytes=info.total,paths=paths,names=names}
-  end
-  item_tooltip(ctx,T('SQLite does not use this snapshot. FileList rebuilds it when needed.'))
-end
-
--- Remaining tab space is allocated to the two independently scrolling tables.
--- Nothing is resized based on a transient cache status message after this point.
-local function distribute_table_height(ctx,s)
-  local r=reaper
-  local _,remaining=available(ctx)
-  local spacing=item_spacing(ctx)
-  local frame=type(r.ImGui_GetFrameHeight)=='function' and r.ImGui_GetFrameHeight(ctx) or 26
-  local line=type(r.ImGui_GetTextLineHeight)=='function' and r.ImGui_GetTextLineHeight(ctx) or 18
-  -- The upper table retains the splitter ratio.  The lower table is sized
-  -- again from the CURRENT frame's remaining space after its header is drawn.
-  -- No previous-frame feedback is used, avoiding footer oscillation.
-  local fixed=RESET_BUTTON_H*2+SPLIT_HANDLE_H+frame+spacing*5
-  local usable=math.max(MIN_TABLE_H*2,remaining-fixed)
-  local ratio=math.max(0.15,math.min(0.85,s.cache_table_ratio or DEFAULT_CACHE_RATIO))
-  local top=math.floor(usable*ratio)
-  top=math.max(MIN_TABLE_H,math.min(usable-MIN_TABLE_H,top))
-  s.cache_table_height=top
-  s.user_table_height=usable-top
-end
-
-local function draw_table_splitter(ctx,state,s)
-  local r=reaper
-  local width=select(1,available(ctx))
-  if type(r.ImGui_InvisibleButton)=='function' then
-    local delta=Splitter.draw(ctx,'jkk_cache_user_height_splitter',width,SPLIT_HANDLE_H,state,'y')
-    if delta~=0 then
-      local total=(s.cache_table_height or 0)+(s.user_table_height or 0)
-      if total>MIN_TABLE_H*2 then
-        local next_h=math.max(MIN_TABLE_H,math.min(total-MIN_TABLE_H,(s.cache_table_height or total*.5)+delta))
-        s.cache_table_ratio=next_h/total
-      end
-    end
-    if type(r.ImGui_IsItemHovered)=='function' and r.ImGui_IsItemHovered(ctx) then
-      if type(r.ImGui_SetMouseCursor)=='function' and type(r.ImGui_MouseCursor_ResizeNS)=='function' then
-        r.ImGui_SetMouseCursor(ctx,r.ImGui_MouseCursor_ResizeNS())
-      end
-      item_tooltip(ctx,T('Drag to adjust the height ratio of the Cache and User Data tables.'))
-    end
-  else
-    r.ImGui_Separator(ctx)
-  end
-end
-
 function M.draw(ctx,state,model)
   local r=reaper
   local s=ui_state(state)
-  if not s.load then refresh(s) end
-  -- Spread filesystem checks across frames, never block the UI for a full scan.
-  local policy_status=Policy.status(state)
-  if policy_status.completed and s.policy_completed_token~=policy_status.completed then
-    s.policy_completed_token=policy_status.completed
-    refresh(s)
-  end
-  tick(s)
+  s.model=model
   local staged=state.user_data_dir and UserReset.read_pending(state.user_data_dir) or {}
   s._user_reset_pending=type(staged)=='table' and staged or {}
-  heading(ctx,state,T('SPECTROGRAM CACHE(.jkksp) MANAGER'))
-  summary(ctx,state,s)
+  heading(ctx,state,'SPECTROGRAM CACHE')
   quota_controls(ctx,state,s)
-  draw_cold_snapshot(ctx,state,s,model)
-  -- Do not add a transient notice row between the policy and the cache list.
-  -- User-triggered actions still keep their result in s.notice for diagnostics;
-  -- serious failures are forwarded to the main app notice in after_window.
   r.ImGui_Separator(ctx)
-  align_text_to_controls(ctx)
-  heading(ctx,state,'REGISTERED CACHE FILES')
-  do
-    local caption=string.format('Selected %d / %d ',selected_count(s),s.inventory and s.inventory.count or 0)
-    local spacing=item_spacing(ctx)
-    r.ImGui_SameLine(ctx,0,spacing)
-    if type(r.ImGui_GetCursorPosX)=='function' and type(r.ImGui_SetCursorPosX)=='function' then
-      r.ImGui_SetCursorPosX(ctx,math.max(r.ImGui_GetCursorPosX(ctx),right_start(ctx,label_width(ctx,caption))))
-    end
-    align_text_to_controls(ctx)
-    r.ImGui_Text(ctx,caption)
-  end
-  -- Tighten the title-to-search gap without modifying the table's row spacing.
-  if type(r.ImGui_GetCursorPosY)=='function' and type(r.ImGui_SetCursorPosY)=='function' then
-    r.ImGui_SetCursorPosY(ctx,r.ImGui_GetCursorPosY(ctx)-math.max(0,item_spacing(ctx)-3))
-  end
-  -- Search is immediate and RAM-only. Pager and Refresh share the same row.
-  local filtered_items=draw_search_row(ctx,s)
-  distribute_table_height(ctx,s)
-  local inv=s.inventory
-  if not inv then
-    local job=s.load
-    r.ImGui_Text(ctx,job and string.format(T('Checking cache files: %d/%d'),math.min(job.index-1,job.total),job.total)
-      or 'Preparing cache list...')
-  else
-    draw_list(ctx,state,s,filtered_items)
-    local spacing=item_spacing(ctx)
-    local width=select(1,available(ctx))
-    local usable=math.max(0,width-spacing)
-    local b1=math.floor(usable*.5)
-    local b2=usable-b1
-    local chosen=selected_count(s)>0
-    if disabled_button(ctx,state,'Delete selected caches##cache_delete_selected',
-        'important',chosen,b1,RESET_BUTTON_H) then
-      local paths=selected_paths(s,false)
-      if #paths>0 then s.confirm={kind='delete_selected',count=#paths,paths=paths} end
-    end
-    r.ImGui_SameLine(ctx,0,spacing)
-    if styled_button(ctx,state,'Delete ALL registered##cache_delete_all','important',b2,RESET_BUTTON_H) then
-      local paths=selected_paths(s,true)
-      if #paths==0 then set_notice(s,T('No registered cache files found.'))
-      else s.confirm={kind='delete_all',count=#paths,paths=paths} end
-    end
-  end
-  draw_table_splitter(ctx,state,s)
   draw_user_data(ctx,state,s)
   draw_reset_footer(ctx,state,s)
 end
@@ -887,17 +418,14 @@ function M.draw_confirmation(ctx,state)
   local c=s and s.confirm
   if not c then return end
   local opts={
-    delete_selected={'Delete Cache?','Process '..tostring(c.count)..' selected cache entries?',
-      T('Missing: forget entry. Offline: delete cache.'),'Delete'},
-    delete_all={'Delete All Cache?','Delete all '..tostring(c.count)..' registered cache files?',
-      T('Caches that fail validation will be skipped.'),'Delete'},
+    apply_policy={'Clean up Cache?','Clean up '..tostring(c.count)..' LRU caches?',
+      'Cache usage and ownership will be revalidated before deletion.','Clean up'},
+    maintenance_all={'Delete All Caches?','Delete all JKK spectrogram caches?',
+      'Audio files, databases and settings are kept. Caches are rebuilt when needed.','Delete'},
+    maintenance_unused={'Delete Unused Caches?','Delete caches not referenced by any database?',
+      'All databases are checked. Caches referenced by another database are kept.','Delete'},
     reset_user_data={'Reset User Data?','Reset '..tostring(c.count)..T(' selected User Data groups?'),
       T('JKK closes after confirmation. Backup and reset occur on next launch.'),'Reset'},
-    apply_policy={'Clean up Cache?','Clean up '..tostring(c.count)..' LRU caches?',
-      T('Source files and cache ownership will be revalidated before deletion.'),'Clean up'},
-    delete_cold_snapshot={'Delete Cold Snapshot?',
-      string.format('%s (%.0f MiB)',table.concat(c.names or {},', '),(tonumber(c.bytes) or 0)/1048576),
-      T('Only the FileList (legacy) engine uses this file. Your databases and settings are not touched. If you switch back to FileList, it is rebuilt automatically in the background.'),'Delete'},
   }
   local spec=opts[c.kind]
   if not spec then s.confirm=nil;return end
@@ -914,37 +442,94 @@ end
 
 -- Called after the browser's ImGui_End, because dialog APIs and filesystem
 -- changes must not run while a native ImGui BeginTable/Begin window is active.
+local function invalidate_deleted(state,job)
+  if #job.sources==0 then return end
+  local ok,Engine=pcall(require,'visualizer.core.engine')
+  if ok and type(Engine.invalidate_spectrogram_memory)=='function' then
+    pcall(Engine.invalidate_spectrogram_memory,job.sources)
+  end
+  local viz=state.visualizer
+  for _,source in ipairs(job.sources) do
+    if viz and Manager.normalize(viz.path)==Manager.normalize(source) then
+      if viz.spectrogram then
+        local good,Spec=pcall(require,'visualizer.spectrogram.spectrogram')
+        if good then pcall(Spec.close,viz.spectrogram) end
+      end
+      viz.spectrogram=nil;viz.spectrogram_key=nil;viz.spectrogram_memory_key=nil
+      state.visualizer_last_view_key=nil;state.visualizer_spec_ready_at=nil
+      break
+    end
+  end
+  job.sources={}
+end
 function M.after_window(state)
   local s=state._cache_settings_tab
-  if not s or not s.pending then return end
+  if not s then return end
+  if s.preview_load and not busy(state) then
+    Manager.inventory_tick(s.preview_load,36)
+    if s.preview_load.done then
+      s.preview=Policy.plan(s.preview_load.inventory,Policy.settings(state),{
+        protect_source=state.visualizer and state.visualizer.path,
+        protect_cache=Registry.latest_saved()})
+      s.preview_mib=Policy.settings(state).max_mib
+      s.preview_load=nil;s.notice=''
+    end
+  end
+  if s.pending and s.pending.kind=='stop_policy' then
+    Policy.cancel(state);s.pending=nil;s.notice='Cache cleanup stopped.';return
+  end
+  if s.pending and s.pending.kind=='stop_maintenance' then
+    if s.maintenance then
+      invalidate_deleted(state,s.maintenance)
+      Manager.close_maintenance(s.maintenance);s.maintenance=nil
+    end
+    s.pending=nil;set_notice(s,'Cache cleanup stopped.');return
+  end
+  if s.maintenance and not busy(state) then
+    local job=s.maintenance
+    local done=Manager.maintenance_tick(job,8)
+    invalidate_deleted(state,job)
+    if done then
+      s.maintenance=nil
+      set_notice(s,job.error and ('Cache cleanup failed: '..job.error)
+        or string.format('Cache cleanup finished: %d deleted, %d skipped, %d failed.',job.deleted,job.skipped,job.failed))
+      if job.error then state.notice=s.notice end
+    end
+  end
+  if not s.pending then return end
   local request=s.pending;s.pending=nil
   local r=reaper
-  if request.kind~='refresh_maintenance'
-      and request.kind~='stop_policy'
-      and request.kind~='reset_user_data'
-      and request.kind~='cancel_user_reset' and busy(state) then
-    set_notice(s,T('Finish or cancel the active scan or database operation before proceeding.'))
+  if s.maintenance or busy(state) then
+    set_notice(s,'Finish or cancel the active scan or database operation before proceeding.')
     return
   end
   local function apply()
-    if request.kind=='cancel_user_reset' then
+    if request.kind=='dry_run' then
+      local ok,err=Registry.flush()
+      if not ok then return 'Cache check failed: '..tostring(err) end
+      local job,err=Manager.begin_inventory()
+      if not job then return 'Cache check failed: '..tostring(err) end
+      s.preview=nil;s.preview_load=job
+      return 'Checking cache usage...'
+    elseif request.kind=='apply_policy' then
+      if not s.preview or s.preview_mib~=Policy.settings(state).max_mib then return 'Run Dry Run again before cleanup.' end
+      local ok,err=Policy.request_manual(state)
+      if not ok then return 'Cache cleanup failed: '..tostring(err) end
+      s.preview=nil
+      return 'Cleaning caches in the background...'
+    elseif request.kind=='maintenance_all' or request.kind=='maintenance_unused' then
+      local job,err=Manager.begin_maintenance(request.kind=='maintenance_all' and 'all' or 'unused',s.model,state.user_data_dir)
+      if not job then return 'Cache cleanup failed: '..tostring(err) end
+      s.maintenance=job
+      s.preview=nil
+      if type(r.atexit)=='function' then
+        r.atexit(function() if s.maintenance then Manager.close_maintenance(s.maintenance) end end)
+      end
+      return 'Cleaning caches in the background...'
+    elseif request.kind=='cancel_user_reset' then
       local ok,err=UserReset.cancel_staged(state.user_data_dir)
       if not ok then return T('Could not cancel the scheduled reset: ')..tostring(err) end
       return T('Scheduled reset cancelled. Current settings are unchanged.')
-    elseif request.kind=='delete_cold_snapshot' then
-      -- Only the confirmed cold_index_v2.bin(.tmp/.old) in the user data folder.
-      local deleted,failed=0,{}
-      local allowed={}
-      for _,f in ipairs((cold_snapshot_files(state.user_data_dir))) do allowed[f.path]=true end
-      for _,path in ipairs(request.paths or {}) do
-        if allowed[path] then
-          local ok,err=os.remove(path)
-          if ok then deleted=deleted+1 else failed[#failed+1]=tostring(err) end
-        end
-      end
-      s.cold_info=nil
-      if #failed>0 then return 'Cold snapshot deletion failed: '..table.concat(failed,'; ') end
-      return string.format(T('Cold snapshot deleted (%d files).'),deleted)
     elseif request.kind=='reset_user_data' then
       local groups,err=UserReset.stage(state.user_data_dir,request.selected or {})
       if not groups then return T('Could not schedule the settings reset: ')..reset_error(err) end
@@ -952,77 +537,6 @@ function M.after_window(state)
       -- This occurs after Settings has ended, so no ImGui frame is interrupted.
       state.open=false
       return 'Reset scheduled ('..#groups..T(' groups). Closing JKK Media Browser. A backup and reset will run on next launch.')
-    elseif request.kind=='stop_policy' then
-      return Policy.cancel(state) and T('Cleanup stopped. Caches already deleted cannot be restored.')
-        or 'No cleanup is running.'
-    elseif request.kind=='apply_policy' then
-      if not s.preview or s.preview.count<1 then return T('Run Dry Run again before cleanup.') end
-      local ok,err=Policy.request_manual(state)
-      if not ok then return 'Could not start cleanup: '..tostring(err) end
-      s.preview=nil
-      return T('LRU cleanup started. Files will be revalidated before deletion.')
-    elseif request.kind=='refresh_maintenance' then
-      -- Refresh is cheap/read-only normally. Compact only when the append-only
-      -- journal has significant redundant history. The compact operation is
-      -- transactional with a backup and caps backup retention at three files.
-      if busy(state) then
-        refresh(s)
-        return T('An operation is active; only the cache list was refreshed.')
-      end
-      local result,err=Registry.compact_if_needed()
-      refresh(s)
-      if not result then return T('Cache list refreshed. Journal compaction was skipped: ')..tostring(err) end
-      if result.compacted then
-        return string.format(T('Cache refreshed and registry compacted: %d to %d events, keeping up to 3 backups'),
-          result.before,result.after)
-      end
-      return T('Cache list refreshed. Registry compaction was not needed.')
-    elseif request.kind=='delete_selected' or request.kind=='delete_all' then
-      local paths=request.paths or {}
-      if #paths==0 then return 'No cache files selected.' end
-      -- Only individually selected entries get the explicit offline / missing
-      -- override. Delete ALL preserves both statuses by default.
-      local result,err=Manager.delete_registered(paths,request.kind=='delete_selected' and
-        {forget_missing=true,allow_source_offline=true} or nil)
-      if not result then return 'Deletion error: '..tostring(err) end
-      -- Invalidate only potentially deleted sources in the small in-memory
-      -- spectrum memo, so selecting them again can regenerate disk caches.
-      -- No WAV / .reapeaks / database metadata is touched.
-      if result.deleted>0 then
-        local ids,sources={},{}
-        for _,path in ipairs(paths) do ids[Manager.normalize(path)]=true end
-        for _,entry in ipairs(s.inventory and s.inventory.entries or {}) do
-          if ids[Manager.normalize(entry.cache)] and entry.status=='READY' then
-            sources[#sources+1]=entry.source
-          end
-        end
-        if #sources>0 then
-          local ok,Engine=pcall(require,'visualizer.core.engine')
-          if ok and type(Engine.invalidate_spectrogram_memory)=='function' then
-            pcall(Engine.invalidate_spectrogram_memory,sources)
-          end
-          local viz=state.visualizer
-          if viz then
-            for _,source in ipairs(sources) do
-              if Manager.normalize(viz.path)==Manager.normalize(source) then
-                if viz.spectrogram then
-                  local good,Spectrogram=pcall(require,'visualizer.spectrogram.spectrogram')
-                  if good then pcall(Spectrogram.close,viz.spectrogram) end
-                end
-                viz.spectrogram=nil;viz.spectrogram_key=nil
-                viz.spectrogram_memory_key=nil
-                state.visualizer_last_view_key=nil
-                state.visualizer_spec_ready_at=nil
-                break
-              end
-            end
-          end
-        end
-      end
-      s.selected={};refresh(s)
-      return string.format(T('Deleted: %d | Registry entries forgotten: %d | Offline-source caches deleted: %d | Skipped unsafe: %d | Failed: %d'),
-        result.deleted,result.forgotten or 0,result.offline_deleted or 0,
-        result.skipped,result.failed)
     end
     return 'Unknown cache operation.'
   end

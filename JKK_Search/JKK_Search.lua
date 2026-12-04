@@ -1,8 +1,12 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.3
+-- @version 1.0.7
 -- @changelog
+--   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
+--   Use the shared Settings PNG for the header settings button.
+--   Unify header View Size controls and shared/local size preferences.
+--   Respect shared View Size while preserving local size preferences.
 --   Keep search usable in narrow docked windows with a compact tools menu.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
@@ -80,6 +84,10 @@ if not shared_ok then
     return
 end
 if not shared_deps.require_reaimgui() then return end
+if (tonumber(shared_deps.settings_version) or 0) < 2 then
+    reaper.ShowMessageBox('Update JKK Shared in ReaPack to use the current View Size controls.', 'JKK Shared', 0)
+    return
+end
 
 local RPR = reaper
 local SCRIPT_TITLE = "JKK Search"

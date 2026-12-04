@@ -7,6 +7,7 @@
 local RPR = reaper
 local core_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
 local WindowChrome = dofile(core_dir .. "JKK_WindowChrome.lua")
+local ColorBlend = dofile(core_dir .. "JKK_ColorBlend.lua")
 local EXT_SECTION = "JKK_Theme"
 local PRESET_SECTION = "JKK_Theme_Presets"
 
@@ -34,18 +35,7 @@ local function ShiftBrightness(col, delta_255, alpha_override_255)
     )
 end
 
-local function BlendRGBA(col1, col2, t, alpha_override_255)
-    if not RPR.ImGui_ColorConvertU32ToDouble4 then return col1 end
-    local r1, g1, b1, a1 = RPR.ImGui_ColorConvertU32ToDouble4(col1)
-    local r2, g2, b2, a2 = RPR.ImGui_ColorConvertU32ToDouble4(col2)
-    local out_a = alpha_override_255 and (alpha_override_255 / 255.0) or (a1 + (a2 - a1) * t)
-    return RPR.ImGui_ColorConvertDouble4ToU32(
-        r1 + (r2 - r1) * t,
-        g1 + (g2 - g1) * t,
-        b1 + (b2 - b1) * t,
-        math.max(0, math.min(1, out_a))
-    )
-end
+local BlendRGBA = ColorBlend.BlendRGBA
 
 ----------------------------------------------------------
 -- Default Configuration & Built-in Presets
@@ -992,7 +982,8 @@ local function EditorLoop()
     if visible
         and RPR.ImGui_IsWindowFocused(editor_ctx, RPR.ImGui_FocusedFlags_RootWindow())
         and not RPR.ImGui_IsAnyItemActive(editor_ctx)
-        and RPR.ImGui_IsKeyPressed(editor_ctx, RPR.ImGui_Key_Escape()) then
+        and RPR.ImGui_IsKeyPressed(editor_ctx, RPR.ImGui_Key_Escape())
+        and not (RPR.ImGui_IsWindowDocked and RPR.ImGui_IsWindowDocked(editor_ctx)) then
         open_flag = false
     end
 
@@ -1046,6 +1037,7 @@ end
 
 local Theme = {
     ApplyTheme = ApplyTheme,
+    BlendRGBA = BlendRGBA,
     PushButton = PushButton,
     PopButton = PopButton,
     PushText = PushText,

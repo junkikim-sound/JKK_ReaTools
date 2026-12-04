@@ -29,6 +29,7 @@ local Theme = options.theme or ((RPR.file_exists(theme_path) and dofile(theme_pa
     PopFont          = function() end,
     GetColor         = function() return 0xEDEDEDFF end,
     GetSplitterColor = function() return 0x3C3C3CFF end,
+    BlendRGBA = function(col1) return col1 end,
     NavButton = function(ctx, id, dir, w, h)
         return RPR.ImGui_Button(ctx, (dir == "left" and "<" or ">") .. id, w, h)
     end,
@@ -104,21 +105,6 @@ local function RGBA(r, g, b, a)
     return ((r & 0xFF) << 24) | ((g & 0xFF) << 16) | ((b & 0xFF) << 8) | ((a or 255) & 0xFF)
 end
 
-local function BlendRGBA(col1, col2, t, alpha_override_255)
-    if RPR.ImGui_ColorConvertU32ToDouble4 and RPR.ImGui_ColorConvertDouble4ToU32 then
-        local r1, g1, b1, a1 = RPR.ImGui_ColorConvertU32ToDouble4(col1)
-        local r2, g2, b2, a2 = RPR.ImGui_ColorConvertU32ToDouble4(col2)
-        local out_a = alpha_override_255 and (alpha_override_255 / 255.0) or (a1 + (a2 - a1) * t)
-        return RPR.ImGui_ColorConvertDouble4ToU32(
-            r1 + (r2 - r1) * t,
-            g1 + (g2 - g1) * t,
-            b1 + (b2 - b1) * t,
-            math.max(0, math.min(1, out_a))
-        )
-    end
-    return col1
-end
-
 local function IsDarkColor(col)
     if RPR.ImGui_ColorConvertU32ToDouble4 then
         local r, g, b = RPR.ImGui_ColorConvertU32ToDouble4(col)
@@ -143,16 +129,16 @@ local function BuildDynamicPalette()
         base_bg        = base_bg,
         ctrl_bg        = ctrl_bg,
         accent_main    = accent_main,
-        header_bg      = BlendRGBA(base_bg, ctrl_bg, 0.85, 255),
-        row_odd        = BlendRGBA(base_bg, ctrl_bg, 0.12, 255),
-        row_even       = BlendRGBA(base_bg, ctrl_bg, 0.38, 255),
-        sel_active     = BlendRGBA(base_bg, accent_main, 0.34, 255),
-        sel_inactive   = BlendRGBA(base_bg, accent_main, 0.18, 255),
+        header_bg      = Theme.BlendRGBA(base_bg, ctrl_bg, 0.85, 255),
+        row_odd        = Theme.BlendRGBA(base_bg, ctrl_bg, 0.12, 255),
+        row_even       = Theme.BlendRGBA(base_bg, ctrl_bg, 0.38, 255),
+        sel_active     = Theme.BlendRGBA(base_bg, accent_main, 0.34, 255),
+        sel_inactive   = Theme.BlendRGBA(base_bg, accent_main, 0.18, 255),
         row_border     = row_border,
         text_main      = text_main,
         text_status    = text_status,
-        text_muted     = BlendRGBA(text_main, base_bg, 0.45, 255),
-        text_inactive  = BlendRGBA(text_main, red_tint, 0.62, 255),
+        text_muted     = Theme.BlendRGBA(text_main, base_bg, 0.45, 255),
+        text_inactive  = Theme.BlendRGBA(text_main, red_tint, 0.62, 255),
         default_swatch = ctrl_bg,
     }
 end

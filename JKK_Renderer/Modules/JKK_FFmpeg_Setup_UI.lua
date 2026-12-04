@@ -39,7 +39,8 @@ function M.new(core,chrome,theme)
     local visible=R.ImGui_Begin(ctx,'JKK FFmpeg Setup',true,chrome.flags() | R.ImGui_WindowFlags_NoResize() | R.ImGui_WindowFlags_NoScrollbar() | R.ImGui_WindowFlags_NoScrollWithMouse())
     if visible then
       local close=chrome.header(ctx,'JKK FFmpeg Setup','ffmpeg_setup')
-      if close or (R.ImGui_IsWindowFocused(ctx,R.ImGui_FocusedFlags_RootAndChildWindows()) and R.ImGui_IsKeyPressed(ctx,R.ImGui_Key_Escape())) then
+      if close or (R.ImGui_IsWindowFocused(ctx,R.ImGui_FocusedFlags_RootAndChildWindows()) and R.ImGui_IsKeyPressed(ctx,R.ImGui_Key_Escape())
+          and not (R.ImGui_IsWindowDocked and R.ImGui_IsWindowDocked(ctx))) then
         if actual.busy then core.cancel();self.message=ko('Cancellation requested.','취소를 요청했습니다.') else self.open=false end
       end
       local frame=R.ImGui_GetFrameHeight(ctx)

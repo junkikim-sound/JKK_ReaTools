@@ -1,8 +1,12 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.1.0
+-- @version 1.2.3
 -- @changelog
+--   Close the launcher with Escape when it is not docked (docked keeps Escape for other uses).
+--   Remove the separator above panel visibility controls.
+--   Unify header View Size controls and shared/local size preferences.
+--   Open Shared Settings as one independent toggle action; move tool options to panel/toolbar context menus.
 --   Add a resizable vertical panel layout, a compact toolbar, and a separate settings window.
 --   Keep color controls in the integrated Color panel and remove the standalone launcher.
 --   Install Split Dyn, Split & Takes, and Split Grid as separate Main actions.
@@ -63,10 +67,15 @@ if not shared_ok then
     end
     return
 end
+if type(shared_deps.settings_version) ~= 'number' or shared_deps.settings_version < 2 then
+    reaper.ShowMessageBox('Update JKK Shared in ReaPack to use JKK Settings and shared View Size.', 'JKK Shared', 0)
+    return
+end
 if not shared_deps.require_reaimgui() then return end
 
 local RPR = reaper
 local WindowChrome = dofile(jkk_shared_dir .. 'JKK_WindowChrome.lua')
+local SharedSettings = dofile(jkk_shared_dir .. 'JKK_Settings_Core.lua')
 
 local update_banner_dismissed = false
 
@@ -160,7 +169,7 @@ local function UpdateUIScale(window_width, window_height, needed_width)
         or window_width <= 0 or window_height <= 0 then return end
 
     local auto_factor = 1.0
-    if ui_zoom.auto then
+    if ui_zoom.auto and not SharedSettings.manages_scale("reatools") then
         auto_factor = window_width / math.max(1, needed_width or DESIGN_WINDOW_WIDTH)
         if ui_zoom.follow_height and not layout.vertical then
             auto_factor = math.min(auto_factor, window_height / DESIGN_CONTENT_HEIGHT)
@@ -168,7 +177,7 @@ local function UpdateUIScale(window_width, window_height, needed_width)
         auto_factor = math.max(UI_SCALE_AUTO_MIN, auto_factor)
     end
 
-    local raw = auto_factor * ui_zoom.size
+    local raw = SharedSettings.manages_scale("reatools") and 1 or auto_factor * ui_zoom.size
     if layout.vertical then raw = math.min(raw, window_width / needed_width) end
     raw = math.max(UI_SCALE_MIN, math.min(UI_SCALE_MAX, raw))
 
@@ -516,7 +525,7 @@ local function GetWindowBounds()
         local min_height = math.min(540, 102 + math.ceil(total_height * 0.48)) + count * 12
         return vertical_width, math.max(150, min_height), vertical_width
     end
-    local min_scale = math.min(1, math.max(0.7, ui_zoom.size))
+    local min_scale = SharedSettings.manages_scale('reatools') and 1 or math.min(1, math.max(0.7, ui_zoom.size))
     local min_width = math.ceil(width * min_scale + SPLITTER_WIDTH * math.max(0, count - 1) + 32)
     local min_height = math.ceil(tallest * min_scale + 74 + count * 8)
     return math.max(340, min_width), math.ceil(math.max(150, min_height) * 0.5)
@@ -589,6 +598,8 @@ local function DrawModeSwitch(width, height)
     end
 end
 
+local DrawReaToolsOptions
+
 local function DrawPanelHeader(panel_id)
     local available_width = select(1, RPR.ImGui_GetContentRegionAvail(ctx))
     local header_title = (panel_id == "D" and current_mode == "Track")
@@ -609,6 +620,7 @@ local function DrawPanelHeader(panel_id)
     local show_mode_toggle = (panel_id == "B") and (current_mode == "Item" or current_mode == "Track")
     local toggle_w = show_mode_toggle and S(76) or 0
     RPR.ImGui_Button(ctx, label, math.max(1, available_width - toggle_w), header_height)
+    local options_clicked = RPR.ImGui_IsItemClicked(ctx, 1)
     RPR.ImGui_PopStyleVar(ctx, 3)
     Theme.PopText(ctx)
     Theme.PopFont(ctx)
@@ -634,6 +646,8 @@ local function DrawPanelHeader(panel_id)
         RPR.ImGui_EndDragDropTarget(ctx)
     end
 
+    if options_clicked then RPR.ImGui_OpenPopup(ctx, '##JKK_ReaTools_Options') end
+    DrawReaToolsOptions()
     DrawModeToggle()
 end
 
@@ -674,106 +688,11 @@ end
 ---------------------------------------------------------
 -- Settings Popup & Top Bar
 ---------------------------------------------------------
-local settings = {open = false, focus = false}
 local OpenProjectDirectory
-local settings_drag_scale
-local settings_zoom_dirty = false
-
-local function DrawSettingsWindow()
-    if not settings.open then
-        settings.focused = false
-        settings_drag_scale = nil
-        if settings_zoom_dirty then
-            SaveZoomSettings()
-            settings_zoom_dirty = false
-        end
-        return
-    end
-
-    local popup_scale = settings_drag_scale or 1
-    local function S(value) return value * popup_scale end
-    local style_count, color_count = ApplyTheme(ctx, popup_scale)
-    RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
-    RPR.ImGui_SetNextWindowSizeConstraints(ctx, S(320), 0, S(320), 16384)
-    if settings.focus then
-        RPR.ImGui_SetNextWindowFocus(ctx)
-        settings.focus = false
-    end
-    local flags = WindowChrome.flags() | RPR.ImGui_WindowFlags_AlwaysAutoResize()
-        | RPR.ImGui_WindowFlags_NoResize() | RPR.ImGui_WindowFlags_NoDocking()
-        | RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse()
-    local visible, open_flag = RPR.ImGui_Begin(ctx, "JKK Settings", true, flags)
-    settings.open = open_flag
-    settings.focused = visible and RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
-    if not visible then
-        RPR.ImGui_PopStyleVar(ctx, style_count + 1)
-        RPR.ImGui_PopStyleColor(ctx, color_count)
-        return
-    end
-    Theme.PushFont(ctx, popup_scale, "topbar")
-    if WindowChrome.header(ctx, "JKK Settings", "settings") then settings.open = false end
-
-    -- 1. Selection & Range Detection
-    RPR.ImGui_TextDisabled(ctx, T("Selection & Range Detection"))
-
-    local range_mode_items = { "Ignore", "Regions / Markers", "Items in Range" }
-    local function DrawRangeMode(id, mode, set_mode)
-        local width, height = S(155), RPR.ImGui_GetFrameHeight(ctx)
-        local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
-        local preview = range_mode_items[mode + 1] or range_mode_items[1]
-        local tw, th = RPR.ImGui_CalcTextSize(ctx, preview)
-        local dl = RPR.ImGui_GetWindowDrawList(ctx)
-        local color = RPR.ImGui_GetStyleColor(ctx, RPR.ImGui_Col_Text())
-        RPR.ImGui_SetNextItemWidth(ctx, width)
-        RPR.ImGui_SetNextWindowSizeConstraints(ctx, 0, S(80), 16384, 16384)
-        local expanded = RPR.ImGui_BeginCombo(ctx, id, "", RPR.ImGui_ComboFlags_HeightLarge())
-        local field_width = width - height
-        RPR.ImGui_DrawList_PushClipRect(dl, x, y, x + field_width, y + height, true)
-        RPR.ImGui_DrawList_AddText(dl, x + math.max(0, (field_width - tw) * 0.5), y + (height - th) * 0.5, color, preview)
-        RPR.ImGui_DrawList_PopClipRect(dl)
-        if expanded then
-            RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_SelectableTextAlign(), 0.5, 0.5)
-            for index, label in ipairs(range_mode_items) do
-                if RPR.ImGui_Selectable(ctx, label, mode == index - 1) and set_mode then set_mode(index - 1) end
-                if mode == index - 1 then RPR.ImGui_SetItemDefaultFocus(ctx) end
-            end
-            RPR.ImGui_PopStyleVar(ctx, 1)
-            RPR.ImGui_EndCombo(ctx)
-        end
-    end
-
-    RPR.ImGui_AlignTextToFramePadding(ctx)
-    RPR.ImGui_Text(ctx, "Time Selection")
-    RPR.ImGui_SameLine(ctx, S(115))
-    local ts_mode = sel_mgr and sel_mgr.GetTimeSelectionMode() or 1
-    DrawRangeMode("##TimeSelDetectMode", ts_mode, sel_mgr and sel_mgr.SetTimeSelectionMode)
-    if RPR.ImGui_IsItemHovered(ctx) then
-        RPR.ImGui_SetTooltip(ctx, T("Choose what to target when Time Selection changes:\n- Ignore: Do not change target mode\n- Regions / Markers: Target regions & markers inside range\n- Items in Range: Auto-select media items overlapping range"))
-    end
-
-    RPR.ImGui_AlignTextToFramePadding(ctx)
-    RPR.ImGui_Text(ctx, "Loop Points")
-    RPR.ImGui_SameLine(ctx, S(115))
-    local loop_mode = sel_mgr and sel_mgr.GetLoopPointsMode() or 0
-    DrawRangeMode("##LoopPointsDetectMode", loop_mode, sel_mgr and sel_mgr.SetLoopPointsMode)
-    if RPR.ImGui_IsItemHovered(ctx) then
-        RPR.ImGui_SetTooltip(ctx, T("Choose what to target when Loop Points change:\n- Ignore: Do not change target mode\n- Regions / Markers: Target regions & markers inside loop\n- Items in Range: Auto-select media items overlapping loop"))
-    end
-
-    if sel_mgr then
-        local sel_settings = sel_mgr.GetSettings()
-        local arr_changed, new_arr = RPR.ImGui_Checkbox(ctx, "Arrange Click Selects Track", sel_settings.arrange_selects_track)
-        if arr_changed then
-            sel_mgr.SetSetting("arrange_selects_track", new_arr)
-        end
-        if RPR.ImGui_IsItemHovered(ctx) then
-            RPR.ImGui_SetTooltip(ctx, T("When on, clicking an item in the arrange view also selects its track."))
-        end
-    end
-
+local function DrawReaToolsOptionsContents()
+    local function S(value) return value end
     -- 2. Panels Visibility & Layout
     RPR.ImGui_Spacing(ctx)
-    RPR.ImGui_Separator(ctx)
     RPR.ImGui_TextDisabled(ctx, "Panels")
 
     for i, id in ipairs(panel_ids) do
@@ -784,119 +703,46 @@ local function DrawSettingsWindow()
         end
         if i % 2 == 1 and i < #panel_ids then
             RPR.ImGui_SameLine(ctx, S(145))
+        elseif i == #panel_ids then
+            RPR.ImGui_SameLine(ctx, S(145))
+            if RPR.ImGui_Button(ctx, "Reset Layout", S(110), 0) then ResetLayout() end
         end
     end
 
-    if RPR.ImGui_Button(ctx, "Reset Layout", S(110), 0) then
-        ResetLayout()
-    end
     local layout_changed, vertical = RPR.ImGui_Checkbox(ctx, "Vertical layout", layout.vertical)
     if layout_changed then
         layout.vertical = vertical
         RPR.SetExtState("JKK_ReaTools", "vertical_layout", vertical and "1" or "0", true)
     end
 
-    -- 3. UI Zoom
-    RPR.ImGui_Spacing(ctx)
+
     RPR.ImGui_Separator(ctx)
-    RPR.ImGui_TextDisabled(ctx, "UI Zoom")
-
-    local auto_changed, new_auto = RPR.ImGui_Checkbox(ctx, "Auto Fit Width", ui_zoom.auto)
-    if auto_changed then
-        ui_zoom.auto = new_auto
+    RPR.ImGui_TextDisabled(ctx, "Local View Size")
+    WindowChrome.view_size_controls(ctx, 'reatools')
+    local fitted = ui_zoom.auto and not SharedSettings.manages_scale('reatools')
+    local fit_changed, fit = RPR.ImGui_Checkbox(ctx, 'Auto Fit Width', fitted)
+    if fit_changed then
+        SharedSettings.set_follows('reatools', false)
+        SharedSettings.clear_local_scale('reatools')
+        ui_zoom.auto = fit
         SaveZoomSettings()
     end
-
-    RPR.ImGui_SameLine(ctx, S(145))
-    RPR.ImGui_BeginDisabled(ctx, not ui_zoom.auto or layout.vertical)
-    local height_changed, new_height = RPR.ImGui_Checkbox(ctx, "Fit Height", ui_zoom.follow_height)
-    if height_changed then
-        ui_zoom.follow_height = new_height
-        SaveZoomSettings()
-    end
+    RPR.ImGui_BeginDisabled(ctx, not fitted or layout.vertical)
+    local height_changed, height = RPR.ImGui_Checkbox(ctx, 'Fit Height', ui_zoom.follow_height)
+    if height_changed then ui_zoom.follow_height = height; SaveZoomSettings() end
     RPR.ImGui_EndDisabled(ctx)
 
-    RPR.ImGui_AlignTextToFramePadding(ctx)
-    RPR.ImGui_Text(ctx, "Scale")
-    RPR.ImGui_SameLine(ctx, S(55))
-    RPR.ImGui_SetNextItemWidth(ctx, S(145))
-    local size_changed, new_size = RPR.ImGui_SliderDouble(ctx, "##UIZoomSize", ui_zoom.size, 0.5, 1.8, "%.2fx")
-    if size_changed then
-        ui_zoom.size = new_size
-        settings_zoom_dirty = true
-    end
-    settings_drag_scale = RPR.ImGui_IsItemActive(ctx) and popup_scale or nil
-    if settings_zoom_dirty and not settings_drag_scale then
-        SaveZoomSettings()
-        settings_zoom_dirty = false
-    end
-    RPR.ImGui_SameLine(ctx, 0, S(6))
-    if RPR.ImGui_Button(ctx, "Reset##ZoomReset", S(52), 0) then
-        ui_zoom.auto = UI_ZOOM_DEFAULTS.auto
-        ui_zoom.follow_height = UI_ZOOM_DEFAULTS.follow_height
-        ui_zoom.size = UI_ZOOM_DEFAULTS.size
-        SaveZoomSettings()
-    end
-
-    local updates = rawget(_G, 'JKK_UpdateNotice')
-    if updates and updates.mode and updates.set_mode then
+end
+DrawReaToolsOptions = function()
+    if RPR.ImGui_BeginPopup(ctx, '##JKK_ReaTools_Options') then
+        DrawReaToolsOptionsContents()
         RPR.ImGui_Separator(ctx)
-        RPR.ImGui_TextDisabled(ctx, "Update notifications")
-        local mode = updates.mode()
-        if RPR.ImGui_RadioButton(ctx, "Red dot", mode == "dot") then updates.set_mode("dot"); mode = "dot" end
-        if RPR.ImGui_RadioButton(ctx, "Window on REAPER startup", mode == "startup") then
-            updates.set_mode("startup")
-            mode = "startup"
+        local docked = RPR.ImGui_IsWindowDocked(ctx)
+        if RPR.ImGui_MenuItem(ctx, docked and 'Undock window' or 'Dock window') then
+            pending_dock_id = docked and 0 or last_dock_id
         end
-        if mode == "startup" then
-            RPR.ImGui_SameLine(ctx, 0, S(12))
-            if RPR.ImGui_Button(ctx, "Open JKK Startup") then
-                local startup = dofile(jkk_shared_dir .. "JKK_Startup_Core.lua")
-                local command = startup.script_command(RPR, "JKK_Shared/JKK_Startup.lua")
-                if command > 0 then RPR.Main_OnCommand(command, 0) end
-            end
-        end
-        if RPR.ImGui_RadioButton(ctx, "Off", mode == "off") then updates.set_mode("off") end
+        RPR.ImGui_EndPopup(ctx)
     end
-
-    -- 4. Language (shared with every JKK script via ExtState JKK_ReaTools/language)
-    if I18n then
-        RPR.ImGui_Spacing(ctx)
-        RPR.ImGui_Separator(ctx)
-        RPR.ImGui_TextDisabled(ctx, "Language")
-        local cur_lang = I18n.GetLanguage()
-        for i, lang in ipairs(I18n.LANGUAGES) do
-            if i > 1 then RPR.ImGui_SameLine(ctx, S(145)) end
-            if RPR.ImGui_RadioButton(ctx, lang.label .. "##JKK_Lang_" .. lang.id, cur_lang == lang.id) then
-                I18n.SetLanguage(lang.id)
-            end
-            if RPR.ImGui_IsItemHovered(ctx) then
-                RPR.ImGui_SetTooltip(ctx, T("Language for long tooltips and descriptions.\nShort UI labels stay in English."))
-            end
-        end
-    end
-
-    -- 5. Tools & Theme
-    RPR.ImGui_Spacing(ctx)
-    RPR.ImGui_Separator(ctx)
-    RPR.ImGui_TextDisabled(ctx, "Tools & Theme")
-
-    if RPR.ImGui_MenuItem(ctx, "Theme & Font Manager...") then
-        if Theme and Theme.OpenEditor then
-            Theme.OpenEditor()
-        end
-    end
-    if RPR.ImGui_MenuItem(ctx, "Peak Display Settings...") then
-        RPR.Main_OnCommand(42074, 0) -- Peaks: Show peaks display settings
-    end
-    if RPR.ImGui_MenuItem(ctx, "Open Project Directory") then
-        OpenProjectDirectory()
-    end
-
-    Theme.PopFont(ctx)
-    RPR.ImGui_End(ctx)
-    RPR.ImGui_PopStyleVar(ctx, style_count + 1)
-    RPR.ImGui_PopStyleColor(ctx, color_count)
 end
 
 local HOME_SCRIPT = "JKK_Home/JKK_Home.lua"
@@ -904,6 +750,8 @@ local home_available = RPR.file_exists(jkk_root .. HOME_SCRIPT)
 local load_home_startup = home_available and loadfile(jkk_shared_dir .. "JKK_Startup_Core.lua")
 local home_startup = load_home_startup and load_home_startup()
 local home_command = home_startup and home_startup.script_command(RPR, HOME_SCRIPT) or 0
+local settings_startup = home_startup or dofile(jkk_shared_dir .. 'JKK_Startup_Core.lua')
+local settings_command = settings_startup.script_command(RPR, 'JKK_Shared/JKK_Settings.lua')
 
 OpenProjectDirectory = function()
     local _, proj_path = RPR.EnumProjects(-1)
@@ -1035,10 +883,13 @@ local function DrawTopBar(docked)
     if project_dir_clicked then OpenProjectDirectory() end
 
     RPR.ImGui_SameLine(ctx, 0, gap)
-    local settings_clicked, settings_tip = TopBarButton("JKK_SettingsButton", "Launcher_Setting", "Settings")
+    local settings_on = settings_command > 0 and RPR.GetToggleCommandStateEx(0, settings_command) == 1
+    local settings_clicked, settings_tip = TopBarButton("JKK_SettingsButton", "Launcher_Setting", "Settings", settings_on and 'highlight_running' or nil)
+    if RPR.ImGui_IsItemClicked(ctx, 1) then RPR.ImGui_OpenPopup(ctx, '##JKK_ReaTools_Options') end
     if settings_tip then RPR.ImGui_SetTooltip(ctx, settings_tip) end
     if settings_clicked then
-        settings.open, settings.focus = true, true
+        if settings_command > 0 then RPR.Main_OnCommand(settings_command, 0)
+        else RPR.ShowMessageBox('Reinstall JKK Shared to restore JKK Settings.', 'JKK Shared', 0) end
     end
     if notice then
         RPR.ImGui_SameLine(ctx, 0, gap)
@@ -1050,12 +901,13 @@ local function DrawTopBar(docked)
         RPR.ImGui_SetCursorPos(ctx, row_x + row_w - launcher_w, row_y)
         launcher.Draw(ctx, icon_h, icon_offset_y)
     end
-    if docked and RPR.ImGui_IsMouseClicked(ctx, 1)
+    if RPR.ImGui_IsMouseClicked(ctx, 1)
         and RPR.ImGui_IsWindowHovered(ctx)
         and not RPR.ImGui_IsAnyItemHovered(ctx)
         and RPR.ImGui_IsMouseHoveringRect(ctx, screen_x, screen_y, screen_x + row_w, screen_y + icon_h) then
-        RPR.ImGui_OpenPopup(ctx, DOCK_POPUP_ID)
+        RPR.ImGui_OpenPopup(ctx, '##JKK_ReaTools_Options')
     end
+    DrawReaToolsOptions()
 end
 
 local function DrawVerticalPanelGrip(id, next_id, width, height, weight_per_pixel)
@@ -1220,7 +1072,6 @@ local function DrawPanels()
 
     local ids = GetVisiblePanelIds()
     if #ids == 0 then
-        RPR.ImGui_TextDisabled(ctx, T("All panels are hidden. Turn them on in Settings."))
         return
     end
 
@@ -1243,6 +1094,7 @@ local function DrawPanels()
 
     if not RPR.ImGui_BeginChild(ctx, "##JKK_PanelStrip", available_width, strip_height,
         RPR.ImGui_ChildFlags_None(), strip_flags) then
+        RPR.ImGui_EndChild(ctx)
         return
     end
 
@@ -1289,12 +1141,9 @@ end
 -- Main UI Loop
 ---------------------------------------------------------
 local Main
+local compact_width, compact_height, expanded_size, was_compact
 local function draw_cycle()
-    if not open then
-        DrawSettingsWindow()
-        if settings.open then RPR.defer(Main) end
-        return
-    end
+    if not open then return end
     RPR.SetExtState("JKK_ReaTools", "heartbeat", tostring(RPR.time_precise()), false)
     if RPR.GetExtState("JKK_ReaTools", "request_focus") == "1" then
         RPR.DeleteExtState("JKK_ReaTools", "request_focus", false)
@@ -1330,12 +1179,19 @@ local function draw_cycle()
         ctx, DESIGN_WINDOW_WIDTH, DESIGN_WINDOW_HEIGHT, RPR.ImGui_Cond_Once()
     )
     local min_width, min_height, vertical_design_width = GetWindowBounds()
+    local panels_hidden = #GetVisiblePanelIds() == 0
+    if panels_hidden then min_width, min_height = 340, 1 end
     RPR.ImGui_SetNextWindowSizeConstraints(ctx, min_width, min_height, 16384, 16384)
     local style_pop_count, color_pop_count = ApplyTheme(ctx, JKK_UI_SCALE)
 
     if pending_dock_id ~= nil then
         RPR.ImGui_SetNextWindowDockID(ctx, pending_dock_id)
         pending_dock_id = nil
+    end
+    if panels_hidden and compact_height then
+        RPR.ImGui_SetNextWindowSize(ctx, compact_width or DESIGN_WINDOW_WIDTH, compact_height, RPR.ImGui_Cond_Always())
+    elseif was_compact and expanded_size then
+        RPR.ImGui_SetNextWindowSize(ctx, expanded_size[1], expanded_size[2], RPR.ImGui_Cond_Always())
     end
     local visible, open_flag = RPR.ImGui_Begin(
         ctx,
@@ -1351,6 +1207,9 @@ local function draw_cycle()
         UpdateFocusMode(is_focused)
 
         local window_width, window_height = RPR.ImGui_GetWindowSize(ctx)
+        compact_width = window_width
+        if not panels_hidden then expanded_size = {window_width, window_height} end
+        was_compact = panels_hidden
         UpdateUIScale(window_width, window_height, vertical_design_width or GetDesignWidth())
 
         Theme.PushFont(ctx, JKK_UI_SCALE, "base")
@@ -1361,7 +1220,7 @@ local function draw_cycle()
                 last_dock_id = dock_id
                 RPR.SetExtState("JKK_ReaTools", "last_dock_id", tostring(dock_id), true)
             end
-        else
+        elseif not panels_hidden then
             local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
             local width = RPR.ImGui_GetContentRegionAvail(ctx)
             local height = RPR.ImGui_GetFrameHeight(ctx)
@@ -1370,6 +1229,11 @@ local function draw_cycle()
                 and RPR.ImGui_IsMouseHoveringRect(ctx, x, y, x + width - height, y + height)
             if WindowChrome.header(ctx, "JKK ReaTools", "reatools") then open = false end
             if dock_click then RPR.ImGui_OpenPopup(ctx, DOCK_POPUP_ID) end
+        end
+        if is_focused and not docked and RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Escape(), false)
+            and not RPR.ImGui_IsAnyItemActive(ctx)
+            and not RPR.ImGui_IsPopupOpen(ctx, "", RPR.ImGui_PopupFlags_AnyPopupId() | RPR.ImGui_PopupFlags_AnyPopupLevel()) then
+            open = false
         end
         RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
 
@@ -1380,11 +1244,18 @@ local function draw_cycle()
             if RPR.ImGui_MenuItem(ctx, docked and "Undock window" or "Dock window") then
                 pending_dock_id = docked and 0 or last_dock_id
             end
+            RPR.ImGui_Separator(ctx)
+            DrawReaToolsOptionsContents()
             RPR.ImGui_EndPopup(ctx)
         end
         RPR.ImGui_PopStyleVar(ctx, 2)
-        RPR.ImGui_Separator(ctx)
-        DrawPanels()
+        if not panels_hidden then
+            RPR.ImGui_Separator(ctx)
+            DrawPanels()
+        else
+            local _, padding_y = RPR.ImGui_GetStyleVar(ctx, RPR.ImGui_StyleVar_WindowPadding())
+            compact_height = RPR.ImGui_GetCursorPosY(ctx) + padding_y
+        end
         if not panel_visible.A then
             SaveProjectNoteIfChanged() -- Settings can also hide the memo panel.
             memo_input_active = false
@@ -1393,20 +1264,19 @@ local function draw_cycle()
 
         RPR.ImGui_PopStyleVar(ctx, 1)
         Theme.PopFont(ctx)
-        RPR.ImGui_End(ctx)
     else
         UpdateFocusMode(false)
         if GestureUndo then GestureUndo.Finish() end
     end
+    RPR.ImGui_End(ctx)
 
     RPR.ImGui_PopStyleVar(ctx, style_pop_count)
     RPR.ImGui_PopStyleColor(ctx, color_pop_count)
 
     open = open and open_flag
-    DrawSettingsWindow()
 
     if open then
-        if not settings.focused and not RPR.ImGui_IsAnyItemActive(ctx) then
+        if not RPR.ImGui_IsAnyItemActive(ctx) then
             if RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Space()) then
                 RPR.Main_OnCommand(40044, 0)
             end
@@ -1420,9 +1290,7 @@ local function draw_cycle()
     else
         SaveProjectNoteIfChanged()
         if GestureUndo then GestureUndo.Finish() end
-        if settings.open then
-            RPR.defer(Main)
-        elseif RPR.ImGui_DestroyContext then
+        if RPR.ImGui_DestroyContext then
             RPR.ImGui_DestroyContext(ctx)
         end
         return
@@ -1432,7 +1300,6 @@ end
 RPR.atexit(function()
     -- Window-close/REAPER-quit fallback if focus-deactivation was not drawn.
     pcall(SaveProjectNoteIfChanged)
-    if settings_zoom_dirty then pcall(SaveZoomSettings) end
     if GestureUndo then GestureUndo.Finish() end
     if item_module and item_module.JKK_ItemTool_Cleanup then
         pcall(item_module.JKK_ItemTool_Cleanup)
