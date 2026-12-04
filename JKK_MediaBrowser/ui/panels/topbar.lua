@@ -403,6 +403,7 @@ end
 -- are always drawn across the entire ROOT width. Never put them inside
 -- the center-only child that accommodates raised side panels.
 function M.draw_title(ctx,model,state)
+  if state.docked then return end
   local r=reaper
   -- Evaluate before any button can open a popup on this frame.
   local check_header=header_double_clicked(ctx)
@@ -424,7 +425,6 @@ function M.draw_title(ctx,model,state)
       else check_header=false end -- without the exclusion rect, fail closed
     end
   end
-  Chips.ensure(state,model)
   -- The app icon is centered in a frame-height row; center the title texts
   -- in the same row (Text alone would sit at the top of it). The row keeps
   -- its top y, so the right-hand buttons stay where they were.
@@ -467,7 +467,6 @@ function M.draw_title(ctx,model,state)
   local explorer_w,settings_w,max_w,close_w=161,87,35,35
   local layout_w=32+6 -- Navigation Layout menu button (+ gap)
   if narrow_title then explorer_w=0;stats='' end
-  if state.docked then max_w=-6 end -- no Maximize button (and its 6px gap)
   local buttons_w=explorer_w+settings_w+max_w+close_w+layout_w+(narrow_title and 12 or 18)
   local stats_w=narrow_title and 0 or (r.ImGui_CalcTextSize and r.ImGui_CalcTextSize(ctx,stats) or #stats*7)+6
   if r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx)>stats_w+buttons_w+8 then
@@ -506,12 +505,9 @@ function M.draw_title(ctx,model,state)
     r.ImGui_SameLine(ctx,0,6)
     require('ui.navigation.top_panel').draw_layout_button(ctx,state,row_h)
     exclude_header_button()
-    if not state.docked then
-      -- A docked browser is sized by its REAPER docker: no Maximize button.
-      r.ImGui_SameLine(ctx,0,6)
-      maximize_button(ctx,state,row_h)
-      exclude_header_button()
-    end
+    r.ImGui_SameLine(ctx,0,6)
+    maximize_button(ctx,state,row_h)
+    exclude_header_button()
     r.ImGui_SameLine(ctx,0,6)
     -- Close: frameless icon button (assets/icons/Icon_Window_Close.png).
     -- Without the file: the shared JKK close control as before, or a drawn ×.
@@ -539,7 +535,7 @@ function M.draw_title(ctx,model,state)
       if M.header_double_click_hit(mouse_x,mouse_y,header,header_buttons) then
         if header_right_clicked then
           r.ImGui_OpenPopup(ctx,'##jkk_browser_dock_menu')
-        elseif not state.docked then
+        else
           -- Same path as the dedicated Maximize button; the actual geometry
           -- change happens in ui/app.lua after TopBar.draw has returned.
           state.request_maximize_toggle=true
@@ -548,10 +544,8 @@ function M.draw_title(ctx,model,state)
     end
     -- Dock / Undock (applied in ui/app.lua right before the next Begin).
     if type(r.ImGui_BeginPopup)=='function' and r.ImGui_BeginPopup(ctx,'##jkk_browser_dock_menu') then
-      if state.docked then
-        if r.ImGui_Selectable(ctx,'Undock (floating window)') then state.request_dock=0 end
-      else
-        if r.ImGui_Selectable(ctx,'Dock in REAPER docker') then state.request_dock=-1 end
+      if r.ImGui_Selectable(ctx,'Dock in REAPER docker') then
+        state.request_dock=(state.layout_profiles and state.layout_profiles.last_dock_id) or -1
       end
       r.ImGui_EndPopup(ctx)
     end
@@ -637,6 +631,7 @@ end
 -- its rendering separate does not alter any search, filter or path actions.
 function M.draw_controls(ctx,model,state)
   local r=reaper
+  Chips.ensure(state,model)
   -- Fixed 3-column progress strip. Text can change every frame, but neither
   -- the progress bar nor Cancel ever shifts with its measured width.
   -- Using the ImGui cursor layout (rather than an extra child window) also

@@ -1,38 +1,15 @@
 -- @description JKK Actions
 -- @author Junki Kim
--- @version 0.9.1
+-- @version 1.2.7
 -- @changelog
---   Sync Snap: add JKK Profiler callback instrumentation.
---   Wheel Vertical Zoom: wrap the zoom call in an undo block with
---   extflags = -1, so it never leaves an undo point behind for Ctrl+Z to
---   catch, whatever the underlying zoom action does internally.
---   Wheel Vertical Zoom: SENSITIVITY below 1 (e.g. 0.5) now makes it more
---   sensitive than the default, firing several zoom steps per notch.
---   Wheel Vertical Zoom: add SENSITIVITY (wheel notches per zoom step) so
---   you can tune how fast it zooms without touching the zoom-step size.
---   Fix Wheel Vertical Zoom firing several zoom steps per wheel notch
---   (way too sensitive) - now exactly one step per notch.
---   Wheel Vertical Zoom now just calls REAPER's own peaks-zoom actions
---   (40155/40156) directly based on wheel direction - no setup dialog needed.
---   Add Wheel Vertical Zoom: bind it to Alt+Wheel as an Action List shortcut
---   (not a Mouse Modifier) so it works anywhere over the track panel or
---   arrange area, zooming the waveform peaks in/out by wheel direction,
---   since REAPER's native action doesn't let you flip that.
---   Drop the separate tail-length action: the length is now just
---   TAIL_SECONDS at the top of Insert Retroactive MIDI Tail.
---   Insert Retroactive MIDI Tail now drops the trimmed items at the edit
---   cursor instead of leaving them where they were recorded.
---   Add Insert Retroactive MIDI Tail: inserts the retroactive MIDI buffer but
---   shows only the last N seconds; drag the item's left edge out to reveal
---   the earlier playing, which stays in the take's source.
---   Sync Snap now owns the toggle state of every Toggle Unified Snap button,
---   in every section, so the toolbar icons light up correctly.
---   Register the snap toggle in the MIDI Editor section as well as Main,
---   so the same shortcut works in both windows.
---   Add background snap sync (arrange <-> MIDI editor).
---   No more "ReaScript: Run" entries in the undo history.
+--   Add Unified Snap for arrange and MIDI Editor with background synchronization and toolbar state.
+--   Add Insert Retroactive MIDI Tail, which places the trimmed item at the edit cursor.
+--   Add Wheel Vertical Zoom for waveform peaks, with adjustable sensitivity and no extra undo point.
 -- @provides
+--   [main=main,midi_editor] JKK_Actions_Toggle Unified Snap.lua
 --   [main] JKK_Actions_Sync Snap.lua
+--   [main] JKK_Actions_Insert Retroactive MIDI Tail.lua
+--   [main] JKK_Actions_Wheel Vertical Zoom.lua
 -- @about
 --   A collection of small, single-purpose REAPER actions.
 --   Each action is installed as its own entry in the Action List.

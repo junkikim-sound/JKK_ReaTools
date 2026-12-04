@@ -1,16 +1,16 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.1.0
 -- @changelog
---   Add LUFS auto-reset settings to the right-click menu: reset when the
---   signal drops below a threshold (adjustable slider, default -60 LUFS),
---   when playback stops, when the edit cursor moves, or when no item is
---   under the playhead. All are off by default.
+--   Add a Ferrofluid style for Symbiote and refine the original outline rendering.
+--   Keep LUFS text sizing stable as readings change.
+--   Restore docked or floating placement when the visualizer context is rebuilt.
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_canvas.lua
 --   [nomain] visualizer_window.lua
+--   [nomain] visualizer_ferrofluid.lua
 -- @about
 --   Install JKK Shared for the shared JKK Monitor JSFX.
 --   Requires ReaImGui 0.10 or newer.
@@ -159,9 +159,18 @@ local lufs_was_below_threshold = false
 -- moment real processing resumes.
 local g_lufs_force_inf = false
 
+local symbiote_styles = {
+    {id='ferrofluid', label='Ferrofluid'},
+    {id='original', label='Original'},
+}
+local symbiote_style = reaper.GetExtState('JKK_Visualizer', 'SymbioteStyle')
+if symbiote_style ~= 'original' then symbiote_style = 'ferrofluid' end
+local Ferrofluid = dofile(script_dir .. 'visualizer_ferrofluid.lua')
+local ferrofluid = Ferrofluid.new()
+
 local function menu_items()
     local follow=reaper.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1'
-    return {
+    local items = {
         {label='Vertical layout',checked=layout_mode==1,action=function()
             layout_mode=1-layout_mode
             reaper.SetExtState('JKK_Visualizer','VerticalLayout',tostring(layout_mode),true)
@@ -199,6 +208,15 @@ local function menu_items()
             reaper.SetExtState('JKK_Visualizer','LufsResetNoItemAtCursor',lufs_reset_no_item_enabled and '1' or '0',true)
         end},
     }
+    items[#items + 1] = {kind='separator'}
+    items[#items + 1] = {kind='disabled',label='Symbiote style'}
+    for _, style in ipairs(symbiote_styles) do
+        items[#items + 1] = {label=style.label,checked=symbiote_style==style.id,action=function()
+            symbiote_style=style.id
+            reaper.SetExtState('JKK_Visualizer','SymbioteStyle',style.id,true)
+        end}
+    end
+    return items
 end
 
 -- Returns true if any media item in the project covers the given time position.
@@ -312,7 +330,6 @@ g_ui_drag = false
         local sym_points = 150       
         local sym_noise_speed = 5.0  
         local sym_size_ratio = 0.3   
-        local sym_min_scale = 0.1    
         local sym_max_scale = 1.0    
         local sym_layers = 25        
         local sym_time_accum = 0     
@@ -400,28 +417,25 @@ g_ui_drag = false
             avail_top = label_y + lab_h + 2
         end
 
-        -- Fit the value text as large as possible; the peak text is kept at <= 60% of the value size
-        -- (shrinking the peak frees height for the value, so this converges in a few passes)
-        local peak_size = base_peak_size * g_font_scale
-        local val_size, vh, peak_y
-        for pass = 1, 3 do
-            gfx.setfont(1, g_font_name, peak_size, "b")
-            local _, peak_h = gfx.measurestr(mp_str)
-            peak_y = y + h - peak_h - 6
-            local avail_h = peak_y - 4 - avail_top
-            val_size = base_val_size * g_font_scale
-            while true do
-                gfx.setfont(2, g_font_name, val_size, "b")
-                local mw2, mh2 = gfx.measurestr(m_str)
-                local sw2 = gfx.measurestr(s_str)
-                vh = mh2
-                if val_size <= 8 or (mh2 <= avail_h and math.max(mw2, sw2) <= column_text_width) then break end
-                val_size = val_size - 1
-            end
-            local max_peak = math.max(8, val_size * 0.6)
-            if peak_size > max_peak then peak_size = max_peak else break end
-        end
+        -- Reserve the same numeric field for every reading, including - Inf and
+        -- negative values rounded to -100.0. Only panel geometry and settings
+        -- determine the font sizes.
+        local peak_ratio = base_peak_size / base_val_size
+        gfx.setfont(2, g_font_name, 32, "b")
+        local numeric_width, reference_h = gfx.measurestr("-100.0")
+        local inf_width = gfx.measurestr("- Inf")
+        local rows_h = math.max(1, y + h - 10 - avail_top)
+        local val_size = math.max(1, math.min(
+            rows_h * 0.43 * g_lufs_val_scale * g_font_scale,
+            32 * rows_h / ((1 + peak_ratio) * math.max(1, reference_h)),
+            32 * column_text_width / math.max(1, numeric_width, inf_width)))
+        local peak_size = math.max(1, val_size * peak_ratio)
+        gfx.setfont(1, g_font_name, peak_size, "b")
+        local _, peak_h = gfx.measurestr("0")
+        local peak_y = y + h - 6 - peak_h
         local avail_h = peak_y - 4 - avail_top
+        gfx.setfont(2, g_font_name, val_size, "b")
+        local _, vh = gfx.measurestr("0")
         local val_y = avail_top + math.max(0, (avail_h - vh) * 0.5)
 
         gfx.set(scp2_r, scp2_g, scp2_b, scp2_a)
@@ -597,6 +611,7 @@ g_ui_drag = false
     end
 
     function draw_symbiote(x, y, w, h, gain)
+        if math.min(w, h) <= 10 then return end
         local sym_points = PERF_LITE and 90 or sym_points
         local base_attack = 0.3
         local base_release = 0.3
@@ -605,7 +620,7 @@ g_ui_drag = false
         local fixed_cx, fixed_cy = x + w * 0.5, y + h * 0.5
         
         local time = reaper.time_precise()
-        local drift_radius = 10.0 
+        local drift_radius = 10.0
         local drift_speed = 0.7   
         
         local drift_x = math.sin(time * drift_speed) * drift_radius 
@@ -647,17 +662,31 @@ g_ui_drag = false
 
         local cur_time = reaper.time_precise()
         if not last_time then last_time = cur_time end
-        sym_time_accum = sym_time_accum + (cur_time - last_time) * (0.3 + target_vol * 12.0)
+        local delta = cur_time - last_time
+        sym_time_accum = sym_time_accum + delta * (0.3 + target_vol * 12.0)
         last_time = cur_time
 
         local max_allowed_r = (math.min(w, h) * 0.5) - 5
         local raw_r_dyn = sym_base_radius * (1 + s_bass_smooth * 0.5)
-        local clamped_r = math.min(max_allowed_r * 0.8, raw_r_dyn)
-        clamped_r = math.max(sym_base_radius * sym_min_scale, clamped_r)
 
         local shape_points = {}
         local stretch = 1.0 + (s_width_smooth * 2.0)
 
+        if symbiote_style == 'ferrofluid' then
+            local span = math.min(w,h)
+            local drift_scale = math.min(1, span/100)
+            cx, cy = fixed_cx+drift_x*drift_scale, fixed_cy+drift_y*drift_scale
+            local room = math.min(cx-x, x+w-cx, cy-y, y+h-cy)
+            local radius = math.min(raw_r_dyn*stretch, room/2.1)
+            Ferrofluid.draw(ferrofluid, gfx, cx, cy, radius, time, sym_time_accum,
+                current_bass, target_vol, sym_spikiness, PERF_LITE, {
+                    sym1_r,sym1_g,sym1_b,sym1_a, sym2_r,sym2_g,sym2_b,sym2_a,
+                    sym3_r,sym3_g,sym3_b,sym3_a})
+            gfx.set(line_r, line_g, line_b, line_a)
+            gfx.x, gfx.y = x+5, y+5
+            gfx.drawstr("Symbiote")
+            return
+        end
         for i = 0, sym_points do
             local angle = (i / sym_points) * 2 * math.pi
             local n1 = math.sin(angle * 3 + sym_time_accum * sym_noise_speed)
@@ -683,7 +712,15 @@ g_ui_drag = false
             shape_points[i] = { dx = dx, dy = dy }
         end
         
-        local t_col = math.min(1.0, clamped_r / (max_allowed_r * 0.8))
+        local function outline(scale)
+            local previous = shape_points[0]
+            for i = 1, sym_points do
+                local point = shape_points[i]
+                gfx.line(cx + previous.dx * scale, cy + previous.dy * scale,
+                    cx + point.dx * scale, cy + point.dy * scale)
+                previous = point
+            end
+        end
 
         for j = sym_layers, 1, -1 do
             local layer_t = j / sym_layers
@@ -710,16 +747,15 @@ g_ui_drag = false
             end
             gfx.triangle(cx, cy, prev_x, prev_y, first_x, first_y)
         end
-        
+
         gfx.set(sym3_r, sym3_g, sym3_b, 1.0)
+        outline(1)
         local pp = shape_points[0]
         for i = 1, sym_points do
             local cp = shape_points[i]
-            gfx.line(cx+pp.dx, cy+pp.dy, cx+cp.dx, cy+cp.dy)
             gfx.line(cx+pp.dx, cy+pp.dy+1, cx+cp.dx, cy+cp.dy+1)
             pp = cp
         end
-        gfx.line(cx+pp.dx, cy+pp.dy, cx+shape_points[0].dx, cy+shape_points[0].dy)
 
         gfx.set(line_r, line_g, line_b, line_a)
         gfx.x, gfx.y = x + 5, y + 5
@@ -1488,7 +1524,9 @@ g_ui_drag = false
 
         -- While in standby keep the last frame and skip drawing (resumes on window size/dock change or mouse activity)
         local wnd_sig = gfx.w * 7919 + gfx.h * 31 + (Window.docked and 1 or 0)
-        if PERF_LITE and g_is_standby and standby_frames >= 2 and wnd_sig == standby_sig
+        local fluid_visible = symbiote_style == 'ferrofluid' and reaper.gmem_read(1153) == 1
+        if PERF_LITE and g_is_standby and (not fluid_visible or current_time - (ferrofluid.time or 0) < 0.09)
+           and standby_frames >= 2 and wnd_sig == standby_sig
            and not Window.redraw and not is_mouse_in and gfx.mouse_cap == 0 and drag_mode == nil then
             gfx.replay();Window:finish(menu_items())
             if Window.open then reaper.defer(run) end

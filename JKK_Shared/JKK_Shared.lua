@@ -1,9 +1,9 @@
 -- @description JKK Shared
--- @version 1.0.3
+-- @version 1.1.0
 -- @changelog
---   Add the JKK Profiler launcher icon, and JKK Profiler callback
---   instrumentation to JKK Startup's Main-action loop and JKK Theme's editor loop.
---   Include the project folder launcher icon and rebuild invalid theme fonts.
+--   Add update notification modes for title-bar dots, a REAPER startup window, and off.
+--   Show update details for related packages and omit custom title bars in docked windows.
+--   Retire the standalone Color Palette launcher icon.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
@@ -14,7 +14,6 @@
 --   [nomain] Modules/Icons/JKK_Nav_Left.png
 --   [nomain] Modules/Icons/JKK_Nav_Right.png
 --   [nomain] Modules/Icons/JKK_Nav_Up.png
---   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Home.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png

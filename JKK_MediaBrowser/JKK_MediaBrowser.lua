@@ -1,7 +1,8 @@
 -- @description JKK Media Browser
--- @version 1.0.11
+-- @version 1.0.12
 -- @changelog
---   이제 하단 preview 패널이 접혀있어도 소리가 재생됩니다.
+--   Restore the previous dock position and keep browser controls visible in docked layouts.
+--   Use English labels and clearer conflict messages in Keyboard Shortcuts.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

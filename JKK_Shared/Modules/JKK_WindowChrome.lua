@@ -10,7 +10,7 @@ local M = {}
 local module_dir = (debug.getinfo(1, 'S').source or ''):match('^@(.+[\\/])') or ''
 local icons = {
     home='Home', renderer='Renderer', renamer='Renamer', loopmaker='Loopmaker',
-    variator='Variator', track_manager='TrackManager', palette='ColorPalette',
+    variator='Variator', track_manager='TrackManager', settings='Setting',
     capture='GlobalSampler', xy_pad='XYPad', theme='Theme', search='Search',
     startup='Setting', folder_items_setup='Setting', mediabrowser='MediaBrowser',
     visualizer='Visualizer', visualizer_editor='Visualizer', reatools='Home',
@@ -25,7 +25,7 @@ end
 
 local function show_update_tooltip(ctx, updates, notice)
     if type(notice) ~= 'table' then return end
-    local tooltip = updates and updates.tooltip(notice)
+    local tooltip = notice.summary or (updates and updates.tooltip(notice))
     if not tooltip then return end
     R.ImGui_PushStyleVar(ctx, R.ImGui_StyleVar_WindowPadding(), 14, 10)
     if R.ImGui_BeginTooltip(ctx) then
@@ -222,6 +222,7 @@ end
 -- subtitle (optional): muted text right after the title (e.g. "Selected 3 Items").
 -- Callers that omit it get exactly the previous header.
 function M.header(ctx, title, id, subtitle, update_options)
+    if R.ImGui_IsWindowDocked and R.ImGui_IsWindowDocked(ctx) then return false end
     local theme = rawget(_G, 'JKK_Theme')
     -- Renderer uses 14 px. Follow the configured heading family/size from
     -- that baseline (the default Theme heading size is 15 px).
@@ -230,7 +231,9 @@ function M.header(ctx, title, id, subtitle, update_options)
     local avail_w = select(1, R.ImGui_GetContentRegionAvail(ctx))
     local start_x = R.ImGui_GetCursorPosX(ctx)
     local header_x, header_y = R.ImGui_GetCursorScreenPos(ctx)
-    local button_size = math.floor(R.ImGui_GetFrameHeight(ctx))
+    local frame_height = R.ImGui_GetFrameHeight(ctx)
+    local button_size = math.floor(frame_height)
+    local title_row_height = id == 'reatools' and button_size or update_options and frame_height
     M.center_on_double_click(ctx, header_x, header_y, avail_w - button_size, button_size)
 
     R.ImGui_AlignTextToFramePadding(ctx)
@@ -248,11 +251,11 @@ function M.header(ctx, title, id, subtitle, update_options)
         extra_width = extra_width + R.ImGui_CalcTextSize(ctx, entry.title) + 28
     end
     M.title(ctx, tostring(title):upper(), id, start_x + avail_w - button_size - title_x - 2 - extra_width, title_color,
-        update_options and update_options.notice, id == 'reatools' and button_size or nil)
+        update_options and update_options.notice, title_row_height)
     R.ImGui_PopStyleColor(ctx, 1)
     for _, entry in ipairs(extra_updates) do
         R.ImGui_SameLine(ctx, 0, 14)
-        M.title(ctx, entry.title, entry.id, nil, title_color, entry.notice)
+        M.title(ctx, entry.title, entry.id, nil, title_color, entry.notice, frame_height)
     end
     if subtitle and subtitle ~= '' then
         local sub_color = 0x9A9A9AFF

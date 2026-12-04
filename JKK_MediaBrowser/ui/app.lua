@@ -213,7 +213,8 @@ local function draw_layout(ctx,model,state)
     -- the host window is forcibly made smaller than the supported minimum.
     local pushed=false
     if state.theme then state.theme.PushFont(ctx,1.0,'topbar');pushed=true end
-    local ok,err=xpcall(TopBar.draw,debug.traceback,ctx,model,state)
+    local draw_topbar=state.docked and TopBar.draw_controls or TopBar.draw
+    local ok,err=xpcall(draw_topbar,debug.traceback,ctx,model,state)
     if pushed then pcall(state.theme.PopFont,ctx) end
     if not ok then error(err,0) end
     r.ImGui_TextWrapped(ctx,'The window is too narrow for the three-panel layout.')
@@ -299,10 +300,12 @@ local function draw_layout(ctx,model,state)
     -- The custom titlebar is NEVER shortened by upper extensions.
     -- Render it on the ROOT window first, at the entire available width.
     -- Only the controls below its separator are placed in the center child.
-    place(0,0)
-    topbar_content('title')
-    local _,title_end_y=r.ImGui_GetCursorScreenPos(ctx)
-    title_h=math.max(1,title_end_y-origin_y)
+    if not state.docked then
+      place(0,0)
+      topbar_content('title')
+      local _,title_end_y=r.ImGui_GetCursorScreenPos(ctx)
+      title_h=math.max(0,title_end_y-origin_y)
+    end
 
     -- Preserve child resizing on both modern and older ReaImGui builds.
     -- Store the controls height separately from the full header height:
@@ -341,7 +344,7 @@ local function draw_layout(ctx,model,state)
     -- Keep the original root-only rendering and focus behavior unchanged
     -- when both upper extensions are collapsed.
     place(0,0)
-    topbar_content()
+    topbar_content(state.docked and 'controls' or nil)
     local _,y_end=r.ImGui_GetCursorScreenPos(ctx)
     top_h=math.max(1,y_end-origin_y)
     state._jkk_header_height=top_h
@@ -770,6 +773,35 @@ function M.start(script_dir,options)
     end
   end
   local context_label = "JKK Media Browser v2.5.0"
+  local function observe_browser_dock(context, state)
+    if not r.ImGui_GetWindowDockID then return end
+    local ok, raw_id=pcall(r.ImGui_GetWindowDockID,context)
+    local id=ok and LayoutProfiles.valid_dock_id(raw_id)
+    if not id then return end
+    state.docked=id~=0
+
+    -- A nested ImGui dockspace can have a positive ID inside a native docker.
+    if id>0 and r.JS_Window_Find and r.DockIsChildOfDock then
+      local hwnd=r.JS_Window_Find(context_label,true)
+      if hwnd then
+        local found,index=pcall(r.DockIsChildOfDock,hwnd)
+        index=found and math.tointeger(index)
+        if index and index>=0 and index<16 then id=~index end
+      end
+    end
+
+    local lp=state.layout_profiles
+    if not lp then return end
+    local previous_sample=state._observed_dock_id
+    state._observed_dock_id=id
+    -- REAPER can report an intermediate node while the tab is being moved.
+    if previous_sample~=id then return end
+    local last=id~=0 and id or lp.last_dock_id
+    if lp.dock_id~=id or lp.last_dock_id~=last then
+      lp.dock_id,lp.last_dock_id=id,last
+      if state.save_layout_profiles then state.save_layout_profiles() end
+    end
+  end
   local ctx = r.ImGui_CreateContext(context_label)
   disable_native_nav(ctx)
   if not ctx then
@@ -1392,19 +1424,16 @@ function M.start(script_dir,options)
         flags=flags | r.ImGui_WindowFlags_NoDocking()
       end
       -- Re-dock on launch if the browser was docked last time.
-      if docking_api and not splash_active and state._startup_ready and not state._dock_restored then
+      if docking_api and not splash_active and not state.setup_required and not state._dock_restored then
         state._dock_restored=true
-        local saved=tonumber(state.layout_profiles and state.layout_profiles.dock_id) or 0
-        if saved<0 and state.request_dock==nil then state.request_dock=saved end
+        local saved=LayoutProfiles.valid_dock_id(state.layout_profiles and state.layout_profiles.dock_id)
+        if saved and saved~=0 and state.request_dock==nil then state.request_dock=saved end
       end
       if docking_api and not splash_active and state.request_dock~=nil then
-        local id=math.floor(tonumber(state.request_dock) or 0)
+        local id=LayoutProfiles.valid_dock_id(state.request_dock) or 0
         state.request_dock=nil
+        state._observed_dock_id=nil
         r.ImGui_SetNextWindowDockID(ctx,id,type(r.ImGui_Cond_Always)=='function' and r.ImGui_Cond_Always() or 0)
-        if state.layout_profiles then
-          state.layout_profiles.dock_id=id
-          if state.save_layout_profiles then state.save_layout_profiles() end
-        end
         if id==0 and valid_browser_rect({x=state.window_x,y=state.window_y,w=state.window_width,h=state.window_height}) then
           -- Undock: return to the last floating rectangle.
           state._repair_window_next={x=state.window_x,y=state.window_y,w=state.window_width,h=state.window_height}
@@ -1524,25 +1553,7 @@ function M.start(script_dir,options)
       end
       local visible, open = r.ImGui_Begin(ctx, window_title, state.open, flags)
       window_began = visible
-      if not splash_active and type(r.ImGui_IsWindowDocked)=='function' then
-        local ok,docked=pcall(r.ImGui_IsWindowDocked,ctx)
-        state.docked=ok and docked==true or false
-        -- Keep the saved dock state in sync when REAPER's own docker menu
-        -- docks/undocks the window (so the next launch matches).
-        local lp=state.layout_profiles
-        if lp and state._startup_ready then
-          local saved=tonumber(lp.dock_id) or 0
-          local now=0
-          if state.docked and type(r.ImGui_GetWindowDockID)=='function' then
-            local got,id=pcall(r.ImGui_GetWindowDockID,ctx)
-            now=(got and tonumber(id) and tonumber(id)<0) and math.floor(tonumber(id)) or -1
-          end
-          if (now<0)~=(saved<0) or (now<0 and now~=saved) then
-            lp.dock_id=now
-            if state.save_layout_profiles then state.save_layout_profiles() end
-          end
-        end
-      end
+      if not splash_active and not state.setup_required then observe_browser_dock(ctx,state) end
       state.open = open
       if visible and state.open then
         if not splash_active and not state.setup_required then

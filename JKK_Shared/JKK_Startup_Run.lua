@@ -25,5 +25,7 @@ if not shared_ok then
     return
 end
 local Startup = dofile(dir .. "Modules/JKK_Startup_Core.lua")
+local updates = rawget(_G, 'JKK_UpdateNotice')
+if updates and updates.show_on_startup then updates.show_on_startup() end
 local _, _, _, command = reaper.get_action_context()
 Startup.run(reaper, command)

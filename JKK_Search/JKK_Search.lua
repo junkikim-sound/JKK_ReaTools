@@ -1,10 +1,9 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
---   Add JKK Profiler callback instrumentation.
---   Moved all generated files into JKK_Search/cache (nothing is written to REAPER/Data anymore; existing files are migrated automatically)
+--   Keep search usable in narrow docked windows with a compact tools menu.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

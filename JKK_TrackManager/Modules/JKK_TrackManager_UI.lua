@@ -1176,8 +1176,8 @@ local function Draw(draw_ctx, draw_options)
                 end
             end
 
+            RPR.ImGui_EndChild(ctx)
         end
-        RPR.ImGui_EndChild(ctx)
 
         Theme.PopFont(ctx)
 end

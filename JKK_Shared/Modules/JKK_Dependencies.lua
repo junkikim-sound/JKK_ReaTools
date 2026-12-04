@@ -38,7 +38,7 @@ function M.init_shared(id, owner_path)
     local updates = rawget(_G, 'JKK_UpdateNotice') or checked
     _G.JKK_UpdateNotice = updates
     updates.watch(id, owner_path)
-    pcall(updates.start)
+    if updates.mode() == 'dot' then pcall(updates.start) end
     return true
 end
 

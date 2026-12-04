@@ -1198,16 +1198,19 @@ math.randomseed(os.time())
 -- Item Splitter
 ----------------------------------------------------------
     -- Default Value
-        local silenceThreshold = 0.01
-        local minSilenceDuration = 0.2
+        local function split_setting(key, default)
+            return tonumber(reaper.GetExtState("JKK_ItemTool", key)) or default
+        end
+        local silenceThreshold = split_setting("split_threshold", 0.01)
+        local minSilenceDuration = split_setting("split_min_duration", 0.2)
         local showGuideBox = false
         local keep_original_state = reaper.GetExtState("PeaksAndValleys", "shouldKeepOriginal")
         local shouldKeepOriginal = (keep_original_state == "" or keep_original_state == "true")
-        local grid_slice_n = 5
+        local grid_slice_n = split_setting("split_grid_count", 5)
         local grid_live = {
             enabled = (reaper.GetExtState("JKK_ItemTool", "grid_live_enabled") == "1"),
-            mode = 0,          -- 0: Grid, 1: Seconds
-            sec = 0.5,         -- Seconds 모드 기본값 (0.01 ~ 5.0초)
+            mode = split_setting("split_grid_mode", 0), -- 0: Grid, 1: Seconds
+            sec = split_setting("split_grid_seconds", 0.5),
             snapshot = nil,    -- 원본 아이템 상태 스냅샷
             output_guids = nil,
             undo_label = Undo.Label("item.live_grid_split"),
@@ -1233,16 +1236,13 @@ math.randomseed(os.time())
             return userChoice
         end
 
-        if not reaper.APIExists("CF_GetSWSVersion") then
+        local function split_dependencies()
+            if reaper.APIExists("CF_GetSWSVersion") then return true end
             local userChoice = showMessage("This script requires the SWS Extension to run. Would you like to download it ?", "Error", 4)
             -- Only Split functions require SWS; keep the module available without it.
             if userChoice == 6 then
                 os.execute('start "" "https://www.sws-extension.org/"')
             end
-        end
-
-        if not reaper.APIExists("ImGui_GetVersion") then
-            showMessage("This script requires ReaImGui to run. Please install it with ReaPack.", "Error", 0)
         end
 
 
@@ -2813,6 +2813,68 @@ local function DrawIntervalWidthTools(ctx, layout)
     reaper.ImGui_Dummy(ctx, 0, 0)
 end
 
+local Splitter = {}
+
+function Splitter.dynamic()
+    if not split_dependencies() or reaper.CountSelectedMediaItems(0) == 0 then return end
+    showGuideBox = false
+    guide_guard.pending_update = false
+    guide_guard.warning_msg = nil
+    guide_guard.buffer_cache = {}
+    lastSelectionSignature = ""
+    cleanup()
+    reaper.Undo_BeginBlock()
+    local items = storeSelectedMediaItems()
+    if safeToExecute(items) then
+        items = storeSelectedMediaItems()
+        for _, item in ipairs(items) do
+            local take = reaper.GetActiveTake(item)
+            selectOnlyThisItem(item)
+            cleanup()
+            splitAndSpace = false
+            splitMain(item, take, splitAndSpace)
+            addFades()
+        end
+        reaper.UpdateArrange()
+    end
+    reaper.Undo_EndBlock(Undo.Label("item.split"), -1)
+end
+
+function Splitter.takes()
+    if not split_dependencies() or reaper.CountSelectedMediaItems(0) == 0 then return end
+    showGuideBox = false
+    guide_guard.pending_update = false
+    guide_guard.warning_msg = nil
+    guide_guard.buffer_cache = {}
+    lastSelectionSignature = ""
+    cleanup()
+    reaper.Undo_BeginBlock()
+    local items = storeSelectedMediaItems()
+    if safeToExecute(items) then
+        if shouldAlignToMarker then
+            promptUserForNumber("Align with marker", "Please enter the Marker ID")
+        end
+        items = storeSelectedMediaItems()
+        for _, item in ipairs(items) do
+            selectOnlyThisItem(item)
+            local take = reaper.GetActiveTake(item)
+            local align_on_start = true
+            local silences_in_loop = getSilenceTime(item, take)
+            implodeMain(item, take, false, align_on_start, silences_in_loop)
+        end
+        reaper.UpdateArrange()
+    end
+    reaper.Undo_EndBlock(Undo.Label("item.split_takes"), -1)
+end
+
+function Splitter.grid()
+    if reaper.CountSelectedMediaItems(0) == 0 then return end
+    ResetLiveGridSession()
+    reaper.Undo_BeginBlock()
+    GridSplitMain()
+    reaper.Undo_EndBlock(Undo.Label("item.grid_split_items"), -1)
+end
+
 local function DrawDynamicItemSplitter(ctx, selected_item_count, is_active_context, layout)
     layout = layout or GetUtilityRowLayout(ctx)
 
@@ -2832,30 +2894,11 @@ local function DrawDynamicItemSplitter(ctx, selected_item_count, is_active_conte
         silenceThreshold = 0.01
         thres_changed = true
     end
+    if thres_changed then reaper.SetExtState("JKK_ItemTool", "split_threshold", tostring(silenceThreshold), false) end
     reaper.ImGui_SameLine(ctx, 0, layout.item_spacing)
     PushJKKConfirmButtonStyle(ctx)
     if reaper.ImGui_Button(ctx, "Split Dyn", splitter_button_width, JKK_Scale(22)) then
-        showGuideBox = false
-        guide_guard.pending_update = false
-        guide_guard.warning_msg = nil
-        guide_guard.buffer_cache = {}
-        lastSelectionSignature = ""
-        cleanup()
-        reaper.Undo_BeginBlock()
-        local items = storeSelectedMediaItems()
-        if safeToExecute(items) then
-            items = storeSelectedMediaItems()
-            for _, item in ipairs(items) do
-                local take = reaper.GetActiveTake(item)
-                selectOnlyThisItem(item)
-                cleanup()
-                splitAndSpace = false
-                splitMain(item, take, splitAndSpace)
-                addFades()
-            end
-            reaper.UpdateArrange()
-        end
-        reaper.Undo_EndBlock(Undo.Label("item.split"), -1)
+        Splitter.dynamic()
     end
     PopJKKConfirmButtonStyle(ctx)
 
@@ -2873,32 +2916,11 @@ local function DrawDynamicItemSplitter(ctx, selected_item_count, is_active_conte
         minSilenceDuration = 0.2
         dur_changed = true
     end
+    if dur_changed then reaper.SetExtState("JKK_ItemTool", "split_min_duration", tostring(minSilenceDuration), false) end
     reaper.ImGui_SameLine(ctx, 0, layout.item_spacing)
     PushJKKButtonStyle(ctx)
     if reaper.ImGui_Button(ctx, "Split & Takes", splitter_button_width, JKK_Scale(22)) then
-        showGuideBox = false
-        guide_guard.pending_update = false
-        guide_guard.warning_msg = nil
-        guide_guard.buffer_cache = {}
-        lastSelectionSignature = ""
-        cleanup()
-        reaper.Undo_BeginBlock()
-        local items = storeSelectedMediaItems()
-        if safeToExecute(items) then
-            if shouldAlignToMarker then
-                promptUserForNumber("Align with marker", "Please enter the Marker ID")
-            end
-            items = storeSelectedMediaItems()
-            for _, item in ipairs(items) do
-                selectOnlyThisItem(item)
-                local take = reaper.GetActiveTake(item)
-                local align_on_start = true
-                local silences_in_loop = getSilenceTime(item, take)
-                implodeMain(item, take, false, align_on_start, silences_in_loop)
-            end
-            reaper.UpdateArrange()
-        end
-        reaper.Undo_EndBlock(Undo.Label("item.split_takes"), -1)
+        Splitter.takes()
     end
     PopJKKButtonStyle(ctx)
 
@@ -3051,12 +3073,14 @@ local function DrawGridSplitter(ctx, layout)
         local changed_slice, new_slice = reaper.ImGui_SliderInt(ctx, "##GridSliceCount", grid_slice_n, 1, 10, "%d grid")
         if changed_slice then
             grid_slice_n = new_slice
+            reaper.SetExtState("JKK_ItemTool", "split_grid_count", tostring(grid_slice_n), false)
             slider_changed = true
         end
     else
         local changed_sec, new_sec = reaper.ImGui_SliderDouble(ctx, "##GridSliceSec", grid_live.sec, 0.01, max_sec, "%.2fs")
         if changed_sec then
             grid_live.sec = new_sec
+            reaper.SetExtState("JKK_ItemTool", "split_grid_seconds", tostring(grid_live.sec), false)
             slider_changed = true
         end
     end
@@ -3064,6 +3088,7 @@ local function DrawGridSplitter(ctx, layout)
     -- 우클릭 시 Grid <-> Seconds 단위 전환
     if reaper.ImGui_IsItemClicked(ctx, 1) then
         grid_live.mode = (grid_live.mode == 0) and 1 or 0
+        reaper.SetExtState("JKK_ItemTool", "split_grid_mode", tostring(grid_live.mode), false)
         if grid_live.enabled then
             slider_changed = true
         end
@@ -3109,10 +3134,7 @@ local function DrawGridSplitter(ctx, layout)
     else
         PushJKKConfirmButtonStyle(ctx)
         if reaper.ImGui_Button(ctx, "Split Grid", layout.button_width, JKK_Scale(22)) then
-            ResetLiveGridSession()
-            reaper.Undo_BeginBlock()
-            GridSplitMain()
-            reaper.Undo_EndBlock(Undo.Label("item.grid_split_items"), -1)
+            Splitter.grid()
         end
         PopJKKConfirmButtonStyle(ctx)
     end
@@ -3207,6 +3229,7 @@ local function JKK_ItemTool_Cleanup()
 end
 
 return {
+    Splitter = Splitter,
     JKK_ItemTool_Cleanup = JKK_ItemTool_Cleanup,
     JKK_ItemTool_Draw = JKK_ItemTool_Draw,
     JKK_ItemTool_DrawUtilities = JKK_ItemTool_DrawUtilities,

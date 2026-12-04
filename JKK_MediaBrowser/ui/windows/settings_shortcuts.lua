@@ -23,7 +23,7 @@ M.RECORD_POPUP_SIZE={w=440,h=170}
 
 local function action_label(id)
   for _,action in ipairs(M.actions) do
-    if action.id==id then return T(action.label) end
+    if action.id==id then return action.label end
   end
   return tostring(id)
 end
@@ -31,7 +31,7 @@ end
 -- A modal popup owns keyboard focus independently of the shortcut table.
 -- Without it, an active widget can retain key ownership and IsKeyPressed may
 -- never see the event in actual ReaImGui.
-local function capture_popup() return T('Record Shortcut')..'###jkk_capture_popup' end
+local function capture_popup() return 'Record Shortcut###jkk_capture_popup' end
 local function close_record(state)
   state.shortcut_capture=nil
   state._shortcut_capture_armed=nil
@@ -45,12 +45,12 @@ local function finish_record(state,settings,chord)
   if not active then return true end
   if chord=='cancel' then close_record(state);return true end
   if Chords.contains(settings[active],chord) then
-    state.shortcut_capture_message=chord..T(' is already assigned to this action.')
+    state.shortcut_capture_message=chord..' is already assigned to this action.'
     return false
   end
   for _,other in ipairs(M.actions) do
     if other.id~=active and Chords.contains(settings[other.id],chord) then
-      state.shortcut_capture_message=T('Already assigned to %s: %s'):format(T(other.label),chord)
+      state.shortcut_capture_message=('Already assigned to %s: %s'):format(other.label,chord)
       return false -- leave recorder open so the user can choose a different chord
     end
   end
@@ -106,7 +106,7 @@ local function capture_ui(ctx,state,settings)
     if still_open==false then finish_record(state,settings,'cancel') end
   end
   if opened and state.shortcut_capture then
-    if use_modal and WindowChrome.header(ctx,T('Record Shortcut'),'shortcut_record',state) then
+    if use_modal and WindowChrome.header(ctx,'Record Shortcut','shortcut_record',state) then
       finish_record(state,settings,'cancel')
       if type(r.ImGui_CloseCurrentPopup)=='function' then r.ImGui_CloseCurrentPopup(ctx) end
     end
@@ -120,8 +120,8 @@ local function capture_ui(ctx,state,settings)
       local top=r.ImGui_GetCursorPosY(ctx)
       r.ImGui_SetCursorPosY(ctx,top+math.max(0,(avail_h-content_h)*0.5))
 
-      centered_text(ctx,T('Add shortcut for: %s'):format(action_label(state.shortcut_capture)))
-      centered_text(ctx,T('Press a key or chord.'),0xE6D69BFF)
+      centered_text(ctx,('Add shortcut for: %s'):format(action_label(state.shortcut_capture)))
+      centered_text(ctx,'Press a key or chord.',0xE6D69BFF)
       if state.shortcut_capture_message then
         centered_text(ctx,state.shortcut_capture_message,0xE77A7AFF)
       end
@@ -140,7 +140,7 @@ local function capture_ui(ctx,state,settings)
         local bw=110
         local avail=select(1,r.ImGui_GetContentRegionAvail(ctx))
         r.ImGui_SetCursorPosX(ctx,r.ImGui_GetCursorPosX(ctx)+math.max(0,(avail-bw)*0.5))
-        if r.ImGui_Button(ctx,T('Cancel')..'##shortcut_record_cancel',bw,0) then
+        if r.ImGui_Button(ctx,'Cancel##shortcut_record_cancel',bw,0) then
           finish_record(state,settings,'cancel')
           if use_modal and type(r.ImGui_CloseCurrentPopup)=='function' then
             r.ImGui_CloseCurrentPopup(ctx)
@@ -158,7 +158,7 @@ local function draw_chips(ctx,state,settings,action,width)
   local chords=Chords.split(settings[action.id])
   if #chords==0 then
     r.ImGui_AlignTextToFramePadding(ctx)
-    r.ImGui_TextDisabled(ctx,T('(none)'))
+    r.ImGui_TextDisabled(ctx,'(none)')
     return
   end
   local start_x=r.ImGui_GetCursorPosX(ctx)
@@ -181,7 +181,7 @@ local function draw_chips(ctx,state,settings,action,width)
       remove=chord
     end
     if r.ImGui_IsItemHovered and r.ImGui_IsItemHovered(ctx) and r.ImGui_SetTooltip then
-      r.ImGui_SetTooltip(ctx,T('Remove shortcut %s'):format(chord))
+      r.ImGui_SetTooltip(ctx,('Remove shortcut %s'):format(chord))
     end
     x=x+w
   end
@@ -206,7 +206,7 @@ function M.draw_controls(ctx,state)
   local footer_h=btn_h+spacing_y
   local table_h=math.max(100,(tonumber(available_h) or 320)-footer_h)
   local table_open=Grid.begin(ctx,'##jkk_shortcuts_grid',
-    {T('Action'),T('Shortcut'),T('Edit')},
+    {'Action','Shortcut','Edit'},
     {M.TABLE_DEFAULT_WIDTHS.action,M.TABLE_DEFAULT_WIDTHS.shortcut,M.TABLE_DEFAULT_WIDTHS.edit},
     table_h,
     {hide_headers=true,scroll_y=true,side_margin=state._settings_side_margin_px or 0}
@@ -224,7 +224,7 @@ function M.draw_controls(ctx,state)
     local cell3_w=type(r.ImGui_GetContentRegionAvail)=='function' and tonumber((r.ImGui_GetContentRegionAvail(ctx))) or nil
     local record_width=cell3_w and math.max(60,cell3_w) or 80
     local is_recording=state.shortcut_capture==action.id
-    if r.ImGui_Button(ctx,(is_recording and T('Recording...') or 'Add...')..'##capture_'..action.id,record_width,0) then
+    if r.ImGui_Button(ctx,(is_recording and 'Recording...' or 'Add...')..'##capture_'..action.id,record_width,0) then
       state.shortcut_capture=action.id
       state.shortcut_capture_message=nil
       state._shortcut_capture_popup_opened=nil
@@ -238,7 +238,7 @@ function M.draw_controls(ctx,state)
   end
   if table_open then Grid.finish(ctx) end
   local reset_width=math.max(180,tonumber((r.ImGui_GetContentRegionAvail and r.ImGui_GetContentRegionAvail(ctx))) or 180)
-  if r.ImGui_Button(ctx,T('Restore Defaults')..'###shortcut_defaults',reset_width,btn_h) and not state.shortcut_capture then
+  if r.ImGui_Button(ctx,'Restore Defaults###shortcut_defaults',reset_width,btn_h) and not state.shortcut_capture then
     for id,chord in pairs(M.defaults) do settings[id]=chord end
     state.save_layout_profiles()
   end
@@ -258,14 +258,14 @@ function M.draw_window(ctx,state)
       type(r.ImGui_SetNextWindowFocus)=='function' then
     r.ImGui_SetNextWindowFocus(ctx)
   end
-  local visible=WindowChrome.begin_modal(ctx,T('Keyboard Shortcuts')..'###jkk_shortcuts')
+  local visible=WindowChrome.begin_modal(ctx,'Keyboard Shortcuts###jkk_shortcuts')
   if visible then FocusReturn.observe_window(state,r,ctx,'shortcuts') end
   if visible and not state.shortcut_capture and r.ImGui_Key_Escape and r.ImGui_IsKeyPressed and
      r.ImGui_IsKeyPressed(ctx,r.ImGui_Key_Escape(),false) then
     state.shortcuts_window_open=false
   end
   if visible then
-    if WindowChrome.header(ctx,T('Keyboard Shortcuts'),'shortcuts',state) then state.shortcuts_window_open=false end
+    if WindowChrome.header(ctx,'Keyboard Shortcuts','shortcuts',state) then state.shortcuts_window_open=false end
     M.draw_controls(ctx,state)
     WindowChrome.end_modal(ctx,not state.shortcuts_window_open)
   end

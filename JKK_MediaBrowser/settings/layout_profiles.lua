@@ -37,7 +37,7 @@ local function initial()
     top_navigation_active_tab = 'folders',
     top_folder_column_default_width = 180,
     top_folder_column_widths = {},
-    dock_id = 0, -- 0 = floating window, negative = REAPER docker (header right-click)
+    dock_id = 0, -- Floating (0), REAPER docker (-1..-16), or ImGui dockspace (>0).
     filter_defaults = { lock_new = false },
     preview_seek_seconds = 5,
     search_result_limit = 20000, -- nil means no limit (opt-in)
@@ -69,6 +69,11 @@ local function initial()
   }
 end
 M.initial = initial
+function M.valid_dock_id(value)
+  local id = math.tointeger(tonumber(value) or math.huge)
+  if id and id >= -16 and id <= 0x7fffffff then return id end
+end
+
 function M.active(config, kind)
   if not config or not config[kind] then return nil end
   local group = config[kind]
@@ -261,8 +266,9 @@ function M.load(path)
   if type(data.bottom_collapsed) ~= 'boolean' then data.bottom_collapsed = false end
   -- Navigation Layout keys: safe defaults for older files, invalid values reset.
   require('ui.navigation.nav_layout').normalize(data)
-  data.dock_id = math.floor(tonumber(data.dock_id) or 0)
-  if data.dock_id > 0 or data.dock_id < -16 then data.dock_id = 0 end
+  data.dock_id = M.valid_dock_id(data.dock_id) or 0
+  local last_dock = M.valid_dock_id(data.last_dock_id) or data.dock_id
+  data.last_dock_id = last_dock ~= 0 and last_dock or nil
   for _, kind in ipairs({"results", "inspector"}) do
     for _, slot in ipairs(data[kind].slots) do
       slot.widths = type(slot.widths) == "table" and slot.widths or {}

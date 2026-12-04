@@ -1,9 +1,10 @@
 --========================================================
 -- @description JKK XY Pad
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.1.0
 -- @changelog
---   Add JKK Profiler callback instrumentation.
+--   Add an animated comet trail to the XY pad.
+--   Reflow pad controls and mapping sliders to fit narrow windows.
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================
@@ -319,8 +320,6 @@ local function DrawMacroMapList(ctx, state, axis_name, maps, learn_id)
     
     if avail_header_w - pad_x > total_w then
         reaper.ImGui_SameLine(ctx, cursor_x + avail_header_w - total_w - pad_x)
-    else
-        reaper.ImGui_SameLine(ctx)
     end
     
     local mode = (learn_id == 1) and state.x_mode or state.y_mode
@@ -333,8 +332,8 @@ local function DrawMacroMapList(ctx, state, axis_name, maps, learn_id)
         state.needs_save = true
     end
     
-    reaper.ImGui_SameLine(ctx)
-    
+    if avail_header_w > total_w then reaper.ImGui_SameLine(ctx) end
+
     local is_learning_visual = (state.learn_mode == learn_id)
     if is_learning_visual then reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(), 0xCC3333FF) end
     
@@ -422,18 +421,18 @@ local function DrawMacroMapList(ctx, state, axis_name, maps, learn_id)
         
         if reaper.ImGui_Button(ctx, "X##del") then table.remove(maps, i); state.needs_save = true; reaper.ImGui_PopID(ctx); break end
         reaper.ImGui_SameLine(ctx)
-        reaper.ImGui_Text(ctx, string.format("[%s] %s: %s", map.target_name, map.fx_name, map.param_name))
+        reaper.ImGui_TextWrapped(ctx, string.format("[%s] %s: %s", map.target_name, map.fx_name, map.param_name))
         
         reaper.ImGui_Indent(ctx, 38)
         
         local avail_w = reaper.ImGui_GetContentRegionAvail(ctx)
-        local slider_w = ((avail_w - pad_x) * 0.5) - 45 
-        if slider_w < 50 then slider_w = 50 end 
+        local compact = avail_w < 190
+        local slider_w = math.max(1, compact and (avail_w - 40) or ((avail_w - pad_x) * 0.5 - 45))
         
         reaper.ImGui_SetNextItemWidth(ctx, slider_w)
         local c1, n1 = reaper.ImGui_SliderDouble(ctx, "Min##"..i, map.min_val, 0, 1)
-        
-        reaper.ImGui_SameLine(ctx)
+
+        if not compact then reaper.ImGui_SameLine(ctx) end
         
         reaper.ImGui_SetNextItemWidth(ctx, slider_w)
         local c2, n2 = reaper.ImGui_SliderDouble(ctx, "Max##"..i, map.max_val, 0, 1)
@@ -449,11 +448,111 @@ end
 --========================================================
 -- UI Loop
 --========================================================
+local function PadSliderColumns(width)
+    return width >= 270 and 3 or width >= 180 and 2 or 1
+end
+
+local function DrawComet(state, dl, x, y, w, h, accent)
+    local now = reaper.time_precise()
+    local nx, ny = state.x_final, 1 - state.y_final
+    local trail = state.comet
+    if not trail then
+        trail = {x=nx, y=ny, time=now, carry=0, dust={}, ux=1, uy=0, ember=0}
+        state.comet = trail
+    end
+    local elapsed = now - trail.time
+    local dx, dy = (nx - trail.x) * w, (ny - trail.y) * h
+    local distance = math.sqrt(dx*dx + dy*dy)
+    if elapsed > 0.25 then trail.dust, trail.carry = {}, 0 end
+    if elapsed <= 0.25 and distance > 0 then
+        local ux, uy = dx / distance, dy / distance
+        trail.ux, trail.uy = ux, uy
+        local stride = math.max(2.5, math.min(w,h) * 0.017)
+        local length = trail.carry + distance
+        local count = math.floor(length / stride)
+        for i = math.max(1, count - 39), count do
+            local t = (i * stride - trail.carry) / distance
+            local spread = (math.random() - 0.5) * 26
+            local lag = 3 + math.random() * 12
+            local scatter = (math.random() - 0.5) * 3
+            trail.dust[#trail.dust + 1] = {
+                x=trail.x + (dx*t - uy*scatter)/w, y=trail.y + (dy*t + ux*scatter)/h,
+                vx=(-ux*lag - uy*spread)/w, vy=(-uy*lag + ux*spread)/h,
+                time=trail.time + elapsed*t, life=0.22 + math.random()*0.34,
+                radius=1.1 + math.random()*1.35,
+            }
+        end
+        trail.carry = length % stride
+    end
+    if distance < 0.5 and now >= trail.ember then
+        local ux, uy = trail.ux, trail.uy
+        local spread = (math.random()-0.5)*8
+        local edge = math.max(4, math.min(w,h)*0.02)
+        trail.dust[#trail.dust+1] = {
+            x=nx-ux*edge/w, y=ny-uy*edge/h,
+            vx=(-ux*18-uy*spread)/w, vy=(-uy*18+ux*spread)/h,
+            time=now, life=0.35+math.random()*0.14, radius=1.15+math.random()*0.6,
+        }
+        trail.ember = now + 0.10
+    end
+    trail.x, trail.y, trail.time = nx, ny, now
+    local color = accent & 0xFFFFFF00
+    reaper.ImGui_DrawList_PushClipRect(dl, x, y, x+w, y+h, true)
+    local kept = 0
+    local dust = trail.dust
+    for i = math.max(1, #dust - 119), #dust do
+        local p = dust[i]
+        local age = now - p.time
+        if age < p.life then
+            kept = kept + 1
+            dust[kept] = p
+            local fade = 1 - age / p.life
+            local px, py = x + (p.x+p.vx*age)*w, y + (p.y+p.vy*age)*h
+            local radius = p.radius*(0.4 + 0.6*fade)
+            reaper.ImGui_DrawList_AddCircleFilled(dl, px, py, radius*1.8, color | math.floor(56*fade))
+            reaper.ImGui_DrawList_AddCircleFilled(dl, px, py, radius, color | math.floor(245*fade))
+        end
+    end
+    for i = #dust, kept+1, -1 do dust[i] = nil end
+    reaper.ImGui_DrawList_PopClipRect(dl)
+end
+
+local function DrawPadSliders(ctx, state, columns)
+    local avail_w = reaper.ImGui_GetContentRegionAvail(ctx)
+    local spacing = select(1, reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing()))
+    local item_w = math.max(1, (avail_w - spacing * (columns - 1)) / columns)
+    reaper.ImGui_SetNextItemWidth(ctx, columns == 2 and item_w or -1)
+    local c1, v1 = reaper.ImGui_SliderDouble(ctx, "##glide", state.glide_speed or 0.25, 0.01, 1.0, "Glide Speed: %.2f")
+    if c1 then state.glide_speed = v1; state.needs_save = true end
+    if reaper.ImGui_IsItemClicked(ctx, 1) then state.glide_speed = 0.25; state.needs_save = true end
+
+    if columns == 2 then reaper.ImGui_SameLine(ctx) end
+    reaper.ImGui_SetNextItemWidth(ctx, item_w)
+    local c2, v2 = reaper.ImGui_SliderDouble(ctx, "##orbit_r", state.orbit_radius or 0.0, 0.0, 0.3, "Radius: %.2f")
+    if c2 then state.orbit_radius = v2; state.needs_save = true end
+    if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_radius = 0.0; state.needs_save = true end
+
+    if columns == 3 then reaper.ImGui_SameLine(ctx) end
+
+    reaper.ImGui_SetNextItemWidth(ctx, item_w)
+    local c3, v3 = reaper.ImGui_SliderDouble(ctx, "##orbit_s", state.orbit_speed or 0.4, -1.0, 1.0, "Speed: %.2f")
+    if c3 then state.orbit_speed = v3; state.needs_save = true end
+    if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_speed = 0.4; state.needs_save = true end
+
+    if columns > 1 then reaper.ImGui_SameLine(ctx) end
+
+    reaper.ImGui_SetNextItemWidth(ctx, item_w)
+    local c4, v4 = reaper.ImGui_SliderDouble(ctx, "##orbit_f", state.orbit_flatten or 0.0, 0.0, 1.0, "Shape: %.2f")
+    if c4 then state.orbit_flatten = v4; state.needs_save = true end
+    if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_flatten = 0.0; state.needs_save = true end
+
+end
+
 function Loop()
     GestureUndo.FrameStart()
     local style_pop_count, color_pop_count = ApplyTheme(ctx, 1.0)
 
-    reaper.ImGui_SetNextWindowSizeConstraints(ctx, 350, 400, 9999, 9999)
+    reaper.ImGui_SetNextWindowSizeConstraints(ctx, 220, 250, 9999, 9999)
     
     local window_flags = WindowChrome.flags()
     local visible, open = reaper.ImGui_Begin(ctx, 'JKK_XYPad', true, window_flags)
@@ -479,61 +578,29 @@ function Loop()
             local synced = ValidateAndSyncMacros(state)
             local layout_changed = false
             
-            local avail_w, avail_h = reaper.ImGui_GetContentRegionAvail(ctx)
-            local top_area_h
-            local splitter_space = 10
-            
-            if state.list_height then
-                top_area_h = avail_h - state.list_height - splitter_space
-            else
-                local expected_list_h = 80 + (#state.x_maps + #state.y_maps) * 55 
-                top_area_h = math.max(220, avail_h - expected_list_h - splitter_space)
-            end
-            
-            top_area_h = math.max(150, math.min(top_area_h, avail_h - 100))
-            
-            PushText(ctx, "accent")
-            reaper.ImGui_SeparatorText(ctx, 'XY Pad Setting')
-            PopText(ctx)
+            local available_width, available_height = reaper.ImGui_GetContentRegionAvail(ctx)
+            local gap = select(2, reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing()))
+            local splitter_space = 3 + gap
+            local frame = reaper.ImGui_GetFrameHeight(ctx)
+            local columns = PadSliderColumns(available_width)
+            local control_rows = columns == 1 and 4 or 2
+            local min_top = math.ceil((frame + gap) * control_rows + 56)
+            local min_bottom = math.ceil(frame * 3 + gap * 3)
+            local available = math.max(min_top + splitter_space + min_bottom, math.floor(available_height))
+            local expected_bottom = 85 + (#state.x_maps + #state.y_maps) * 55
+            local list_height = math.max(min_bottom, math.min(state.list_height or expected_bottom,
+                available - splitter_space - min_top))
+            local top_area_h = available - list_height - splitter_space
 
             if reaper.ImGui_BeginChild(ctx, "PadRegion", 0, top_area_h) then
                 
-                reaper.ImGui_SetNextItemWidth(ctx, -1)
-                local c1, v1 = reaper.ImGui_SliderDouble(ctx, "##glide", state.glide_speed or 0.25, 0.01, 1.0, "Glide Speed: %.2f")
-                if c1 then state.glide_speed = v1; state.needs_save = true end
-                if reaper.ImGui_IsItemClicked(ctx, 1) then state.glide_speed = 0.25; state.needs_save = true end
+                DrawPadSliders(ctx, state, columns)
 
-                local avail_w = reaper.ImGui_GetContentRegionAvail(ctx)
-                local spacing = 8
-                local item_w = (avail_w - (spacing * 2)) / 3 
-
-                reaper.ImGui_SetNextItemWidth(ctx, item_w)
-                local c2, v2 = reaper.ImGui_SliderDouble(ctx, "##orbit_r", state.orbit_radius or 0.0, 0.0, 0.3, "Radius: %.2f")
-                if c2 then state.orbit_radius = v2; state.needs_save = true end
-                if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_radius = 0.0; state.needs_save = true end
-
-                reaper.ImGui_SameLine(ctx)
-
-                reaper.ImGui_SetNextItemWidth(ctx, item_w)
-                local c3, v3 = reaper.ImGui_SliderDouble(ctx, "##orbit_s", state.orbit_speed or 0.4, -1.0, 1.0, "Speed: %.2f")
-                if c3 then state.orbit_speed = v3; state.needs_save = true end
-                if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_speed = 0.4; state.needs_save = true end
-
-                reaper.ImGui_SameLine(ctx)
-
-                reaper.ImGui_SetNextItemWidth(ctx, item_w)
-                local c4, v4 = reaper.ImGui_SliderDouble(ctx, "##orbit_f", state.orbit_flatten or 0.0, 0.0, 1.0, "Shape: %.2f")
-                if c4 then state.orbit_flatten = v4; state.needs_save = true end
-                if reaper.ImGui_IsItemClicked(ctx, 1) then state.orbit_flatten = 0.0; state.needs_save = true end
-
-                reaper.ImGui_Spacing(ctx)
-                reaper.ImGui_Separator(ctx)
-                
                 local pad_avail_w, pad_avail_h = reaper.ImGui_GetContentRegionAvail(ctx)
-                local pad_w = math.max(50, pad_avail_w - 20)
-                local pad_h = math.max(50, pad_avail_h - 20)
+                local pad_w = math.max(1, pad_avail_w - 12)
+                local pad_h = math.max(1, pad_avail_h - 12)
                 
-                reaper.ImGui_SetCursorPos(ctx, (pad_avail_w - pad_w) * 0.5, reaper.ImGui_GetCursorPosY(ctx) + (pad_avail_h - pad_h) * 0.5)
+                reaper.ImGui_SetCursorPos(ctx, reaper.ImGui_GetCursorPosX(ctx) + (pad_avail_w - pad_w) * 0.5, reaper.ImGui_GetCursorPosY(ctx) + (pad_avail_h - pad_h) * 0.5)
                 local p_x, p_y = reaper.ImGui_GetCursorScreenPos(ctx)
                 local draw_list = reaper.ImGui_GetWindowDrawList(ctx)
                 
@@ -575,6 +642,7 @@ function Loop()
                 local actor_y = p_y + ((1 - state.y_final) * pad_h)
                 
                 local accent_dot_col = GetColor("accent")
+                DrawComet(state, draw_list, p_x, p_y, pad_w, pad_h, accent_dot_col)
                 reaper.ImGui_DrawList_AddCircleFilled(draw_list, guide_x, guide_y, dot_radius, 0xEEEEEEFF)
                 reaper.ImGui_DrawList_AddCircleFilled(draw_list, actor_x, actor_y, dot_radius, accent_dot_col)
                 
@@ -592,9 +660,9 @@ function Loop()
                 local _, delta_y = reaper.ImGui_GetMouseDelta(ctx)
                 local new_top_h = top_area_h + delta_y
                 
-                new_top_h = math.max(150, math.min(new_top_h, avail_h - 100))
+                new_top_h = math.max(min_top, math.min(new_top_h, available - splitter_space - min_bottom))
                 
-                state.list_height = avail_h - new_top_h - splitter_space
+                state.list_height = available - new_top_h - splitter_space
                 layout_changed = true
             end
             
@@ -608,13 +676,11 @@ function Loop()
             
             reaper.ImGui_PopStyleColor(ctx, 3)
             reaper.ImGui_PopStyleVar(ctx)
-            reaper.ImGui_Spacing(ctx)
-            
-            PushText(ctx, "accent")
-            reaper.ImGui_SeparatorText(ctx, 'Macro Mapping')
-            PopText(ctx)
-            
-            if reaper.ImGui_BeginChild(ctx, "ListRegion", 0, 0) then
+
+            if reaper.ImGui_BeginChild(ctx, "ListRegion", 0, list_height) then
+                PushText(ctx, "accent")
+                reaper.ImGui_SeparatorText(ctx, 'Macro Mapping')
+                PopText(ctx)
                 reaper.ImGui_AlignTextToFramePadding(ctx)
                 DrawMacroMapList(ctx, state, "X", state.x_maps, 1)
                 reaper.ImGui_Separator(ctx)
@@ -651,8 +717,8 @@ function Loop()
         elseif fallback_font then
             reaper.ImGui_PopFont(ctx)
         end
+        reaper.ImGui_End(ctx)
     end
-    reaper.ImGui_End(ctx)
     
     if style_pop_count and style_pop_count > 0 then
         reaper.ImGui_PopStyleVar(ctx, style_pop_count)

@@ -1,11 +1,7 @@
 -- @description JKK Profiler
--- @version 1.1.0
+-- @version 1.1.1
 -- @changelog
---   Rebuilt as a universal profiler: tracks every JKK script that has a
---   persistent window or background loop (not just a fixed few), shows each
---   one's CPU % of total system capacity and % of REAPER's own CPU usage, and
---   drops the earlier avg/peak/calls/RAM columns in favor of just those two.
---   Smaller, fixed-size window with a "Total (all JKK)" summary row.
+--   Remove the standalone Color Palette entry from the monitored tools list.
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua
@@ -67,7 +63,6 @@ local runtime_scripts={
  {'JKK_Variator','JKK Variator','JKK_Variator.lua'},
  {'JKK_XYPad','JKK XY Pad','JKK_XYPad.lua'},
  {'JKK_Loopmaker','JKK Loopmaker','JKK_Loopmaker.lua'},
- {'JKK_ColorPalette','JKK Color Palette','JKK_ColorPalette.lua'},
  {'JKK_Startup','JKK Startup','JKK_Startup.lua'},
  {'JKK_Actions_SyncSnap','JKK Actions · Sync Snap','JKK_Actions_Sync Snap.lua'},
  {'JKK_Theme','JKK Theme','JKK_Theme.lua'},

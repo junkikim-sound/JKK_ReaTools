@@ -1,12 +1,16 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.1.0
 -- @changelog
---   Add a JKK Profiler launcher button to the toolbar (next to Visualizer) and its icon.
---   Update TrackTool controller
+--   Add a resizable vertical panel layout, a compact toolbar, and a separate settings window.
+--   Keep color controls in the integrated Color panel and remove the standalone launcher.
+--   Install Split Dyn, Split & Takes, and Split Grid as separate Main actions.
+--   Refine ItemTool controls and add options for update notifications.
 -- @provides
---   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ColorPalette.png
+--   [main] Actions/JKK_ReaTools_Split Dyn.lua
+--   [main] Actions/JKK_ReaTools_Split & Takes.lua
+--   [main] Actions/JKK_ReaTools_Split Grid.lua
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Home.png
 --   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
@@ -66,34 +70,17 @@ local WindowChrome = dofile(jkk_shared_dir .. 'JKK_WindowChrome.lua')
 
 local update_banner_dismissed = false
 
-local function DrawUpdateToolbarNotice(ctx, height)
-    if update_banner_dismissed then return false end
-    local updates = rawget(_G, 'JKK_UpdateNotice')
-    local notice = updates and updates.notice('reatools')
-    if not notice then return false end
-
-    local label = 'Update available - v' .. notice.latest
-    local close_width = height
-    local body_width = RPR.ImGui_CalcTextSize(ctx, label) + 22
-    local width = body_width + 2 + close_width
+local function DrawUpdateToolbarNotice(ctx, height, updates, notice)
     local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
-    local clicked = RPR.ImGui_InvisibleButton(ctx, '##JKK_UpdateBanner', body_width, height)
+    local clicked = RPR.ImGui_InvisibleButton(ctx, '##JKK_UpdateBanner', height, height)
     local hovered = RPR.ImGui_IsItemHovered(ctx)
     local dl = RPR.ImGui_GetWindowDrawList(ctx)
-    RPR.ImGui_DrawList_AddRectFilled(dl, x, y, x + width, y + height,
-        hovered and 0xED54542C or 0xED545418, 3)
-    RPR.ImGui_DrawList_AddCircleFilled(dl, x + 8, y + height * 0.5, 2.5, 0xED5454FF)
-    RPR.ImGui_DrawList_PushClipRect(dl, x + 17, y, x + body_width - 3, y + height, true)
-    RPR.ImGui_DrawList_AddText(dl, x + 17, y + (height - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5,
-        RPR.ImGui_GetStyleColor(ctx, RPR.ImGui_Col_Text()), label)
-    RPR.ImGui_DrawList_PopClipRect(dl)
-    if hovered then WindowChrome.update_tooltip(ctx, notice) end
-    if clicked and updates and updates.open then updates.open() end
-    RPR.ImGui_SameLine(ctx, 0, 2)
-    if WindowChrome.close_button(ctx, '##JKK_UpdateBannerClose', close_width, height) then
-        update_banner_dismissed = true -- This window session only.
+    RPR.ImGui_DrawList_AddCircleFilled(dl, x + height * 0.5, y + height * 0.5, math.max(1, height * 0.16), 0xED5454FF)
+    if hovered then
+        WindowChrome.update_tooltip(ctx, notice)
+        if RPR.ImGui_IsMouseClicked(ctx, 1) then update_banner_dismissed = true end
     end
-    return true
+    if clicked and updates.open then updates.open() end
 end
 
 -- 토글 액션: 실행 중에는 액션 State가 On, 다시 실행하면 창이 닫힘 (다중 인스턴스 방지)
@@ -112,7 +99,7 @@ local PANEL_DEFAULT_WIDTHS = {
     B = 450, -- Controller
     C = 550, -- Rename / Take
     D = 550, -- Item Tools (items only)
-    E = 500  -- Color
+    E = 500, -- Color
 }
 
 local PANEL_MIN_WIDTHS = {
@@ -120,12 +107,11 @@ local PANEL_MIN_WIDTHS = {
     B = 280, -- Controller
     C = 428, -- Rename / Take
     D = 325, -- Item Tools
-    E = 450  -- Color
+    E = 450, -- Color
 }
 
 local SPLITTER_WIDTH = 9
-local WINDOW_MIN_WIDTH = 200
-local WINDOW_MIN_HEIGHT = 150
+local PANEL_VERTICAL_HEIGHTS = { A = 145, B = 290, C = 315, D = 375, E = 265 }
 
 ---------------------------------------------------------
 -- USER CONFIG: UI ZOOM
@@ -157,6 +143,7 @@ local ui_zoom = {
     follow_height = LoadZoomSetting("fit_height", UI_ZOOM_DEFAULTS.follow_height),
     size = LoadZoomSetting("size", UI_ZOOM_DEFAULTS.size)
 }
+local layout = {vertical = RPR.GetExtState("JKK_ReaTools", "vertical_layout") == "1"}
 
 local function SaveZoomSettings()
     RPR.SetExtState(zoom_state_section, "auto", ui_zoom.auto and "1" or "0", true)
@@ -175,13 +162,14 @@ local function UpdateUIScale(window_width, window_height, needed_width)
     local auto_factor = 1.0
     if ui_zoom.auto then
         auto_factor = window_width / math.max(1, needed_width or DESIGN_WINDOW_WIDTH)
-        if ui_zoom.follow_height then
+        if ui_zoom.follow_height and not layout.vertical then
             auto_factor = math.min(auto_factor, window_height / DESIGN_CONTENT_HEIGHT)
         end
         auto_factor = math.max(UI_SCALE_AUTO_MIN, auto_factor)
     end
 
     local raw = auto_factor * ui_zoom.size
+    if layout.vertical then raw = math.min(raw, window_width / needed_width) end
     raw = math.max(UI_SCALE_MIN, math.min(UI_SCALE_MAX, raw))
 
     ui_font_size = math.max(6, math.floor(BASE_FONT_SIZE * raw * 2 + 0.5) / 2)
@@ -194,6 +182,10 @@ end
 local lower_block_heights = {}
 
 function JKK_DrawLowerBlock(draw_ctx, id, draw_fn)
+    if layout.vertical then
+        RPR.ImGui_Separator(draw_ctx)
+        return draw_fn()
+    end
     local _, gap = RPR.ImGui_GetStyleVar(draw_ctx, RPR.ImGui_StyleVar_ItemSpacing())
     gap = gap or S(6)
     local line_gap = math.ceil(gap)
@@ -345,10 +337,6 @@ LoadProjectNote()
 ---------------------------------------------------------
 local current_mode = "None"
 local mode_focus_active = false
-local focus_mouse_down = false
-local focus_mouse_released = false
-local latest_selection_signature = nil
-
 local function IsCurrentModeActive()
     if not sel_mgr then return false end
     local _, active = sel_mgr.GetMode()
@@ -362,308 +350,8 @@ local function UpdateFocusMode(is_window_focused)
         return current_mode
     end
 
-    local prev_down = focus_mouse_down
     current_mode, mode_focus_active = sel_mgr.Update(is_window_focused)
-    focus_mouse_down = sel_mgr.IsMouseDown()
-    focus_mouse_released = prev_down and not focus_mouse_down
-
-    local items = sel_mgr.GetSelectedItems()
-    local tracks = sel_mgr.GetSelectedTracks()
-    local regions, markers = sel_mgr.GetSelectedRegionMarkers()
-    local ts_start, ts_end = RPR.GetSet_LoopTimeRange(false, false, 0, 0, false)
-    local top_only_flag = RPR.GetExtState("JKK_Renamer_Shared", "top_level_only")
-    if top_only_flag == "" then
-        top_only_flag = RPR.GetExtState("JKK_SmartBatchRenamer", "top_level_only")
-    end
-
-    latest_selection_signature = table.concat({
-        current_mode,
-        tostring(mode_focus_active),
-        tostring(#items), tostring(items[1]),
-        tostring(#tracks), tostring(tracks[1]),
-        tostring(#regions), tostring(#markers),
-        tostring(ts_start), tostring(ts_end),
-        tostring(top_only_flag)
-    }, "|")
-
     return current_mode
-end
-
----------------------------------------------------------
--- Top-Level Rename Count Helper
----------------------------------------------------------
-local function CountTopLevelTargets(mode, list)
-    if not list or #list == 0 then return 0 end
-
-    -- RenamerLite가 최신 계산 결과를 노출하고 있으면 우선 사용
-    if renamer_lite_module and type(renamer_lite_module.status_info) == "table" then
-        local info = renamer_lite_module.status_info
-        if info.mode == mode and info.total_count == #list then
-            return info.top_level_only, info.rename_count
-        end
-    end
-
-    -- 폴백: 직접 최상위(Top-Level) 개수 계산
-    local top_only = (RPR.GetExtState("JKK_Renamer_Shared", "top_level_only") == "1")
-        or (RPR.GetExtState("JKK_SmartBatchRenamer", "top_level_only") == "1")
-    if not top_only then
-        return false, #list
-    end
-
-    local selected_tracks = {}
-    local item_tracks = {}
-    for i, ptr in ipairs(list) do
-        local tr = (mode == "Item") and RPR.GetMediaItem_Track(ptr) or ptr
-        item_tracks[i] = tr
-        if tr then selected_tracks[tr] = true end
-    end
-
-    local top_count = 0
-    for i = 1, #list do
-        local parent = item_tracks[i] and RPR.GetParentTrack(item_tracks[i])
-        local has_selected_parent = false
-        while parent do
-            if selected_tracks[parent] then
-                has_selected_parent = true
-                break
-            end
-            parent = RPR.GetParentTrack(parent)
-        end
-        if not has_selected_parent then
-            top_count = top_count + 1
-        end
-    end
-
-    return true, top_count
-end
-
----------------------------------------------------------
--- Selection Status Formatting & Display
----------------------------------------------------------
-local function GetTargetTypeStr(target_type, pointer)
-    if target_type == "Item" then
-        local track = RPR.GetMediaItem_Track(pointer)
-        if track and RPR.GetMediaTrackInfo_Value(track, "I_FOLDERDEPTH") == 1 then
-            return "Folder Item"
-        end
-        local take = RPR.GetActiveTake(pointer)
-        if take then
-            if RPR.TakeIsMIDI(take) then return "MIDI Item" end
-            return "Audio Item"
-        end
-        return "Item"
-    elseif target_type == "Track" then
-        local depth = RPR.GetMediaTrackInfo_Value(pointer, "I_FOLDERDEPTH")
-        local parent = RPR.GetParentTrack(pointer)
-        if depth == 1 then return "Folder Track" end
-        if parent then return "Child Track" end
-        return "Track"
-    end
-    return target_type or "Unknown"
-end
-
-local function GetFirstItemName(item)
-    if not item then return "Unnamed Item" end
-    local take = RPR.GetActiveTake(item)
-    if take then
-        local retval, name = RPR.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
-        if retval and name and name ~= "" then return name end
-        if RPR.GetTakeName then
-            name = RPR.GetTakeName(take)
-            if name and name ~= "" then return name end
-        end
-    end
-    return "Unnamed Item"
-end
-
-local function GetFirstTrackName(track)
-    if not track then return "Unnamed Track" end
-    local _, name = RPR.GetTrackName(track)
-    if name and name ~= "" then return name end
-    return "Unnamed Track"
-end
-
-local STATUS_NAMES_MAX_BYTES = 2000
-
-local function GetTargetNamesStr(mode)
-    if not sel_mgr then return "" end
-    local names, total_bytes, truncated = {}, 0, false
-    local list = (mode == "Item") and sel_mgr.GetSelectedItems() or sel_mgr.GetSelectedTracks()
-    local get_name = (mode == "Item") and GetFirstItemName or GetFirstTrackName
-
-    for i, ptr in ipairs(list) do
-        local name = get_name(ptr)
-        names[#names + 1] = name
-        total_bytes = total_bytes + #name + 2
-        if total_bytes > STATUS_NAMES_MAX_BYTES and i < #list then
-            truncated = true
-            break
-        end
-    end
-    local text = table.concat(names, ", ")
-    if truncated then text = text .. ", ..." end
-    return text
-end
-
-local function CaptureSelectionStatus()
-    if not sel_mgr or not IsCurrentModeActive() then
-        return "No Selection"
-    end
-
-    if current_mode == "Item" then
-        local items = sel_mgr.GetSelectedItems()
-        if #items > 0 then
-            local item_type = GetTargetTypeStr("Item", items[1])
-            local names_str = GetTargetNamesStr("Item")
-            local top_only, rename_count = CountTopLevelTargets("Item", items)
-            local rename_tag = (top_only and rename_count ~= #items)
-                and string.format(" [Rename: %02d]", rename_count)
-                or ""
-            return string.format("Selected %02d Items%s (%s: ", #items, rename_tag, item_type), names_str, ")"
-        end
-    elseif current_mode == "Track" then
-        local tracks = sel_mgr.GetSelectedTracks()
-        if #tracks > 0 then
-            local track_type = GetTargetTypeStr("Track", tracks[1])
-            local names_str = GetTargetNamesStr("Track")
-            local top_only, rename_count = CountTopLevelTargets("Track", tracks)
-            local rename_tag = (top_only and rename_count ~= #tracks)
-                and string.format(" [Rename: %02d]", rename_count)
-                or ""
-            return string.format("Selected %02d Tracks%s (%s: ", #tracks, rename_tag, track_type), names_str, ")"
-        end
-    elseif current_mode == "Region/Marker" then
-        local regions, markers = sel_mgr.GetSelectedRegionMarkers()
-        if #regions == 0 and #markers == 0 and sel_mgr.GetTimeSelectionRegionMarkers then
-            regions, markers = sel_mgr.GetTimeSelectionRegionMarkers()
-        end
-        local total = #regions + #markers
-        if total > 0 then
-            local kind = (#regions > 0 and #markers > 0) and "Regions/Markers"
-                or ((#regions > 0) and "Regions" or "Markers")
-            local names = {}
-            for _, r in ipairs(regions) do names[#names + 1] = (r.name ~= "" and r.name or "Unnamed") end
-            for _, m in ipairs(markers) do names[#names + 1] = (m.name ~= "" and m.name or "Unnamed") end
-            return string.format("Selected %02d %s (", total, kind), table.concat(names, ", "), ")"
-        end
-        local ts_start, ts_end = RPR.GetSet_LoopTimeRange(false, false, 0, 0, false)
-        if ts_end > ts_start then return "Timeline (Time Selection)" end
-        return "Timeline"
-    end
-
-    return "No Selection"
-end
-
-local function FitTextToWidth(text, max_width)
-    max_width = math.max(1, max_width or 1)
-    local text_width = select(1, RPR.ImGui_CalcTextSize(ctx, text))
-    if text_width <= max_width then return text end
-
-    local ellipsis = "..."
-    local ellipsis_width = select(1, RPR.ImGui_CalcTextSize(ctx, ellipsis))
-    if ellipsis_width >= max_width then return ellipsis end
-
-    local ok, char_count = pcall(utf8.len, text)
-    if not ok or not char_count then
-        local candidate = text
-        while #candidate > 0 do
-            candidate = candidate:sub(1, -2)
-            if select(1, RPR.ImGui_CalcTextSize(ctx, candidate .. ellipsis)) <= max_width then
-                return candidate .. ellipsis
-            end
-        end
-        return ellipsis
-    end
-
-    local low, high, best = 0, char_count - 1, ellipsis
-    while low <= high do
-        local count = (low + high) // 2
-        local byte_end = (count == 0) and 0 or (utf8.offset(text, count + 1) or (#text + 1)) - 1
-        local candidate = text:sub(1, byte_end) .. ellipsis
-        if select(1, RPR.ImGui_CalcTextSize(ctx, candidate)) <= max_width then
-            best = candidate
-            low = count + 1
-        else
-            high = count - 1
-        end
-    end
-    return best
-end
-
-local selection_status_cache = nil
-local committed_status_signature = nil
-local pending_status_since = nil
-local STATUS_RELEASE_FALLBACK_DELAY = 0.12
-
-local function UpdateSelectionStatusCache()
-    local live_prefix, live_name, live_suffix = CaptureSelectionStatus()
-    local live_signature = table.concat({
-        latest_selection_signature or "",
-        live_prefix or "",
-        live_name or "",
-        live_suffix or ""
-    }, "\30")
-
-    local now = RPR.time_precise and RPR.time_precise() or os.clock()
-
-    if selection_status_cache == nil then
-        selection_status_cache = { live_prefix, live_name, live_suffix }
-        committed_status_signature = live_signature
-        pending_status_since = nil
-        return
-    end
-
-    if live_signature ~= committed_status_signature and not pending_status_since then
-        pending_status_since = now
-    end
-
-    if pending_status_since then
-        local release_confirmed = focus_mouse_released
-        local click_was_missed = not focus_mouse_down
-            and (now - pending_status_since) >= STATUS_RELEASE_FALLBACK_DELAY
-
-        if release_confirmed or click_was_missed then
-            selection_status_cache = { live_prefix, live_name, live_suffix }
-            committed_status_signature = live_signature
-            pending_status_since = nil
-        end
-    end
-end
-
-local function BuildSelectionStatus()
-    if selection_status_cache then
-        return selection_status_cache[1], selection_status_cache[2], selection_status_cache[3]
-    end
-    return CaptureSelectionStatus()
-end
-
-local function DrawSelectionStatus(max_width)
-    local prefix, selected_name, suffix = BuildSelectionStatus()
-    local available_width = max_width or select(1, RPR.ImGui_GetContentRegionAvail(ctx))
-    local safe_width = math.max(1, available_width - (max_width and 0 or S(200)))
-
-    Theme.PushText(ctx, "status")
-    local text
-    if selected_name == nil then
-        text = FitTextToWidth(prefix, available_width)
-    else
-        local prefix_width = select(1, RPR.ImGui_CalcTextSize(ctx, prefix))
-        local suffix_width = select(1, RPR.ImGui_CalcTextSize(ctx, suffix))
-        local name_max_width = safe_width - prefix_width - suffix_width
-
-        if name_max_width <= 1 then
-            text = FitTextToWidth(prefix .. selected_name .. suffix, available_width)
-        else
-            selected_name = FitTextToWidth(selected_name, name_max_width)
-            text = prefix .. selected_name .. suffix
-        end
-    end
-    -- Draw one text item so ImGui's SameLine baseline handling cannot shift
-    -- the selected-name portion relative to the surrounding status text.
-    local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
-    local color = RPR.ImGui_GetColor(ctx, RPR.ImGui_Col_Text())
-    RPR.ImGui_DrawList_AddText(RPR.ImGui_GetWindowDrawList(ctx), x, y, color, text)
-    Theme.PopText(ctx)
 end
 
 ---------------------------------------------------------
@@ -671,6 +359,7 @@ end
 ---------------------------------------------------------
 local panel_state_section = "JKK_ReaTools_Panels"
 local panel_width_state_section = "JKK_ReaTools_PanelWidths"
+local panel_height_state_section = "JKK_ReaTools_PanelHeights"
 local panel_ids = { "A", "B", "C", "D", "E" }
 
 local panel_titles = {
@@ -678,7 +367,7 @@ local panel_titles = {
     B = "Controller",
     C = "Rename / Take",
     D = "Item Tools",
-    E = "Color"
+    E = "Color",
 }
 
 local PANEL_DEFAULT_VISIBLE = { A = true, B = true, C = true, D = true, E = true }
@@ -738,6 +427,11 @@ local function LoadPanelOrder()
 end
 
 local panel_order = LoadPanelOrder()
+local panel_heights = {}
+for _, id in ipairs(panel_ids) do
+    local saved = tonumber(RPR.GetExtState(panel_height_state_section, id))
+    panel_heights[id] = math.max(1, saved or PANEL_VERTICAL_HEIGHTS[id])
+end
 
 local function SavePanelOrder()
     RPR.SetExtState(panel_state_section, "order", table.concat(panel_order, ","), true)
@@ -762,6 +456,8 @@ local function ResetLayout()
     SavePanelOrder()
     for _, id in ipairs(panel_ids) do
         panel_base_widths[id] = PANEL_DEFAULT_WIDTHS[id]
+        panel_heights[id] = PANEL_VERTICAL_HEIGHTS[id]
+        RPR.DeleteExtState(panel_height_state_section, id, true)
         panel_visible[id] = PANEL_DEFAULT_VISIBLE[id]
     end
     SavePanelBaseWidths()
@@ -785,7 +481,7 @@ local function ComputePanelWidths(ids, total_width)
         sum = sum + widths[id]
     end
     local fill = (sum > 0) and (total_width / sum) or 1
-    for _, id in ipairs(ids) do widths[id] = math.floor(widths[id] * fill) end
+    for _, id in ipairs(ids) do widths[id] = math.max(1, math.floor(widths[id] * fill)) end
     return widths, fill
 end
 
@@ -804,6 +500,26 @@ local function GetDesignWidth()
     if count == 0 then return DESIGN_WINDOW_WIDTH end
     design_width_cache = sum + SPLITTER_WIDTH * (count - 1) + 20
     return design_width_cache
+end
+
+local function GetWindowBounds()
+    local width, widest, tallest, total_height, count = 0, 0, 0, 0, 0
+    for _, id in ipairs(GetVisiblePanelIds()) do
+        width = width + PANEL_MIN_WIDTHS[id]
+        widest = math.max(widest, PANEL_MIN_WIDTHS[id])
+        tallest = math.max(tallest, PANEL_VERTICAL_HEIGHTS[id])
+        total_height = total_height + PANEL_VERTICAL_HEIGHTS[id]
+        count = count + 1
+    end
+    local vertical_width = math.max(300, widest + 48)
+    if layout.vertical then
+        local min_height = math.min(540, 102 + math.ceil(total_height * 0.48)) + count * 12
+        return vertical_width, math.max(150, min_height), vertical_width
+    end
+    local min_scale = math.min(1, math.max(0.7, ui_zoom.size))
+    local min_width = math.ceil(width * min_scale + SPLITTER_WIDTH * math.max(0, count - 1) + 32)
+    local min_height = math.ceil(tallest * min_scale + 74 + count * 8)
+    return math.max(340, min_width), math.ceil(math.max(150, min_height) * 0.5)
 end
 
 local pending_panel_swap = nil
@@ -958,13 +674,14 @@ end
 ---------------------------------------------------------
 -- Settings Popup & Top Bar
 ---------------------------------------------------------
-local SETTINGS_POPUP_ID = "##JKK_ReaTools_Settings"
+local settings = {open = false, focus = false}
 local OpenProjectDirectory
 local settings_drag_scale
 local settings_zoom_dirty = false
 
-local function DrawSettingsPopup()
-    if not RPR.ImGui_IsPopupOpen(ctx, SETTINGS_POPUP_ID) then
+local function DrawSettingsWindow()
+    if not settings.open then
+        settings.focused = false
         settings_drag_scale = nil
         if settings_zoom_dirty then
             SaveZoomSettings()
@@ -973,38 +690,63 @@ local function DrawSettingsPopup()
         return
     end
 
-    -- Keep the popup geometry stable while the main window previews the new scale.
-    local popup_scale = settings_drag_scale or JKK_UI_SCALE
+    local popup_scale = settings_drag_scale or 1
     local function S(value) return value * popup_scale end
     local style_count, color_count = ApplyTheme(ctx, popup_scale)
     RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing(), S(8), S(6))
-    if not RPR.ImGui_BeginPopup(ctx, SETTINGS_POPUP_ID) then
+    RPR.ImGui_SetNextWindowSizeConstraints(ctx, S(320), 0, S(320), 16384)
+    if settings.focus then
+        RPR.ImGui_SetNextWindowFocus(ctx)
+        settings.focus = false
+    end
+    local flags = WindowChrome.flags() | RPR.ImGui_WindowFlags_AlwaysAutoResize()
+        | RPR.ImGui_WindowFlags_NoResize() | RPR.ImGui_WindowFlags_NoDocking()
+        | RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse()
+    local visible, open_flag = RPR.ImGui_Begin(ctx, "JKK Settings", true, flags)
+    settings.open = open_flag
+    settings.focused = visible and RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
+    if not visible then
         RPR.ImGui_PopStyleVar(ctx, style_count + 1)
         RPR.ImGui_PopStyleColor(ctx, color_count)
         return
     end
     Theme.PushFont(ctx, popup_scale, "topbar")
+    if WindowChrome.header(ctx, "JKK Settings", "settings") then settings.open = false end
 
     -- 1. Selection & Range Detection
     RPR.ImGui_TextDisabled(ctx, T("Selection & Range Detection"))
 
     local range_mode_items = { "Ignore", "Regions / Markers", "Items in Range" }
+    local function DrawRangeMode(id, mode, set_mode)
+        local width, height = S(155), RPR.ImGui_GetFrameHeight(ctx)
+        local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
+        local preview = range_mode_items[mode + 1] or range_mode_items[1]
+        local tw, th = RPR.ImGui_CalcTextSize(ctx, preview)
+        local dl = RPR.ImGui_GetWindowDrawList(ctx)
+        local color = RPR.ImGui_GetStyleColor(ctx, RPR.ImGui_Col_Text())
+        RPR.ImGui_SetNextItemWidth(ctx, width)
+        RPR.ImGui_SetNextWindowSizeConstraints(ctx, 0, S(80), 16384, 16384)
+        local expanded = RPR.ImGui_BeginCombo(ctx, id, "", RPR.ImGui_ComboFlags_HeightLarge())
+        local field_width = width - height
+        RPR.ImGui_DrawList_PushClipRect(dl, x, y, x + field_width, y + height, true)
+        RPR.ImGui_DrawList_AddText(dl, x + math.max(0, (field_width - tw) * 0.5), y + (height - th) * 0.5, color, preview)
+        RPR.ImGui_DrawList_PopClipRect(dl)
+        if expanded then
+            RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_SelectableTextAlign(), 0.5, 0.5)
+            for index, label in ipairs(range_mode_items) do
+                if RPR.ImGui_Selectable(ctx, label, mode == index - 1) and set_mode then set_mode(index - 1) end
+                if mode == index - 1 then RPR.ImGui_SetItemDefaultFocus(ctx) end
+            end
+            RPR.ImGui_PopStyleVar(ctx, 1)
+            RPR.ImGui_EndCombo(ctx)
+        end
+    end
 
     RPR.ImGui_AlignTextToFramePadding(ctx)
     RPR.ImGui_Text(ctx, "Time Selection")
     RPR.ImGui_SameLine(ctx, S(115))
-    RPR.ImGui_SetNextItemWidth(ctx, S(155))
     local ts_mode = sel_mgr and sel_mgr.GetTimeSelectionMode() or 1
-    RPR.ImGui_SetNextWindowSizeConstraints(ctx, 0, S(80), 16384, 16384)
-    if RPR.ImGui_BeginCombo(ctx, "##TimeSelDetectMode", range_mode_items[ts_mode + 1] or "Ignore", RPR.ImGui_ComboFlags_HeightLarge()) then
-        for i, label in ipairs(range_mode_items) do
-            local idx = i - 1
-            if RPR.ImGui_Selectable(ctx, label, ts_mode == idx) and sel_mgr then
-                sel_mgr.SetTimeSelectionMode(idx)
-            end
-        end
-        RPR.ImGui_EndCombo(ctx)
-    end
+    DrawRangeMode("##TimeSelDetectMode", ts_mode, sel_mgr and sel_mgr.SetTimeSelectionMode)
     if RPR.ImGui_IsItemHovered(ctx) then
         RPR.ImGui_SetTooltip(ctx, T("Choose what to target when Time Selection changes:\n- Ignore: Do not change target mode\n- Regions / Markers: Target regions & markers inside range\n- Items in Range: Auto-select media items overlapping range"))
     end
@@ -1012,18 +754,8 @@ local function DrawSettingsPopup()
     RPR.ImGui_AlignTextToFramePadding(ctx)
     RPR.ImGui_Text(ctx, "Loop Points")
     RPR.ImGui_SameLine(ctx, S(115))
-    RPR.ImGui_SetNextItemWidth(ctx, S(155))
     local loop_mode = sel_mgr and sel_mgr.GetLoopPointsMode() or 0
-    RPR.ImGui_SetNextWindowSizeConstraints(ctx, 0, S(80), 16384, 16384)
-    if RPR.ImGui_BeginCombo(ctx, "##LoopPointsDetectMode", range_mode_items[loop_mode + 1] or "Ignore", RPR.ImGui_ComboFlags_HeightLarge()) then
-        for i, label in ipairs(range_mode_items) do
-            local idx = i - 1
-            if RPR.ImGui_Selectable(ctx, label, loop_mode == idx) and sel_mgr then
-                sel_mgr.SetLoopPointsMode(idx)
-            end
-        end
-        RPR.ImGui_EndCombo(ctx)
-    end
+    DrawRangeMode("##LoopPointsDetectMode", loop_mode, sel_mgr and sel_mgr.SetLoopPointsMode)
     if RPR.ImGui_IsItemHovered(ctx) then
         RPR.ImGui_SetTooltip(ctx, T("Choose what to target when Loop Points change:\n- Ignore: Do not change target mode\n- Regions / Markers: Target regions & markers inside loop\n- Items in Range: Auto-select media items overlapping loop"))
     end
@@ -1058,6 +790,11 @@ local function DrawSettingsPopup()
     if RPR.ImGui_Button(ctx, "Reset Layout", S(110), 0) then
         ResetLayout()
     end
+    local layout_changed, vertical = RPR.ImGui_Checkbox(ctx, "Vertical layout", layout.vertical)
+    if layout_changed then
+        layout.vertical = vertical
+        RPR.SetExtState("JKK_ReaTools", "vertical_layout", vertical and "1" or "0", true)
+    end
 
     -- 3. UI Zoom
     RPR.ImGui_Spacing(ctx)
@@ -1070,14 +807,14 @@ local function DrawSettingsPopup()
         SaveZoomSettings()
     end
 
-    if ui_zoom.auto then
-        RPR.ImGui_SameLine(ctx, S(145))
-        local height_changed, new_height = RPR.ImGui_Checkbox(ctx, "Fit Height", ui_zoom.follow_height)
-        if height_changed then
-            ui_zoom.follow_height = new_height
-            SaveZoomSettings()
-        end
+    RPR.ImGui_SameLine(ctx, S(145))
+    RPR.ImGui_BeginDisabled(ctx, not ui_zoom.auto or layout.vertical)
+    local height_changed, new_height = RPR.ImGui_Checkbox(ctx, "Fit Height", ui_zoom.follow_height)
+    if height_changed then
+        ui_zoom.follow_height = new_height
+        SaveZoomSettings()
     end
+    RPR.ImGui_EndDisabled(ctx)
 
     RPR.ImGui_AlignTextToFramePadding(ctx)
     RPR.ImGui_Text(ctx, "Scale")
@@ -1099,6 +836,27 @@ local function DrawSettingsPopup()
         ui_zoom.follow_height = UI_ZOOM_DEFAULTS.follow_height
         ui_zoom.size = UI_ZOOM_DEFAULTS.size
         SaveZoomSettings()
+    end
+
+    local updates = rawget(_G, 'JKK_UpdateNotice')
+    if updates and updates.mode and updates.set_mode then
+        RPR.ImGui_Separator(ctx)
+        RPR.ImGui_TextDisabled(ctx, "Update notifications")
+        local mode = updates.mode()
+        if RPR.ImGui_RadioButton(ctx, "Red dot", mode == "dot") then updates.set_mode("dot"); mode = "dot" end
+        if RPR.ImGui_RadioButton(ctx, "Window on REAPER startup", mode == "startup") then
+            updates.set_mode("startup")
+            mode = "startup"
+        end
+        if mode == "startup" then
+            RPR.ImGui_SameLine(ctx, 0, S(12))
+            if RPR.ImGui_Button(ctx, "Open JKK Startup") then
+                local startup = dofile(jkk_shared_dir .. "JKK_Startup_Core.lua")
+                local command = startup.script_command(RPR, "JKK_Shared/JKK_Startup.lua")
+                if command > 0 then RPR.Main_OnCommand(command, 0) end
+            end
+        end
+        if RPR.ImGui_RadioButton(ctx, "Off", mode == "off") then updates.set_mode("off") end
     end
 
     -- 4. Language (shared with every JKK script via ExtState JKK_ReaTools/language)
@@ -1136,7 +894,7 @@ local function DrawSettingsPopup()
     end
 
     Theme.PopFont(ctx)
-    RPR.ImGui_EndPopup(ctx)
+    RPR.ImGui_End(ctx)
     RPR.ImGui_PopStyleVar(ctx, style_count + 1)
     RPR.ImGui_PopStyleColor(ctx, color_count)
 end
@@ -1173,18 +931,30 @@ OpenProjectDirectory = function()
 end
 
 local function DrawTopBar(docked)
-    -- Measure the Controller slider height before pushing the top bar font.
-    local bar_h = math.floor(RPR.ImGui_GetFrameHeight(ctx) + 0.5)
-    local icon_h = bar_h + 2
-    local icon_offset_y = docked and 0 or S(2)
+    local icon_h = math.max(1, math.floor(RPR.ImGui_GetFrameHeight(ctx) + 0.5) + 2)
+    local icon_offset_y = 0
     local row_x = RPR.ImGui_GetCursorPosX(ctx)
     local row_y = RPR.ImGui_GetCursorPosY(ctx)
     local row_w = select(1, RPR.ImGui_GetContentRegionAvail(ctx))
     local screen_x, screen_y = RPR.ImGui_GetCursorScreenPos(ctx)
-    local launcher_w = launcher and launcher.Width(ctx, icon_h) or 0
+    local updates = rawget(_G, 'JKK_UpdateNotice')
+    local notice = docked and not update_banner_dismissed and updates and updates.notice('reatools')
+    local gap, launcher_w
+    local function icon_width(icon)
+        return launcher and launcher.IconWidth(ctx, icon, icon_h) or icon_h
+    end
+    while true do
+        gap = math.max(1, math.floor(icon_h * 0.15))
+        local left_width = icon_width("Launcher_Note") + icon_width("Launcher_ProjectFolder")
+            + icon_width("Launcher_Setting") + 2 * gap
+        if home_startup then left_width = left_width + icon_width("Launcher_Home") + gap end
+        if notice then left_width = left_width + icon_h + gap end
+        launcher_w = launcher and launcher.Width(ctx, icon_h) or 0
+        if left_width + launcher_w + (launcher_w > 0 and gap or 0) <= row_w or icon_h <= 1 then break end
+        icon_h = icon_h - 1
+    end
 
-    Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
-    RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), S(8), 0)
+    RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_FramePadding(), 0, 0)
     -- Home / Memo / Settings use the same frameless icon button as the Search header.
     local function TopBarButton(id, icon, label, active_style)
         if launcher and launcher.IconButton then
@@ -1199,16 +969,13 @@ local function DrawTopBar(docked)
         if active_style then
             Theme.PushButton(ctx, active_style == "highlight_running" and "highlight" or active_style)
         end
-        local clicked = RPR.ImGui_Button(ctx, label .. "##" .. id, 0, bar_h)
+        local clicked = RPR.ImGui_Button(ctx, label:sub(1, 1) .. "##" .. id, icon_h, icon_h)
         if active_style then Theme.PopButton(ctx) end
-        return clicked, nil
+        return clicked, RPR.ImGui_IsItemHovered(ctx) and label or nil
     end
 
-    -- Docked windows use an inline notice; undocked windows keep the header's update dot.
     RPR.ImGui_SetCursorPos(ctx, row_x, row_y)
-    local update_drawn = docked and DrawUpdateToolbarNotice(ctx, icon_h)
     if home_startup then
-        if update_drawn then RPR.ImGui_SameLine(ctx, 0, S(4)) end
         local home_state = -1
         if home_command > 0 then
             if RPR.GetToggleCommandStateEx then
@@ -1225,7 +992,7 @@ local function DrawTopBar(docked)
         end
     end
 
-    if home_startup or update_drawn then RPR.ImGui_SameLine(ctx, 0, S(4)) end
+    if home_startup then RPR.ImGui_SameLine(ctx, 0, gap) end
     local memo_on = panel_visible.A
     local memo_clicked, memo_tip
     if launcher and launcher.IconButton then
@@ -1247,7 +1014,7 @@ local function DrawTopBar(docked)
         SavePanelVisibility()
     end
 
-    RPR.ImGui_SameLine(ctx, 0, S(4))
+    RPR.ImGui_SameLine(ctx, 0, gap)
     local project_dir_clicked, project_dir_tip
     if launcher and launcher.IconButton then
         local drew, hovered
@@ -1256,56 +1023,64 @@ local function DrawTopBar(docked)
             "Open project directory", nil, icon_offset_y)
         project_dir_tip = hovered and "Open project directory" or nil
         if not drew then
-            project_dir_clicked = RPR.ImGui_Button(ctx, "📁##JKK_OpenProjectDirectory", bar_h, bar_h)
+            project_dir_clicked = RPR.ImGui_Button(ctx, "P##JKK_OpenProjectDirectory", icon_h, icon_h)
             project_dir_tip = RPR.ImGui_IsItemHovered(ctx) and "Open project directory" or nil
         end
     else
-        project_dir_clicked = RPR.ImGui_Button(ctx, "📁##JKK_OpenProjectDirectory", bar_h, bar_h)
+        project_dir_clicked = RPR.ImGui_Button(ctx, "P##JKK_OpenProjectDirectory", icon_h, icon_h)
+        project_dir_tip = RPR.ImGui_IsItemHovered(ctx) and "Open project directory" or nil
         project_dir_tip = RPR.ImGui_IsItemHovered(ctx) and "Open project directory" or nil
     end
     if project_dir_tip then RPR.ImGui_SetTooltip(ctx, T(project_dir_tip)) end
     if project_dir_clicked then OpenProjectDirectory() end
 
-    RPR.ImGui_SameLine(ctx, 0, S(4))
-    local settings_clicked = false
-    if launcher and launcher.IconButton then
-        local drew
-        drew, settings_clicked = launcher.IconButton(
-            ctx, "##JKK_SettingsButton", "Launcher_Setting", icon_h, "Settings", nil, icon_offset_y)
-        if not drew then settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h) end
-    else
-        settings_clicked = RPR.ImGui_Button(ctx, "Settings##JKK_SettingsButton", 0, bar_h)
-    end
+    RPR.ImGui_SameLine(ctx, 0, gap)
+    local settings_clicked, settings_tip = TopBarButton("JKK_SettingsButton", "Launcher_Setting", "Settings")
+    if settings_tip then RPR.ImGui_SetTooltip(ctx, settings_tip) end
     if settings_clicked then
-        RPR.ImGui_OpenPopup(ctx, SETTINGS_POPUP_ID)
+        settings.open, settings.focus = true, true
+    end
+    if notice then
+        RPR.ImGui_SameLine(ctx, 0, gap)
+        DrawUpdateToolbarNotice(ctx, icon_h, updates, notice)
     end
     RPR.ImGui_PopStyleVar(ctx, 1)
-    DrawSettingsPopup()
-
-    -- Selection status fills the space up to the right-aligned launcher.
-    RPR.ImGui_SameLine(ctx, 0, S(10))
-    local status_x = RPR.ImGui_GetCursorPosX(ctx)
-    local launcher_x = row_x + row_w - launcher_w
-    -- Align the status text with the text buttons in the same row.
-    RPR.ImGui_SetCursorPosY(ctx,
-        row_y + math.max(0, (bar_h - RPR.ImGui_GetTextLineHeight(ctx)) * 0.5))
-    DrawSelectionStatus(math.max(1, launcher_x - status_x - S(10)))
-
     if launcher_w > 0 then
         RPR.ImGui_SameLine(ctx, 0, 0)
-        RPR.ImGui_SetCursorPosX(ctx, math.max(launcher_x, RPR.ImGui_GetCursorPosX(ctx) + S(10)))
-        RPR.ImGui_SetCursorPosY(ctx, row_y)
-        Theme.PopFont(ctx)          -- launcher letters use the base font
+        RPR.ImGui_SetCursorPos(ctx, row_x + row_w - launcher_w, row_y)
         launcher.Draw(ctx, icon_h, icon_offset_y)
-        Theme.PushFont(ctx, JKK_UI_SCALE, "topbar")
     end
-
-    Theme.PopFont(ctx)
     if docked and RPR.ImGui_IsMouseClicked(ctx, 1)
         and RPR.ImGui_IsWindowHovered(ctx)
         and not RPR.ImGui_IsAnyItemHovered(ctx)
         and RPR.ImGui_IsMouseHoveringRect(ctx, screen_x, screen_y, screen_x + row_w, screen_y + icon_h) then
         RPR.ImGui_OpenPopup(ctx, DOCK_POPUP_ID)
+    end
+end
+
+local function DrawVerticalPanelGrip(id, next_id, width, height, weight_per_pixel)
+    RPR.ImGui_InvisibleButton(ctx, "##JKK_PanelHeight_" .. id, width, height)
+    local hovered, active = RPR.ImGui_IsItemHovered(ctx), RPR.ImGui_IsItemActive(ctx)
+    if hovered or active then
+        RPR.ImGui_SetMouseCursor(ctx, RPR.ImGui_MouseCursor_ResizeNS())
+    end
+    local x1, y1 = RPR.ImGui_GetItemRectMin(ctx)
+    local x2, y2 = RPR.ImGui_GetItemRectMax(ctx)
+    local y = math.floor((y1 + y2) * 0.5) + 0.5
+    RPR.ImGui_DrawList_AddLine(RPR.ImGui_GetWindowDrawList(ctx), x1 + S(4), y, x2 - S(4), y,
+        Theme.GetSplitterColor(active, hovered), active and 2 or 1)
+    if active then
+        local _, dy = RPR.ImGui_GetMouseDelta(ctx)
+        if dy ~= 0 then
+            local pair_weight = panel_heights[id] + panel_heights[next_id]
+            local minimum = math.min(pair_weight * 0.5, math.max(1, 38 * weight_per_pixel))
+            local top = math.max(minimum, math.min(pair_weight - minimum, panel_heights[id] + dy * weight_per_pixel))
+            panel_heights[id], panel_heights[next_id] = top, pair_weight - top
+        end
+    end
+    if RPR.ImGui_IsItemDeactivated(ctx) then
+        RPR.SetExtState(panel_height_state_section, id, string.format("%.1f", panel_heights[id]), true)
+        RPR.SetExtState(panel_height_state_section, next_id, string.format("%.1f", panel_heights[next_id]), true)
     end
 end
 
@@ -1411,26 +1186,36 @@ local function DrawPanelD()
     end
 end
 
-local function DrawPanelE()
-    if color_palette_module and color_palette_module.JKK_ColorPalette_Draw then
-        color_palette_module.JKK_ColorPalette_Draw(ctx, current_mode, IsCurrentModeActive())
-    else
-        RPR.ImGui_Text(ctx, "Color module is unavailable.")
-    end
-end
-
 local panel_drawers = {
     A = DrawPanelA,
     B = DrawPanelB,
     C = DrawPanelC,
     D = DrawPanelD,
-    E = DrawPanelE
+    E = function()
+        if color_palette_module and color_palette_module.JKK_ColorPalette_Draw then
+            color_palette_module.JKK_ColorPalette_Draw(ctx, current_mode, IsCurrentModeActive())
+        else
+            RPR.ImGui_Text(ctx, "Color module is unavailable.")
+        end
+    end,
 }
+
+local function AllocateVerticalPanelHeights(ids, height)
+    local weight, previous, total, heights = 0, 0, 0, {}
+    for _, id in ipairs(ids) do total = total + panel_heights[id] end
+    for index, id in ipairs(ids) do
+        weight = weight + panel_heights[id]
+        local bottom = index == #ids and height or math.floor(height * weight / total + 0.5)
+        bottom = math.max(previous + 1, math.min(height - (#ids - index), bottom))
+        heights[id], previous = bottom - previous, bottom
+    end
+    return heights, total / height
+end
 
 local function DrawPanels()
     local dock_bottom_safety = math.floor(S(6))
     local available_width, available_height = RPR.ImGui_GetContentRegionAvail(ctx)
-    available_width = math.floor(available_width)
+    available_width = math.max(1, math.floor(available_width))
     local strip_height = math.max(1, math.floor(available_height) - dock_bottom_safety)
 
     local ids = GetVisiblePanelIds()
@@ -1440,22 +1225,37 @@ local function DrawPanels()
     end
 
     local splitter_width = math.max(5, math.floor(S(SPLITTER_WIDTH)))
-    local splitters_total = splitter_width * (#ids - 1)
-    local widths, fill = ComputePanelWidths(ids, available_width - splitters_total)
-
-    local panel_height = strip_height
     local strip_flags = RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse()
+    local widths, fill
+    local heights, weight_per_pixel, grip_height, panel_gap
+    if layout.vertical then
+        if strip_height < #ids then return end
+        local _, spacing = RPR.ImGui_GetStyleVar(ctx, RPR.ImGui_StyleVar_ItemSpacing())
+        local room = #ids > 1 and math.floor((strip_height - #ids) / (#ids - 1)) or 0
+        grip_height = math.min(splitter_width, room)
+        panel_gap = math.min(math.ceil(spacing), math.floor((room - grip_height) * 0.5))
+        local panel_space = strip_height - (#ids - 1) * (grip_height + 2 * panel_gap)
+        heights, weight_per_pixel = AllocateVerticalPanelHeights(ids, panel_space)
+    else
+        local splitters_total = splitter_width * (#ids - 1)
+        widths, fill = ComputePanelWidths(ids, available_width - splitters_total)
+    end
 
     if not RPR.ImGui_BeginChild(ctx, "##JKK_PanelStrip", available_width, strip_height,
         RPR.ImGui_ChildFlags_None(), strip_flags) then
         return
     end
 
+    local vertical_y = RPR.ImGui_GetCursorPosY(ctx)
     for index, id in ipairs(ids) do
+        if layout.vertical then RPR.ImGui_SetCursorPosY(ctx, vertical_y) end
+        local panel_width = layout.vertical and 0 or widths[id]
+        local panel_height = layout.vertical and heights[id] or strip_height
+        local panel_flags = layout.vertical and 0
+            or RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse()
         RPR.ImGui_PushStyleVar(ctx, RPR.ImGui_StyleVar_WindowPadding(), S(8), S(4))
-        local panel_open = RPR.ImGui_BeginChild(ctx, "##JKK_Panel_" .. id, widths[id], panel_height,
-            RPR.ImGui_ChildFlags_AlwaysUseWindowPadding(),
-            RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse())
+        local panel_open = RPR.ImGui_BeginChild(ctx, "##JKK_Panel_" .. id, panel_width, panel_height,
+            RPR.ImGui_ChildFlags_AlwaysUseWindowPadding(), panel_flags)
         RPR.ImGui_PopStyleVar(ctx, 1)
         if panel_open then
             DrawPanelHeader(id)
@@ -1463,7 +1263,14 @@ local function DrawPanels()
             RPR.ImGui_EndChild(ctx)
         end
 
-        if index < #ids then
+        if layout.vertical then
+            vertical_y = vertical_y + panel_height
+            if index < #ids and grip_height > 0 then
+                RPR.ImGui_SetCursorPosY(ctx, vertical_y + panel_gap)
+                DrawVerticalPanelGrip(id, ids[index + 1], available_width, grip_height, weight_per_pixel)
+                vertical_y = vertical_y + grip_height + 2 * panel_gap
+            end
+        elseif index < #ids then
             RPR.ImGui_SameLine(ctx, 0, 0)
             DrawSplitter(index, id, ids[index + 1], fill, panel_height, splitter_width)
             RPR.ImGui_SameLine(ctx, 0, 0)
@@ -1483,6 +1290,11 @@ end
 ---------------------------------------------------------
 local Main
 local function draw_cycle()
+    if not open then
+        DrawSettingsWindow()
+        if settings.open then RPR.defer(Main) end
+        return
+    end
     RPR.SetExtState("JKK_ReaTools", "heartbeat", tostring(RPR.time_precise()), false)
     if RPR.GetExtState("JKK_ReaTools", "request_focus") == "1" then
         RPR.DeleteExtState("JKK_ReaTools", "request_focus", false)
@@ -1517,9 +1329,8 @@ local function draw_cycle()
     RPR.ImGui_SetNextWindowSize(
         ctx, DESIGN_WINDOW_WIDTH, DESIGN_WINDOW_HEIGHT, RPR.ImGui_Cond_Once()
     )
-    RPR.ImGui_SetNextWindowSizeConstraints(
-        ctx, WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT, 16384, 16384
-    )
+    local min_width, min_height, vertical_design_width = GetWindowBounds()
+    RPR.ImGui_SetNextWindowSizeConstraints(ctx, min_width, min_height, 16384, 16384)
     local style_pop_count, color_pop_count = ApplyTheme(ctx, JKK_UI_SCALE)
 
     if pending_dock_id ~= nil then
@@ -1538,10 +1349,9 @@ local function draw_cycle()
     if visible then
         local is_focused = RPR.ImGui_IsWindowFocused(ctx, RPR.ImGui_FocusedFlags_RootAndChildWindows())
         UpdateFocusMode(is_focused)
-        UpdateSelectionStatusCache()
 
         local window_width, window_height = RPR.ImGui_GetWindowSize(ctx)
-        UpdateUIScale(window_width, window_height, GetDesignWidth())
+        UpdateUIScale(window_width, window_height, vertical_design_width or GetDesignWidth())
 
         Theme.PushFont(ctx, JKK_UI_SCALE, "base")
         local docked = RPR.ImGui_IsWindowDocked(ctx)
@@ -1586,7 +1396,6 @@ local function draw_cycle()
         RPR.ImGui_End(ctx)
     else
         UpdateFocusMode(false)
-        UpdateSelectionStatusCache()
         if GestureUndo then GestureUndo.Finish() end
     end
 
@@ -1594,9 +1403,10 @@ local function draw_cycle()
     RPR.ImGui_PopStyleColor(ctx, color_pop_count)
 
     open = open and open_flag
+    DrawSettingsWindow()
 
     if open then
-        if not RPR.ImGui_IsAnyItemActive(ctx) then
+        if not settings.focused and not RPR.ImGui_IsAnyItemActive(ctx) then
             if RPR.ImGui_IsKeyPressed(ctx, RPR.ImGui_Key_Space()) then
                 RPR.Main_OnCommand(40044, 0)
             end
@@ -1610,7 +1420,9 @@ local function draw_cycle()
     else
         SaveProjectNoteIfChanged()
         if GestureUndo then GestureUndo.Finish() end
-        if RPR.ImGui_DestroyContext then
+        if settings.open then
+            RPR.defer(Main)
+        elseif RPR.ImGui_DestroyContext then
             RPR.ImGui_DestroyContext(ctx)
         end
         return

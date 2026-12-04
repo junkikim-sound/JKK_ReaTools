@@ -11,9 +11,24 @@ function Window:toggle_dock()
 end
 function Window:begin()
     local r,ctx,g=self.r,self.ctx,self.canvas
+    local restored_size=false
+    if r.ImGui_ValidatePtr then
+        local checked,valid=pcall(r.ImGui_ValidatePtr,ctx,'ImGui_Context*')
+        if not checked or not valid then
+            ctx=r.ImGui_CreateContext('JKK Visualizer')
+            self.ctx=ctx
+            g.rebind(ctx)
+            self.dirty=true
+            if self.pending_dock==nil and self.docked then self.pending_dock=self.last_dock end
+            if not self.docked and self.last_width then
+                r.ImGui_SetNextWindowSize(ctx,self.last_width,self.last_height,r.ImGui_Cond_Always())
+                restored_size=true
+            end
+        end
+    end
     local compact=self.docked
     if self.pending_dock~=nil then compact=self.pending_dock~=0 end
-    r.ImGui_SetNextWindowSize(ctx,800,180,r.ImGui_Cond_FirstUseEver())
+    if not restored_size then r.ImGui_SetNextWindowSize(ctx,800,180,r.ImGui_Cond_FirstUseEver()) end
     r.ImGui_SetNextWindowSizeConstraints(ctx,compact and 1 or 260,compact and 1 or 100,16384,16384)
     if self.pending_dock~=nil then r.ImGui_SetNextWindowDockID(ctx,self.pending_dock);self.pending_dock=nil end
     self.vars,self.colors=self.theme.ApplyTheme(ctx,1)
@@ -29,7 +44,11 @@ function Window:begin()
     if not visible then return false end
     self.docked=r.ImGui_IsWindowDocked(ctx)
     local dock=r.ImGui_GetWindowDockID(ctx)
-    if self.docked then self.last_dock=dock end
+    if self.docked then
+        self.last_dock=dock
+    else
+        self.last_width,self.last_height=r.ImGui_GetWindowSize(ctx)
+    end
     if not self.docked and self.chrome.header(ctx,'JKK Visualizer','visualizer') then self.open=false end
     local w,h=r.ImGui_GetContentRegionAvail(ctx);w,h=math.max(1,math.floor(w)),math.max(1,math.floor(h))
     local x,y=r.ImGui_GetCursorScreenPos(ctx)

@@ -38,7 +38,6 @@ M.ITEMS = {
     { id = "variator",     label = "V",  name = "JKK Variator",         path = "JKK_Variator/JKK_Variator.lua",          icon = "Launcher_Variator" },
     { id = "loopmaker",    label = "L",  name = "JKK Loopmaker",        path = "JKK_Loopmaker/JKK_Loopmaker.lua",         icon = "Launcher_Loopmaker" },
     { id = "xypad",        label = "X",  name = "JKK XY Pad",           path = "JKK_XYPad/JKK_XYPad.lua",             icon = "Launcher_XYPad" },
-    { id = "colorpalette", label = "C",  name = "JKK Color Palette",    path = "JKK_ColorPalette/JKK_ColorPalette.lua",      icon = "Launcher_ColorPalette" },
     { id = "globalsampler", label = "Cp", name = "JKK Capture",         path = "JKK_Capture/JKK_Capture.lua",        icon = "Launcher_GlobalSampler" },
     { id = "visualizer",   label = "Vz", name = "JKK Visualizer",       path = "JKK_Visualizer/JKK_Visualizer.lua",      icon = "Launcher_Visualizer" },
     { id = "profiler",     label = "Pf", name = "JKK Profiler",         path = "JKK_Profiler/JKK_Profiler.lua",          icon = "Launcher_Profiler" },
@@ -628,12 +627,21 @@ function M.Create(opts)
     --  없으면 아무것도 그리지 않고 false → 호출 측이 기존 글자 버튼을 그린다.
     --  아이콘 색은 현재 버튼 글자색(Col_Text)을 따른다 (Theme.PushButton 색 포함).
     local extra_icons = {}
-    function L.IconButton(ctx, id, icon, h, label, active, icon_offset_y)
+    local function ExtraIcon(icon)
         local it = extra_icons[icon]
         if not it then
             it = { id = "__icon_" .. icon, icon = icon }
             extra_icons[icon] = it
         end
+        return it
+    end
+
+    function L.IconWidth(ctx, icon, h)
+        return ButtonWidth(ctx, ExtraIcon(icon), h)
+    end
+
+    function L.IconButton(ctx, id, icon, h, label, active, icon_offset_y)
+        local it = ExtraIcon(icon)
         local img = GetIcon(ctx, it)
         if not img then return false end
         local w = ButtonWidth(ctx, it, h)
@@ -867,9 +875,9 @@ function M.Create(opts)
             LauncherButton(ctx, it, h, icon_offset_y)
         end
         -- 맨 오른쪽: 버튼 보이기/숨기기/순서 설정 (Launcher_Setting.png, 없으면 톱니 그림)
+        local sw = ButtonWidth(ctx, SETTINGS_ICON, h)
         if #list > 0 then RPR.ImGui_SameLine(ctx, 0, gap) end
         local x, y = RPR.ImGui_GetCursorScreenPos(ctx)
-        local sw = ButtonWidth(ctx, SETTINGS_ICON, h)
         if RPR.ImGui_InvisibleButton(ctx, "##JKK_LauncherSettings", sw, h) then
             RPR.ImGui_OpenPopup(ctx, SETTINGS_POPUP)
         end

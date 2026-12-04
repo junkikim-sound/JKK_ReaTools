@@ -30,7 +30,6 @@ REAPER를 시작한 뒤 첫 JKK 액션이 업데이트를 확인합니다. 앱 �
 | JKK ReaTools | 선택한 트랙·아이템의 속성, 테이크, 분할, 간격, 이름, 색을 한 패널에서 편집합니다. |
 | JKK Track Manager | 트랙 표시를 TCP와 MCP에서 따로 관리하고 Solo, Mute, FX, 녹음 대기 상태를 제어합니다. |
 | JKK Folder Items | 겹치는 자식 아이템의 시간 범위를 상위 폴더 아이템으로 만들고, 폴더를 접거나 펼치며 관련 아이템을 그룹으로 편집합니다. |
-| JKK Color Palette | 트랙, 아이템, 마커·리전에 팔레트 색을 적용하고 사용자 팔레트를 관리합니다. |
 | JKK Renamer | 이름을 일괄 편집합니다. Advanced에서는 치환, 삽입, 대소문자, 번호 매기기 등을 순서대로 적용합니다. |
 | JKK Loopmaker | 크로스페이드 루프를 만들거나 여러 소스를 시퀀스로 배열하고 Arrange에서 미리 듣습니다. |
 | JKK Variator | 볼륨, 팬, 피치, 재생 속도가 다른 오디오 후보를 생성하고 비교·확정합니다. |
@@ -78,7 +77,6 @@ The first JKK action after REAPER starts checks for updates. A red dot next to t
 | JKK ReaTools | Edit selected track and item properties, takes, splits, spacing, names, and colors from one panel. |
 | JKK Track Manager | Manage TCP and MCP visibility independently and control solo, mute, FX, and record arm. |
 | JKK Folder Items | Create parent items from overlapping child item spans, and edit related items as a group when working with collapsed folders. |
-| JKK Color Palette | Color tracks, items, markers, and regions, and manage custom palettes. |
 | JKK Renamer | Batch-rename project objects. Advanced mode chains operations such as replace, insert, case changes, and numbering. |
 | JKK Loopmaker | Build crossfaded loops or arrange sources into sequences and preview them in Arrange. |
 | JKK Variator | Generate, compare, and commit audio variations in volume, pan, pitch, and playback rate. |

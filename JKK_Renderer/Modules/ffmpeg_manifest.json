@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "version": "9.1",
+  "reaper_min_major": 7,
+  "reaper_min_minor": 80,
+  "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.7z",
+  "sha256": "6bc6f09cd4379ed914489728044c1e0115861a9d47f7a1c07d71b8bec02708d7",
+  "archive_size": 62725208,
+  "root": "ffmpeg-9.1-full_build-shared",
+  "dlls": ["avcodec-63.dll", "avdevice-63.dll", "avfilter-12.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll"],
+  "license_url": "https://www.gyan.dev/ffmpeg/builds/",
+  "source_url": "https://github.com/FFmpeg/FFmpeg/commit/74e4393595"
+}

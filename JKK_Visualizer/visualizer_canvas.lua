@@ -8,6 +8,18 @@ function M.new(r,ctx)
     local rgba={1,1,1,1}
     local fonts={}
     local font,size,active_font,active_size
+    function g.rebind(new_ctx)
+        ctx=new_ctx
+        dl=nil
+        fonts={}
+        font,size,active_font,active_size=nil,nil,nil,nil
+        g.commands,g.count={},0
+        for _, image in pairs(g.images) do
+            image.handle=r.ImGui_CreateImageFromSize(image.w,image.h)
+            r.ImGui_Attach(ctx,image.handle)
+            image.left,image.right=0,image.w-1
+        end
+    end
     local function select_font(f,s)
         if active_font==f and active_size==s then return end
         if active_font then r.ImGui_PopFont(ctx);active_font=nil end

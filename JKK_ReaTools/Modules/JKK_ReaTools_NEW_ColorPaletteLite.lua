@@ -342,12 +342,6 @@ local function DrawColorMenu(ctx, mode, is_active)
         recent_colors = {}
         SaveRecentColors()
     end
-    local tools_dir = script_dir:gsub("[^\\/]+[\\/][^\\/]+[\\/]$", "")
-    local palette = tools_dir .. "JKK_ColorPalette/JKK_ColorPalette.lua"
-    if reaper.ImGui_MenuItem(ctx, "Open Color Palette...", nil, false, reaper.file_exists(palette)) then
-        local command = reaper.AddRemoveReaScript(true, 0, palette, true)
-        if command and command ~= 0 then reaper.Main_OnCommand(command, 0) end
-    end
 
     reaper.ImGui_EndPopup(ctx)
 end

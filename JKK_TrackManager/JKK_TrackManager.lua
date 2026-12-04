@@ -1,9 +1,9 @@
 --========================================================
 -- @description JKK Track Manager
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.0.2
 -- @changelog
---   Add JKK Profiler callback instrumentation.
+--   Balance the ImGui child window lifecycle in Track Manager.
 -- @provides
 --   [main] Actions/JKK_TrackManager_Open.lua
 --   [main] Actions/JKK_TrackManager_TrackActivation.lua

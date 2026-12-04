@@ -1,20 +1,18 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 1.0.1
+-- @version 1.1.0
 -- @changelog
---   Add JKK Profiler callback instrumentation.
---   Fix: the Rename Tab modal would never appear because its popup was opened
---   from inside the tab's right-click context menu, a different ID scope than
---   where the modal itself was opened from.
---   Fix: renaming a tab no longer changes which tab is selected.
---   Fix: leaving the output directory empty no longer creates a literal
---   "$projectpath" folder inside the project folder; the actual render
---   location now always matches what the UI shows as the target directory.
---   Rename Tab dialog: shows "Rename Tab" as its title, OK/Cancel are
---   centered, OK uses the confirm color, and pressing Enter confirms.
+--   Add FFmpeg H.264 high-quality MP4 and MJPEG with 24-bit PCM MOV render presets.
+--   Add the FFmpeg Setup action with detection and Windows installation support.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
+--   [main] JKK_FFmpeg_Setup.lua
+--   [nomain] Modules/JKK_Renderer_Video.lua
+--   [nomain] Modules/JKK_FFmpeg_Core.lua
+--   [nomain] Modules/JKK_FFmpeg_Setup_UI.lua
+--   [nomain] Modules/ffmpeg_manifest.json
+--   [nomain] Modules/install_ffmpeg_windows.ps1
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================
@@ -74,7 +72,18 @@ assert(type(WindowChrome.header) == "function", "JKK_WindowChrome.lua missing. R
 local RenderQueue = LoadListModule("JKK_Renderer_Queue.lua", script_path .. "Modules/")
 assert(type(RenderQueue.New) == "function", "JKK_Renderer_Queue.lua missing. Reinstall JKK Renderer.")
 local queue = RenderQueue.New()
+local Video = dofile(script_path .. 'Modules/JKK_Renderer_Video.lua')
+local FFmpeg = dofile(script_path .. 'Modules/JKK_FFmpeg_Core.lua')
 local queue_run = nil  -- { ids = {...}, pos = 1, folders = {}, stop = false } while the JKK queue is rendering
+local pending_video_render = nil
+
+-- Record stages outside the user's project so a native-render stall can be located.
+local function TraceVideoRender(stage)
+  local temp = os.getenv('TEMP') or os.getenv('TMP')
+  if not temp then return end
+  local f = io.open(temp .. '/JKK_Renderer_video.log', 'a')
+  if f then f:write(os.date('%Y-%m-%d %H:%M:%S') .. ' ' .. stage .. '\n'); f:close() end
+end
 
 local ctx = r.ImGui_CreateContext("JKK_Render")
 local font = r.ImGui_CreateFont('Arial', 14)
@@ -173,6 +182,7 @@ if not r.file_exists(theme_path) then
 end
 
 local theme = r.file_exists(theme_path) and dofile(theme_path) or {}
+local FFmpegSetup = dofile(script_path .. 'Modules/JKK_FFmpeg_Setup_UI.lua').new(FFmpeg, WindowChrome, theme)
 local ApplyTheme = theme.ApplyTheme or function(ctx) return 0, 0 end
 local PushButton = theme.PushButton or function(ctx, kind)
   if kind == "confirm" then
@@ -209,7 +219,7 @@ end
 local src_list = " Master mix\0 Selected tracks (stems)\0 Selected Regions (Matrix)\0 Selected Regions (Time Selection)\0 Selected media items (Grouped)\0 Selected media items (Separately)\0"
 local bnd_list = " Entire project\0 Time selection\0"
 local sr_values = {8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000, 176400, 192000}
-local format_list = " WAV\0 AIFF\0 FLAC\0 MP3\0 OGG Opus\0 OGG Vorbis\0 Video (MP4)\0"
+local format_list = " WAV\0 AIFF\0 FLAC\0 MP3\0 OGG Opus\0 OGG Vorbis\0 Video (MP4)\0 Video (MOV)\0"
 
 -- # 단축어: 콤보박스 값 변경용. 설명(desc)도 검색 대상에 포함한다.
 local render_shortcuts = {
@@ -254,6 +264,7 @@ local render_shortcuts = {
   {insert="#fogg", cat="Format", sub="Format", name="OGG Vorbis", desc="Select OGG Vorbis audio format"},
   {insert="#fopus", cat="Format", sub="Format", name="OGG Opus", desc="Select OGG Opus audio format"},
   {insert="#fmp4", cat="Format", sub="Format", name="Video (MP4)", desc="Select MP4 video format"},
+  {insert="#fmov", cat="Format", sub="Format", name="Video (MOV)", desc="Select MOV video format"},
 
   {insert="#b8", cat="Bit Depth", sub="Bit depth", name="8-bit PCM", desc="Select 8-bit PCM bit depth; switches to WAV if needed"},
   {insert="#b16", cat="Bit Depth", sub="Bit depth", name="16-bit PCM", desc="Select 16-bit PCM bit depth; switches to WAV if needed"},
@@ -363,6 +374,8 @@ local function CreateDefaultTabState(name)
     vorbis_quality = 0.80,
     vid_size_idx = 2,
     vid_fps_idx = 5,
+    vid_quality = 2,
+    vid_encoder = 'ffmpeg',
     file_directory = "",
     file_pattern = "$item",
     enable_pad_start = false,
@@ -424,7 +437,7 @@ local function ApplyRenderShortcut(tab, shortcut)
     ["32000"] = 5, ["44100"] = 6, ["48000"] = 7, ["88200"] = 8,
     ["96000"] = 9, ["176400"] = 10, ["192000"] = 11,
   }
-  local format_map = { fwav = 0, faiff = 1, fflac = 2, fmp3 = 3, fopus = 4, fogg = 5, fmp4 = 6 }
+  local format_map = { fwav = 0, faiff = 1, fflac = 2, fmp3 = 3, fopus = 4, fogg = 5, fmp4 = 6, fmov = 7 }
 
   if source_map[shortcut] ~= nil then
     tab.render_source = source_map[shortcut]
@@ -602,6 +615,14 @@ local function LoadAllExtState()
 end
 
 LoadAllExtState()
+-- Preserve saved MP4 tabs and old queue entries on their original WMF encoder.
+for _, t in ipairs(tabs) do
+  if t.vid_encoder == nil then t.vid_encoder = t.format_idx == 6 and 'legacy' or 'ffmpeg' end
+  if t.vid_quality == nil then t.vid_quality = 2 end
+end
+for _, e in ipairs(queue.entries) do
+  if e.settings.vid_encoder == nil then e.settings.vid_encoder = e.settings.format_idx == 6 and 'legacy' or 'ffmpeg' end
+end
 active_tab_idx = math.max(1, math.min(#tabs, math.floor(tonumber(r.GetExtState("JKK_CustomRender", "ActiveTab")) or 1)))
 pending_tab_selection = active_tab_idx
 r.atexit(SaveAllExtState)
@@ -657,6 +678,11 @@ local function GetRenderFormatString(tab)
   local fmt = tab.format_idx
   local raw_cfg
 
+  if Video.is_video(fmt) and Video.is_ffmpeg(tab) then
+    return Video.build(tab, vid_sizes_w[tab.vid_size_idx + 1] or 1920,
+      vid_sizes_h[tab.vid_size_idx + 1] or 1080, vid_fps_vals[tab.vid_fps_idx + 1] or 60, r)
+  end
+
   if fmt == 0 then
     local depth_map = { [0]=8, [1]=16, [2]=24, [3]=0x21, [4]=0x20, [5]=0x40 }
     local d = depth_map[tab.bit_depth_idx] or 24
@@ -704,7 +730,7 @@ local function GetRenderFormatString(tab)
 end
 
 local function GetRenderFormatExtension(tab)
-  local extensions = { [0] = ".wav", [1] = ".aif", [2] = ".flac", [3] = ".mp3", [4] = ".opus", [5] = ".ogg", [6] = ".mp4" }
+  local extensions = { [0] = ".wav", [1] = ".aif", [2] = ".flac", [3] = ".mp3", [4] = ".opus", [5] = ".ogg", [6] = ".mp4", [7] = ".mov" }
   return extensions[tab.format_idx] or ".wav"
 end
 
@@ -854,6 +880,8 @@ end
 -- opts.custom_bounds: 큐 항목은 저장해 둔 bounds_start/end를 그대로 써야 하므로
 -- Time selection 대신 Custom 범위(RENDER_BOUNDSFLAG 0)로 렌더한다
 local function ApplyRenderSettingsToProject(tab, p_item, explicit_pattern, opts)
+  local fmt_str, fmt_err = GetRenderFormatString(tab)
+  assert(fmt_str, fmt_err)
   local use_custom_bounds = opts and opts.custom_bounds
       and (tab.render_source == 0 or tab.render_source == 1) and tab.render_bounds == 1
   local proj = 0
@@ -951,7 +979,6 @@ local function ApplyRenderSettingsToProject(tab, p_item, explicit_pattern, opts)
   r.GetSetProjectInfo(proj, "RENDER_ADDTOPROJ", tab.add_to_proj and 1 or 0, true)
   r.GetSetProjectInfo(proj, "RENDER_AUTOCLOSE", tab.auto_close and 1 or 0, true)
 
-  local fmt_str = GetRenderFormatString(tab)
   r.GetSetProjectInfo_String(proj, "RENDER_FORMAT", fmt_str, true)
 end
 
@@ -1357,6 +1384,32 @@ end
 -- opts.matrix : 큐 항목의 Region Matrix 스냅샷 (렌더하는 동안만 적용 후 원래대로)
 -- 반환: 이번 렌더의 출력 파일 목록 (RENDER_TARGETS)
 local function PerformRender(tab, items_to_process, opts)
+  local video_render = Video.is_video(tab.format_idx)
+  local function trace(stage) if video_render then TraceVideoRender(stage) end end
+  trace('START: ' .. tostring(tab.format_idx) .. ' / ' .. tostring(tab.vid_encoder))
+  if Video.is_video(tab.format_idx) and Video.is_ffmpeg(tab) then
+    trace('Checking installed libraries')
+    local ready, why = FFmpeg.preflight()
+    assert(ready, why)
+    trace('Validating video sink configuration')
+    local fmt, err = GetRenderFormatString(tab)
+    assert(fmt, err)
+    trace('Video sink configuration accepted')
+    if tab.format_idx == 6 then
+      local aac_rates = {[7350]=true,[8000]=true,[11025]=true,[12000]=true,[16000]=true,[22050]=true,[24000]=true,[32000]=true,[44100]=true,[48000]=true,[64000]=true,[88200]=true,[96000]=true}
+      for _, target in ipairs(items_to_process) do
+        local sr = tab.sr_idx == 12 and tab.custom_sr or sr_values[tab.sr_idx]
+        if tab.sr_idx == 0 then
+          sr = target.item and GetItemSampleRate(target.item) or 0
+          if sr == 0 then sr = r.GetSetProjectInfo(0, 'PROJECT_SRATE', 0, false) end
+          if sr == 0 then local _, device_rate = r.GetAudioDeviceInfo('SRATE'); sr = tonumber(device_rate) end
+        end
+        assert(aac_rates[sr], 'MP4 AAC does not support this sample rate. Select 48000 Hz or another AAC-compatible rate.')
+        local channels = tab.channels == 0 and GetTrackChannels(target.track) or tab.channels
+        assert(channels == 1 or channels == 2, 'MP4 HQ currently supports mono/stereo audio. Select 1 or 2 channels explicitly.')
+      end
+    end
+  end
   opts = opts or {}
   local is_queue = opts.queue == true
   local render_cmd = is_queue and 42230 or 41824
@@ -1384,9 +1437,13 @@ local function PerformRender(tab, items_to_process, opts)
       if p_item.item then r.SetMediaItemSelected(p_item.item, true) end
       if p_item.track then r.SetTrackSelected(p_item.track, true) end
 
+      trace('Applying project render settings')
       ApplyRenderSettingsToProject(tab, p_item, nil, apply_opts)
+      trace('Reading render targets')
       CollectRenderTargets(targets)
+      trace('Calling native render action ' .. render_cmd)
       r.Main_OnCommand(render_cmd, 0)
+      trace('Native render action returned')
     end
   else
     if tab.render_source == 4 then
@@ -1406,9 +1463,13 @@ local function PerformRender(tab, items_to_process, opts)
       r.UpdateArrange()
     end
 
+    trace('Applying project render settings')
     ApplyRenderSettingsToProject(tab, items_to_process[1], nil, apply_opts)
+    trace('Reading render targets')
     CollectRenderTargets(targets)
+    trace('Calling native render action ' .. render_cmd)
     r.Main_OnCommand(render_cmd, 0)
+    trace('Native render action returned')
   end
 
   if matrix_snapshot then
@@ -1421,6 +1482,7 @@ local function PerformRender(tab, items_to_process, opts)
   for _, track in ipairs(init_sel_tracks) do if r.ValidatePtr(track, "MediaTrack*") then r.SetTrackSelected(track, true) end end
   r.UpdateArrange()
 
+  trace('Render cleanup finished')
   return targets
 end
 
@@ -1432,7 +1494,7 @@ local queue_source_names = {
   [3] = "Selected Regions (Time Selection)", [4] = "Selected media items (Grouped)",
   [5] = "Selected media items (Separately)",
 }
-local queue_format_names = { [0] = "WAV", [1] = "AIFF", [2] = "FLAC", [3] = "MP3", [4] = "OGG Opus", [5] = "OGG Vorbis", [6] = "MP4" }
+local queue_format_names = { [0] = "WAV", [1] = "AIFF", [2] = "FLAC", [3] = "MP3", [4] = "OGG Opus", [5] = "OGG Vorbis", [6] = "MP4", [7] = "MOV" }
 local queue_depth_names = {
   [0] = { [0] = "8-bit", [1] = "16-bit", [2] = "24-bit", [3] = "32-bit", [4] = "32-bit float", [5] = "64-bit float" },
   [1] = { [0] = "8-bit", [1] = "16-bit", [2] = "24-bit", [3] = "32-bit" },
@@ -1453,6 +1515,10 @@ end
 
 local function QueueFormatText(tab, first_target)
   local fmt = queue_format_names[tab.format_idx] or "WAV"
+  if Video.is_video(tab.format_idx) then
+    fmt = Video.describe(tab, vid_sizes_w[tab.vid_size_idx+1] or 1920,
+      vid_sizes_h[tab.vid_size_idx+1] or 1080, vid_fps_vals[tab.vid_fps_idx+1] or 60)
+  end
   local depth = queue_depth_names[tab.format_idx] and queue_depth_names[tab.format_idx][tab.bit_depth_idx]
   if depth then fmt = fmt .. " " .. depth end
   first_target = first_target or {}
@@ -1476,6 +1542,11 @@ local function BuildQueueMatrix(tab)
 end
 
 local function AddTabToQueue(tab)
+  if Video.is_video(tab.format_idx) and Video.is_ffmpeg(tab) then
+    local ready, why = FFmpeg.preflight()
+    local fmt, err = GetRenderFormatString(tab)
+    if not ready or not fmt then r.ShowMessageBox(why or err, 'JKK FFmpeg', 0); return end
+  end
   -- The preview can reuse the previous frame's targets during mouse gestures.
   local previews, items_to_process = GeneratePreviewList(tab, true)
   if #items_to_process == 0 then return end
@@ -1595,7 +1666,7 @@ local function Main()
 
   -- Esc: 창 닫기. 단, ! / # / $ 미니 팝업이 떠 있으면 미니 팝업만 닫는다
   -- (InputText는 Esc를 받으면 입력 전 값으로 되돌리므로 이번 프레임의 변경은 무시한다)
-  if not fav_modal_open and r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape()) then
+  if not fav_modal_open and not FFmpegSetup.open and r.ImGui_IsKeyPressed(ctx, r.ImGui_Key_Escape()) then
     if popup_was_open then
       esc_dismissed_popup = true
       popup_dismissed = true
@@ -1854,6 +1925,7 @@ local function Main()
       local fmt_changed, new_fmt = r.ImGui_Combo(ctx, '##fmt', tab.format_idx, format_list)
       if fmt_changed then
         tab.format_idx = new_fmt
+        if Video.is_video(new_fmt) then tab.vid_encoder = 'ffmpeg' end
       end
       r.ImGui_SameLine(ctx); r.ImGui_Text(ctx, " Format")
       
@@ -1883,12 +1955,27 @@ local function Main()
       elseif tab.format_idx == 5 then
         _, tab.vorbis_quality = r.ImGui_SliderDouble(ctx, '##vorbis_q', tab.vorbis_quality or 0.80, 0.0, 1.0, "%.2f VBR")
         r.ImGui_SameLine(ctx); r.ImGui_Text(ctx, " Quality")
-      elseif tab.format_idx == 6 then
-        r.ImGui_SetNextItemWidth(ctx, 160)
+      elseif Video.is_video(tab.format_idx) then
+        r.ImGui_SetNextItemWidth(ctx, 180)
         _, tab.vid_size_idx = r.ImGui_Combo(ctx, '##vid_size', tab.vid_size_idx, vid_size_list)
         r.ImGui_SameLine(ctx)
         r.ImGui_SetNextItemWidth(ctx, 80)
         _, tab.vid_fps_idx = r.ImGui_Combo(ctx, '##vid_fps', tab.vid_fps_idx, vid_fps_list)
+        if tab.format_idx == 6 then
+          r.ImGui_SetNextItemWidth(ctx, 180)
+          local changed, idx = r.ImGui_Combo(ctx, '##video_encoder', tab.vid_encoder == 'legacy' and 1 or 0,
+            ' FFmpeg H.264 (HQ)\0 Windows MPEG-4\0')
+          if changed then tab.vid_encoder = idx == 1 and 'legacy' or 'ffmpeg' end
+          r.ImGui_SameLine(ctx); r.ImGui_Text(ctx, ' Encoder')
+        end
+        if Video.is_ffmpeg(tab) then
+          r.ImGui_SetNextItemWidth(ctx, 180)
+          _, tab.vid_quality = r.ImGui_Combo(ctx, '##video_quality', tab.vid_quality or 2, Video.quality_names)
+          r.ImGui_SameLine(ctx); r.ImGui_Text(ctx, ' Quality')
+          PushButton(ctx, 'primary')
+          if r.ImGui_Button(ctx, 'FFmpeg Setup / Check', 180, 0) then FFmpegSetup:show() end
+          PopButton(ctx)
+        end
       end
       
       r.ImGui_Separator(ctx)
@@ -2024,7 +2111,7 @@ local function Main()
       PushButton(ctx, "confirm")
       local render_btn_txt = tab.add_to_queue and "Add to Queue" or "Render"
 
-      local main_btn_disabled = (not can_render) or queue_run ~= nil
+      local main_btn_disabled = (not can_render) or queue_run ~= nil or pending_video_render ~= nil
       if main_btn_disabled then r.ImGui_BeginDisabled(ctx) end
       local render_btn_clicked = r.ImGui_Button(ctx, render_btn_txt, main_btn_w, btn_h)
       if main_btn_disabled then r.ImGui_EndDisabled(ctx) end
@@ -2033,10 +2120,20 @@ local function Main()
         if tab.add_to_queue then
           -- JKK 큐에 현재 탭 설정 + 대상을 스냅샷으로 추가 (렌더는 큐 목록의 Render Queue에서)
           AddTabToQueue(tab)
+        elseif Video.is_video(tab.format_idx) then
+          -- Enter native video rendering only after this ImGui frame has ended.
+          local settings, targets = {}, {}
+          for k,v in pairs(tab) do settings[k]=v end
+          for i,v in ipairs(items_to_process) do targets[i]=v end
+          pending_video_render={tab=settings,targets=targets,project=r.EnumProjects(-1)}
+          TraceVideoRender('Video render requested; waiting for UI frame to finish')
         else
-          PerformRender(tab, items_to_process)
-          if tab.open_folder then OpenFolder(ResolveOutputDirectory(tab.file_directory)) end
-          if tab.auto_close then open = false end
+          local render_ok, render_err = pcall(PerformRender, tab, items_to_process)
+          if not render_ok then r.ShowMessageBox(tostring(render_err), 'JKK Renderer', 0)
+          else
+            if tab.open_folder then OpenFolder(ResolveOutputDirectory(tab.file_directory)) end
+            if tab.auto_close then open = false end
+          end
         end
       end
       
@@ -2511,10 +2608,36 @@ local function Main()
     end
   end
   r.ImGui_End(ctx)
+  FFmpegSetup:draw(ctx)
   
   r.ImGui_PopStyleVar(ctx, style_pop_count)
   r.ImGui_PopStyleColor(ctx, color_pop_count)
   r.ImGui_PopFont(ctx)
+  FFmpegSetup:step()
+
+  if pending_video_render then
+    local request=pending_video_render
+    r.defer(function()
+      pending_video_render=nil
+      if r.EnumProjects(-1)~=request.project then
+        TraceVideoRender('Cancelled: active project changed before render')
+        r.ShowMessageBox('The active project changed. Start the render again.', 'JKK Renderer', 0)
+      else
+        TraceVideoRender('UI frame finished; entering deferred render')
+        local ok,err=pcall(PerformRender,request.tab,request.targets)
+        if not ok then
+          TraceVideoRender('ERROR: '..tostring(err))
+          r.ShowMessageBox(tostring(err),'JKK Renderer',0)
+        else
+          if request.tab.open_folder then OpenFolder(ResolveOutputDirectory(request.tab.file_directory)) end
+          if request.tab.auto_close then open=false end
+        end
+      end
+      if open then r.defer(Main)
+      elseif r.ImGui_DestroyContext then r.ImGui_DestroyContext(ctx) end
+    end)
+    return
+  end
 
   -- JKK 큐 렌더: ImGui 프레임이 끝난 뒤 한 단계씩 진행 (렌더 명령은 끝날 때까지 블록된다)
   if open then StepQueueRun() end

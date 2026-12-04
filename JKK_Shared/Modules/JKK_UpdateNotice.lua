@@ -9,6 +9,17 @@ local index_url = 'https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools
 local max_bytes = 4 * 1024 * 1024
 local watches = {}
 
+function M.mode()
+    local value = r.GetExtState('JKK_ReaTools', 'update_notification_mode')
+    return (value == 'startup' or value == 'off') and value or 'dot'
+end
+
+function M.set_mode(value)
+    if value ~= 'dot' and value ~= 'startup' and value ~= 'off' then return end
+    r.SetExtState('JKK_ReaTools', 'update_notification_mode', value, true)
+    if value == 'dot' then M.start() end
+end
+
 local function korean()
     return r.GetExtState('JKK_ReaTools', 'language') == 'ko'
 end
@@ -191,6 +202,7 @@ function M.parse_index(xml, host)
 end
 
 function M.start()
+    if M.mode() == 'off' then return end
     if r.GetExtState(section, 'state') ~= '' then return end
     r.SetExtState(section, 'state', 'starting', false)
     local path = dir .. 'JKK_UpdateWorker.lua'
@@ -314,11 +326,13 @@ local function read_notice(watch)
     local installed = watch.installed or ('\n' .. header:gsub('^\239\187\191', '')):match('\n[ \t]*%-%-[ \t]*@version[ \t]+([^%s]+)')
     local installed_parts = installed and version_parts(installed)
     if installed_parts and is_newer(latest_parts, installed_parts) then
-        return { installed = installed, latest = latest, changelog = r.GetExtState(changelog_section, watch.key) }
+        local title = ('\n' .. header):match('\n[ \t]*%-%-[ \t]*@description[ \t]+([^\r\n]+)')
+        return { installed = installed, latest = latest, title = title,
+            changelog = r.GetExtState(changelog_section, watch.key) }
     end
 end
 
-function M.notice(id)
+local function watched_notice(id)
     local watch = watches[id]
     if not watch or r.GetExtState(section, 'state') ~= 'ready' then return end
     local now = r.time_precise()
@@ -328,6 +342,90 @@ function M.notice(id)
         watch.notice = ok and notice or nil
     end
     return watch.notice
+end
+
+function M.notice(id)
+    if M.mode() == 'dot' then return watched_notice(id) end
+end
+
+function M.watch_owner(id, path)
+    if not (r.ReaPack_GetOwner and r.ReaPack_GetEntryInfo and r.ReaPack_FreeEntry) then return end
+    local ok, entry = pcall(r.ReaPack_GetOwner, path, '')
+    if not (ok and entry) then return end
+    local called, found, repo, category, name, _, _, version = pcall(r.ReaPack_GetEntryInfo, entry)
+    r.ReaPack_FreeEntry(entry)
+    if called and found and repo == repository and type(category) == 'string'
+        and type(name) == 'string' and type(version) == 'string' then
+        M.watch(id, path, {key=category .. '/' .. name, installed=version})
+    end
+end
+
+function M.show_on_startup()
+    if M.mode() ~= 'startup' or r.GetExtState(section, 'startup_checked') ~= ''
+        or not r.ImGui_CreateContext then return end
+    r.SetExtState(section, 'startup_checked', '1', false)
+    M.start()
+    local deadline = r.time_precise() + 24
+
+    local function check()
+        if M.mode() ~= 'startup' or r.time_precise() >= deadline then return end
+        local status = r.GetExtState(section, 'state')
+        if status == 'failed' then return end
+        if status ~= 'ready' then r.defer(check) return end
+
+        local root = dir .. '../../'
+        local notices = {}
+        local function add(id, title)
+            local notice = watched_notice(id)
+            if notice then
+                notice.target = notice.title or title
+                notices[#notices + 1] = notice
+            end
+        end
+        for folder_index = 0, math.huge do
+            local folder = r.EnumerateSubdirectories(root, folder_index)
+            if not folder then break end
+            if folder:match('^JKK_') then
+                for file_index = 0, math.huge do
+                    local file = r.EnumerateFiles(root .. folder, file_index)
+                    if not file then break end
+                    if file:match('^JKK_.*%.lua$') then
+                        local key = folder .. '/' .. file
+                        local id = 'startup:' .. key
+                        M.watch(id, root .. key)
+                        add(id, file:gsub('^JKK_', 'JKK '):gsub('%.lua$', ''):gsub('_Setup$', ''):gsub('_', ' '))
+                    end
+                end
+            end
+        end
+        M.watch_owner('startup:shared', dir .. 'JKK_Dependencies.lua')
+        add('startup:shared', 'JKK Shared')
+        if #notices == 0 then return end
+        table.sort(notices, function(a, b) return a.target < b.target end)
+
+        local chrome = dofile(dir .. 'JKK_WindowChrome.lua')
+        local ctx = r.ImGui_CreateContext('JKK Updates')
+        local open = true
+        local function draw()
+            if M.mode() ~= 'startup' then return end
+            r.ImGui_SetNextWindowSize(ctx, 440, 300, r.ImGui_Cond_FirstUseEver())
+            local visible, window_open = r.ImGui_Begin(ctx, 'JKK Updates', open, chrome.flags())
+            if visible then
+                if chrome.header(ctx, 'JKK Updates', 'updates') then open = false end
+                for _, notice in ipairs(notices) do
+                    r.ImGui_Text(ctx, ('%s (%s → %s)'):format(notice.target, notice.installed, notice.latest))
+                    if r.ImGui_IsItemHovered(ctx) then chrome.update_tooltip(ctx, notice) end
+                end
+                if r.ImGui_Button(ctx, 'Open ReaPack') then M.open() end
+                r.ImGui_SameLine(ctx)
+                if r.ImGui_Button(ctx, 'Close') then open = false end
+                r.ImGui_End(ctx)
+            end
+            if open and window_open then r.defer(draw) end
+        end
+        r.defer(draw)
+    end
+    r.defer(check)
 end
 
 function M.tooltip(notice)

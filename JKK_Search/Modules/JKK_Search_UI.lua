@@ -973,7 +973,7 @@ end
 ----------------------------------------------------------
 -- 검색줄:  [All ⌄] (🔍 ....................................... ✕)
 ----------------------------------------------------------
-local function DrawSearchRow(ctx, P, now)
+local function DrawSearchRow(ctx, P, now, docked)
     Theme.PushFont(ctx, S * 1.35, "input")
     local line_h = RPR.ImGui_GetTextLineHeight(ctx)
     local pad_y = math.floor(line_h * 0.45)
@@ -991,6 +991,7 @@ local function DrawSearchRow(ctx, P, now)
         widest = math.max(widest, TextW(ctx, f.label))
     end
     local combo_w = math.floor(widest + 46 * S)
+    if docked then combo_w = math.min(combo_w, math.max(38 * S, avail_w * 0.32)) end
     local fx0, fy0 = RPR.ImGui_GetCursorScreenPos(ctx)
     if RPR.ImGui_InvisibleButton(ctx, "##jkk_search_format_btn", combo_w, frame_h) then
         RPR.ImGui_OpenPopup(ctx, POPUP_FORMAT)
@@ -1016,7 +1017,8 @@ local function DrawSearchRow(ctx, P, now)
 
     -- 2) 검색 입력: 남은 너비를 끝까지 채우고, 지우기(✕)는 입력창 안쪽 오른쪽에 겹쳐 그린다
     RPR.ImGui_SameLine(ctx, 0, gap)
-    local input_w = math.max(120, avail_w - combo_w - gap)
+    local input_w = docked and math.max(1, avail_w - combo_w - frame_h - 2 * gap)
+        or math.max(120, avail_w - combo_w - gap)
     if search_open_time then
         local dt = search_open_frame and math.max(0, math.min(0.05, now - search_open_frame)) or 0
         search_open_frame = now
@@ -1063,12 +1065,39 @@ local function DrawSearchRow(ctx, P, now)
         end
     end
 
+    if docked then
+        RPR.ImGui_SameLine(ctx, 0, 0)
+        RPR.ImGui_SetCursorScreenPos(ctx, x0 + input_w + gap, y0)
+        if DrawnIconButton(ctx, P, "##jkk_search_dock_tools", frame_h, false, "Search tools", "settings") then
+            RPR.ImGui_OpenPopup(ctx, "##jkk_search_dock_menu")
+        end
+        local open_settings = false
+        if BeginStyledPopup(ctx, "##jkk_search_dock_menu") then
+            local view = Store.Get("view_mode")
+            if RPR.ImGui_MenuItem(ctx, "Compact list", nil, view == "compact") then Store.Set("view_mode", "compact") end
+            if RPR.ImGui_MenuItem(ctx, "Detailed list", nil, view == "detailed") then Store.Set("view_mode", "detailed") end
+            if RPR.ImGui_MenuItem(ctx, "Refresh") then DoRefresh() end
+            if RPR.ImGui_MenuItem(ctx, expanded and "Collapse results" or "Expand results") then
+                SetExpanded(not expanded, true)
+                focus_search = true
+            end
+            local sidebar = Store.Get("show_sidebar")
+            if RPR.ImGui_MenuItem(ctx, "Side panel", nil, sidebar and expanded) then
+                if not expanded then SetExpanded(true, true); sidebar = false end
+                Store.Set("show_sidebar", not sidebar)
+            end
+            open_settings = RPR.ImGui_MenuItem(ctx, "Settings")
+            EndStyledPopup(ctx)
+        end
+        if open_settings then RPR.ImGui_OpenPopup(ctx, POPUP_SETTINGS) end
+    end
+
     RPR.ImGui_PopStyleVar(ctx, 1)
     Theme.PopFont(ctx)
 
     -- 접힌 상태 높이: 검색줄 아래 여백 = 구분선과 검색줄 사이 여백(ItemSpacing)
     local h = math.ceil(y0 + frame_h - select(2, RPR.ImGui_GetWindowPos(ctx)) + sp_y)
-    if not collapsed_h or math.abs(h - collapsed_h) >= 1 then
+    if not docked and (not collapsed_h or math.abs(h - collapsed_h) >= 1) then
         collapsed_h = h
         if math.abs(h - (Store.Get("collapsed_h") or 0)) >= 1 then Store.Set("collapsed_h", h) end
     end
@@ -2480,8 +2509,9 @@ function UI.Draw(ctx)
         if now - unfocus_since > 0.25 then close = true end
     end
 
-    if DrawHeader(ctx, P) then close = true end
-    DrawSearchRow(ctx, P, now)
+    local docked = RPR.ImGui_IsWindowDocked(ctx)
+    if not docked and DrawHeader(ctx, P) then close = true end
+    DrawSearchRow(ctx, P, now, docked)
     UpdateResults()
 
     local rows_per_page = 8
