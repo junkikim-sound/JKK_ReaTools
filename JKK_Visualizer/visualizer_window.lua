@@ -71,6 +71,7 @@ function Window:begin()
         cap=0;hovered=false;mx,my=-1e6,-1e6
     end
     if popup then cap=0;hovered=false;mx,my=-1e6,-1e6 end
+    g.middle_clicked=hovered and r.ImGui_IsMouseClicked(ctx,2)
     g.mouse_x,g.mouse_y,g.mouse_cap,g.mouse_wheel=mx-x,my-y,cap,hovered and r.ImGui_GetMouseWheel(ctx)*120 or 0
     self.redraw=self.redraw or cap~=0 or g.mouse_wheel~=0 or self.last_hover~=hovered
     self.last_hover=hovered

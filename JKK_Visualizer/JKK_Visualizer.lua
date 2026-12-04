@@ -1,8 +1,10 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.1.2
+-- @version 1.2.0
 -- @changelog
+--   Add independent Visualizer theme presets and a compact Theme-style editor.
+--   Reset visual gain with middle-click; keep module controls in the context menu.
 --   Fix the LUFS value text randomly jumping between two sizes on docked windows: the label
 --   row's reserved height no longer depends on whether the label text happens to fit.
 --   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
@@ -11,6 +13,7 @@
 --   Restore docked or floating placement when the visualizer context is rebuilt.
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
+--   [nomain] visualizer_theme.lua
 --   [nomain] visualizer_canvas.lua
 --   [nomain] visualizer_window.lua
 --   [nomain] visualizer_ferrofluid.lua
@@ -54,9 +57,7 @@ if reaper.set_action_options then reaper.set_action_options(1 | 4) end
 reaper.atexit(function()
     if reaper.set_action_options then reaper.set_action_options(8) end
 end)
-local jkk_theme_core_path = shared_dir .. "JKK_Theme_Core.lua"
-local JKK_Theme = (reaper.file_exists(jkk_theme_core_path) and dofile(jkk_theme_core_path)) or nil
-local last_synced_theme_rev = -1
+local JKK_Theme = dofile(script_dir .. 'visualizer_theme.lua')
 local monitor_path=script_dir..'../JKK_Shared/Modules/JKK_Monitor.lua'
 local Monitor=reaper.file_exists(monitor_path) and dofile(monitor_path) or nil
 
@@ -73,57 +74,6 @@ local function open_editor()
     end
     local command=reaper.AddRemoveReaScript(true,0,path,true)
     if command and command>0 then reaper.Main_OnCommand(command,0) end
-end
-
-local function apply_jkk_theme_to_visualizer()
-    if not JKK_Theme or not JKK_Theme.GetColorRGBA then return end
-    local function write_col(mem, r, g, b, a)
-        reaper.gmem_write(mem, r); reaper.gmem_write(mem+1, g)
-        reaper.gmem_write(mem+2, b); reaper.gmem_write(mem+3, a)
-    end
-    local function clamp01(v) return math.max(0.0, math.min(1.0, v)) end
-    local function mix(a, b, t) return a + (b - a) * t end
-
-    local bg_r, bg_g, bg_b = JKK_Theme.GetColorRGBA("base_bg")
-        bg_r = clamp01(bg_r - 5 / 255.0)
-        bg_g = clamp01(bg_g - 5 / 255.0)
-        bg_b = clamp01(bg_b - 5 / 255.0)
-    local tx_r, tx_g, tx_b = JKK_Theme.GetColorRGBA("text_main")
-    local ac_r, ac_g, ac_b = JKK_Theme.GetColorRGBA("accent_main")
-    local hl_r, hl_g, hl_b = JKK_Theme.GetColorRGBA("btn_highlight")
-
-    -- 배경 밝기 판별 (0.0 = 어두운 배경, 1.0 = 밝은 배경)
-    local bg_lum = 0.299 * bg_r + 0.587 * bg_g + 0.114 * bg_b
-    local is_light = (bg_lum > 0.5)
-
-    -- 1. Weak (Zero): 배경과 어우러지는 깊은 중간 톤
-    local z_r = mix(bg_r, ac_r, 0.55)
-    local z_g = mix(bg_g, ac_g, 0.55)
-    local z_b = mix(bg_b, ac_b, 0.55)
-
-    -- 2. Normal (Mid): 테마의 핵심 컬러(accent_main) 그대로 사용
-    local m_r, m_g, m_b = ac_r, ac_g, ac_b
-
-    -- 3. Strong (Peak): 다크 테마는 고휘도 하이라이트, 라이트 테마는 고대비 딥 컬러
-    local p_r, p_g, p_b
-    if is_light then
-        p_r = clamp01(ac_r * 0.42)
-        p_g = clamp01(ac_g * 0.42)
-        p_b = clamp01(ac_b * 0.42)
-    else
-        -- accent_main에 btn_highlight와 순백색을 섞어 에너지가 터지는 느낌 부여
-        p_r = clamp01(mix(ac_r, hl_r, 0.55) * 0.8 + 0.25)
-        p_g = clamp01(mix(ac_g, hl_g, 0.55) * 0.8 + 0.25)
-        p_b = clamp01(mix(ac_b, hl_b, 0.55) * 0.8 + 0.20)
-    end
-
-    write_col(1000, bg_r, bg_g, bg_b, 1.0)
-    write_col(1010, tx_r, tx_g, tx_b, 0.22)
-    write_col(1020, tx_r, tx_g, tx_b, 1.0)
-    write_col(1030, z_r,  z_g,  z_b,  0.22)
-    write_col(1040, m_r,  m_g,  m_b,  0.85)
-    write_col(1050, p_r,  p_g,  p_b,  1.00)
-    write_col(1060, tx_r, tx_g, tx_b, 0.85)
 end
 
 options = reaper.gmem_attach('JKK_Monitor_v1')
@@ -172,17 +122,12 @@ local Ferrofluid = dofile(script_dir .. 'visualizer_ferrofluid.lua')
 local ferrofluid = Ferrofluid.new()
 
 local function menu_items()
-    local follow=reaper.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1'
     local items = {
         {label='Vertical layout',checked=layout_mode==1,action=function()
             layout_mode=1-layout_mode
             reaper.SetExtState('JKK_Visualizer','VerticalLayout',tostring(layout_mode),true)
         end},
         {label='Open Visualizer Editor',action=open_editor},
-        {label='Sync color with JKK Theme',checked=follow,action=function()
-            reaper.SetExtState('JKK_Visualizer','FollowJKKTheme',follow and '0' or '1',true)
-            last_synced_theme_rev=-1
-        end},
         {label=Window.docked and 'Undock window' or 'Dock window',action=function() Window:toggle_dock() end},
         {label='Add JKK Monitor...',action=add_monitor},
         {kind='separator'},
@@ -217,6 +162,18 @@ local function menu_items()
         items[#items + 1] = {label=style.label,checked=symbiote_style==style.id,action=function()
             symbiote_style=style.id
             reaper.SetExtState('JKK_Visualizer','SymbioteStyle',style.id,true)
+        end}
+    end
+    items[#items+1]={kind='separator'}
+    items[#items+1]={kind='disabled',label='Modules'}
+    for id,name in ipairs({'LUFS','Gonio','Symbiote','Scope','Spectrum','Spectrogram'}) do
+        local module_id=id
+        items[#items+1]={label=name,checked=reaper.gmem_read(1150+id)==1,action=function()
+            local active=reaper.gmem_read(1150+module_id)==1
+            reaper.gmem_write(1150+module_id,active and 0 or 1)
+            local values={}
+            for i=1,6 do values[i]=tostring(math.floor(reaper.gmem_read(1150+i))) end
+            reaper.SetExtState('JKK_Visualizer','ModuleActive',table.concat(values,','),true)
         end}
     end
     return items
@@ -292,6 +249,7 @@ local ui_order = {1, 2, 3, 4, 6, 5}
 
 -- Display font, LUFS value size and module size ratios (synced with the Editor via gmem/ExtState)
 local g_font_name = "Arial"
+local g_lufs_font_name = "Arial"
 local g_lufs_val_scale = 1.0
 local module_ratios = {[1]=0.10, [2]=0.12, [3]=0.12, [4]=0.12, [5]=0.39, [6]=0.15}
 local default_ratios = {0.10, 0.12, 0.12, 0.12, 0.39, 0.15}
@@ -428,20 +386,20 @@ g_ui_drag = false
         -- negative values rounded to -100.0. Only panel geometry and settings
         -- determine the font sizes.
         local peak_ratio = base_peak_size / base_val_size
-        gfx.setfont(2, g_font_name, 32, "b")
+        gfx.setfont(2, g_lufs_font_name, 32, "b")
         local numeric_width, reference_h = gfx.measurestr("-100.0")
         local inf_width = gfx.measurestr("- Inf")
         local rows_h = math.max(1, y + h - 10 - avail_top)
         local val_size = math.max(1, math.min(
-            rows_h * 0.43 * g_lufs_val_scale * g_font_scale,
+            rows_h * 0.43 * g_lufs_val_scale,
             32 * rows_h / ((1 + peak_ratio) * math.max(1, reference_h)),
             32 * column_text_width / math.max(1, numeric_width, inf_width)))
         local peak_size = math.max(1, val_size * peak_ratio)
-        gfx.setfont(1, g_font_name, peak_size, "b")
+        gfx.setfont(1, g_lufs_font_name, peak_size, "b")
         local _, peak_h = gfx.measurestr("0")
         local peak_y = y + h - 6 - peak_h
         local avail_h = peak_y - 4 - avail_top
-        gfx.setfont(2, g_font_name, val_size, "b")
+        gfx.setfont(2, g_lufs_font_name, val_size, "b")
         local _, vh = gfx.measurestr("0")
         local val_y = avail_top + math.max(0, (avail_h - vh) * 0.5)
 
@@ -454,7 +412,7 @@ g_ui_drag = false
         gfx.drawstr(s_str)
 
         -- Peak values, both columns
-        gfx.setfont(1, g_font_name, peak_size, "b")
+        gfx.setfont(1, g_lufs_font_name, peak_size, "b")
         gfx.set(scp3_r, scp3_g, scp3_b, scp3_a )
         local mpw = gfx.measurestr(mp_str)
         gfx.x, gfx.y = m_cx - mpw * 0.5, peak_y
@@ -1117,7 +1075,7 @@ g_ui_drag = false
         local bin_range = num_bins - min_bin
 
         local val_threshold = 1.0
-        local val_gain = 0.25
+        local val_gain = gain * 0.5
         local thresh_db = -100 + (val_threshold * 80)
         local gain_boost = val_gain * 60
 
@@ -1336,19 +1294,9 @@ g_ui_drag = false
     local standby_frames, standby_sig = 0, nil
     
     function update_settings_from_gmem()
-        if reaper.GetExtState("JKK_Visualizer", "FollowJKKTheme") == "1" then
-            local rev = tonumber(reaper.GetExtState("JKK_Theme", "revision")) or 0
-            if rev ~= last_synced_theme_rev then
-                last_synced_theme_rev = rev
-                if reaper.file_exists(jkk_theme_core_path) then
-                    JKK_Theme = dofile(jkk_theme_core_path)
-                end
-                apply_jkk_theme_to_visualizer()
-                standby_frames = 0
-                w_last_w = 0
-            end
+        if JKK_Theme.SyncVisualizer() then
+            standby_frames=0; w_last_w=0; Window.dirty=true
         end
-
         if reaper.gmem_read(1003) == 0 then
             LoadSettingsFromExtState()
             if reaper.gmem_read(1003) == 0 then
@@ -1366,8 +1314,8 @@ g_ui_drag = false
                 local rv = reaper.gmem_read(1200 + i)
                 if rv > 0.001 then module_ratios[i] = rv end
             end
-            local fn = reaper.GetExtState(SECTION, "FontName")
-            g_font_name = (fn ~= "") and fn or "Arial"
+            g_font_name = JKK_Theme.GetConfig().font_base_family
+            g_lufs_font_name = JKK_Theme.GetConfig().font_heading_family
 
         if reaper.gmem_read(1100) > 0 then
             reaper.gmem_write(1100, 0)
@@ -1469,6 +1417,12 @@ g_ui_drag = false
         if lufs_scale and lufs_scale > 0 then reaper.gmem_write(1301, lufs_scale) end
     end
     Initialize_System()
+    for _, mem in ipairs({2,6,7,8,9}) do
+        reaper.gmem_write(mem,tonumber(reaper.GetExtState(SECTION,"Gain_"..mem)) or 0.5)
+    end
+    for mem,key in pairs({[4]="Attack",[5]="Release"}) do
+        reaper.gmem_write(mem,tonumber(reaper.GetExtState(SECTION,key)) or 1)
+    end
 
 ----------------------------------------------------------
 -- UI Loops
@@ -1506,7 +1460,9 @@ g_ui_drag = false
         local wheel_val = gfx.mouse_wheel
         gfx.mouse_wheel = 0
 
-        if wheel_val ~= 0 and gfx.mouse_y < 30 then
+        local reset_gain = gfx.middle_clicked
+        if (wheel_val ~= 0 or reset_gain) and gfx.mouse_y >= 0 and gfx.mouse_y < 30
+            and gfx.mouse_x >= 0 and gfx.mouse_x <= gfx.w then
             local sensitivity = 0.02
             local change = (wheel_val / 120) * sensitivity 
             if math.abs(change) < 0.01 then change = (wheel_val > 0) and 0.02 or -0.02 end
@@ -1515,7 +1471,9 @@ g_ui_drag = false
             for _, mem in ipairs(target_gmems) do
                 local current_gain = reaper.gmem_read(mem)
                 current_gain = math.max(0.0, math.min(1.0, current_gain + change))
+                current_gain = reset_gain and 0.5 or current_gain
                 reaper.gmem_write(mem, current_gain)
+                reaper.SetExtState(SECTION,"Gain_"..mem,tostring(current_gain),true)
             end
         end
 
@@ -1694,7 +1652,7 @@ g_ui_drag = false
             local r = rects[k]
             local mod_id, x, y, w, h = r.mod_id, r.x, r.y, r.w, r.h
 
-            if wheel_val ~= 0 and my >= y + 30 and mx >= x and mx <= x + w and my <= y + h then
+            if (wheel_val ~= 0 or reset_gain) and my >= y + 30 and mx >= x and mx <= x + w and my <= y + h then
                 local target_gmem = nil
                 if mod_id == 2 then target_gmem = 2
                 elseif mod_id == 3 then target_gmem = 6
@@ -1710,7 +1668,9 @@ g_ui_drag = false
                     if math.abs(change) < 0.01 then change = (wheel_val > 0) and 0.02 or -0.02 end
 
                     current_gain = math.max(0.0, math.min(1.0, current_gain + change))
+                    current_gain = reset_gain and 0.5 or current_gain
                     reaper.gmem_write(target_gmem, current_gain)
+                    reaper.SetExtState(SECTION,"Gain_"..target_gmem,tostring(current_gain),true)
                 end
             end
 
