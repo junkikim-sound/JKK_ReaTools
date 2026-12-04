@@ -8,8 +8,12 @@ local RPR = reaper
 local core_dir = (debug.getinfo(1, "S").source or ""):match("^@(.+[\\/])") or ""
 local WindowChrome = dofile(core_dir .. "JKK_WindowChrome.lua")
 local ColorBlend = dofile(core_dir .. "JKK_ColorBlend.lua")
-local EXT_SECTION = "JKK_Theme"
-local PRESET_SECTION = "JKK_Theme_Presets"
+-- A loadfile call can create a private profile. A plain dofile still loads JKK Theme.
+local profile = ... or {}
+local EXT_SECTION = profile.section or "JKK_Theme"
+local PRESET_SECTION = EXT_SECTION .. "_Presets"
+local EDITOR_ID = profile.id or "theme"
+local EDITOR_TITLE = profile.title or "JKK Theme Manager"
 
 ----------------------------------------------------------
 -- 100% Native Color Helpers (Strict Alpha Enforced)
@@ -204,13 +208,22 @@ local BUILTIN_PRESETS = {
     },
 }
 
+if profile.configure then profile.configure(DEFAULTS, BUILTIN_PRESETS) end
+
 local cfg = {}
 for k, v in pairs(DEFAULTS) do cfg[k] = v end
 local last_loaded_revision = -1
 
-local function GetRevision() return tonumber(RPR.GetExtState(EXT_SECTION, "revision")) or 0 end
+local function GetPresetPreference()
+    return profile.defaults_only and "" or RPR.GetExtState(EXT_SECTION, "selected_preset")
+end
+
+local function GetRevision()
+    return profile.defaults_only and 0 or (tonumber(RPR.GetExtState(EXT_SECTION, "revision")) or 0)
+end
 
 local function LoadConfig(force)
+    if profile.defaults_only then return false end
     local rev = GetRevision()
     if not force and rev == last_loaded_revision and last_loaded_revision ~= -1 then return false end
     last_loaded_revision = rev
@@ -232,7 +245,14 @@ local function LoadConfig(force)
     return true
 end
 
+local function GetConfig()
+    LoadConfig(false)
+    -- Editors update this profile's live values and commit them with SaveConfig.
+    return cfg
+end
+
 local function SaveConfig()
+    if profile.defaults_only then return end
     for k, val in pairs(cfg) do
         if type(val) == "number" then
             if k:find("_size") then RPR.SetExtState(EXT_SECTION, k, tostring(val), true)
@@ -377,7 +397,7 @@ local function ApplyTheme(ctx, scale)
     -- Preserve the original TabSelected behavior for all non-Vivid presets.
     -- For Vivid, choose a saturated tab color with legible text_main:
     -- dark Vivid uses the deep Important tone, light Vivid uses Confirm.
-    local preset = RPR.GetExtState(EXT_SECTION, "selected_preset")
+    local preset = GetPresetPreference()
     local vivid_mode = VIVID_PRESET_MODE[preset]
     local grayscale = preset == GRAYSCALE_PRESET
     local selected_tab_bg = vivid_mode and (vivid_mode == "dark" and cfg.btn_primary or cfg.btn_confirm) or accent
@@ -676,6 +696,7 @@ local FONT_SUGGESTIONS = {
 
 local editor_ctx = nil
 local editor_open = false
+local editor_focus_requested = false
 local RETIRED_PRESETS = {
     ["Ember Night"] = true, ["Rosewater"] = true,
     ["Harbor Slate"] = true, ["Lichen Stone"] = true,
@@ -683,7 +704,7 @@ local RETIRED_PRESETS = {
     ["Brass Workshop"] = true, ["Petrol Mist"] = true,
     ["Indigo Canvas"] = true,
 }
-local saved_preset = RPR.GetExtState(EXT_SECTION, "selected_preset")
+local saved_preset = GetPresetPreference()
 local selected_preset = (saved_preset ~= "") and saved_preset or "Default Dark"
 if RETIRED_PRESETS[selected_preset] then
     -- The named preset no longer exists: replace its obsolete color values
@@ -791,25 +812,174 @@ local function FontSelectorRow(ctx, label, role_key)
     end
 end
 
-local function EditorLoop()
-    if not editor_open or not editor_ctx then
-        if editor_ctx then
-            ctx_font_cache[editor_ctx] = nil
-            if RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
+local EditorStyle = {
+    ApplyTheme = ApplyTheme, PushFont = PushFont, PopFont = PopFont,
+    NavButton = NavButton, PushButton = PushButton, PopButton = PopButton,
+}
+
+local function SelectPreset(name)
+    if LoadPreset(name) then selected_preset = name end
+end
+
+local function ResetEditorConfig()
+    ResetToDefaults()
+    selected_preset = "Default Dark"
+    RPR.SetExtState(EXT_SECTION, "selected_preset", selected_preset, true)
+end
+
+local function DrawStandardPresetCombo(combo_w)
+    RPR.ImGui_SetNextItemWidth(editor_ctx, combo_w)
+    -- Built-in presets appear in Dark -> Light -> Vivid order.
+    -- Numerous custom presets may still scroll rather than overflow the display.
+    local preset_count = #DARK_PRESET_ORDER + #LIGHT_PRESET_ORDER
+        + #VIVID_PRESET_ORDER + #GetCustomPresetNames()
+    local item_line_h = RPR.ImGui_GetTextLineHeightWithSpacing(editor_ctx)
+    local popup_height = math.min(650, (preset_count + 3) * item_line_h + 24)
+    RPR.ImGui_SetNextWindowSizeConstraints(editor_ctx,
+        math.max(180, combo_w), popup_height, 16384, 16384)
+    if RPR.ImGui_BeginCombo(
+        editor_ctx, "##PresetCombo", selected_preset,
+        RPR.ImGui_ComboFlags_HeightLargest()
+    ) then
+        RPR.ImGui_SeparatorText(editor_ctx, "DARK")
+        for _, bname in ipairs(DARK_PRESET_ORDER) do
+            if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
+                selected_preset = bname; LoadPreset(bname)
+            end
         end
-        editor_ctx = nil
-        return
+
+        RPR.ImGui_SeparatorText(editor_ctx, "LIGHT")
+        for _, bname in ipairs(LIGHT_PRESET_ORDER) do
+            if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
+                selected_preset = bname; LoadPreset(bname)
+            end
+        end
+
+        RPR.ImGui_SeparatorText(editor_ctx, "VIVID")
+        for _, bname in ipairs(VIVID_PRESET_ORDER) do
+            if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
+                selected_preset = bname; LoadPreset(bname)
+            end
+        end
+
+        local custom_presets = GetCustomPresetNames()
+        if #custom_presets > 0 then
+            RPR.ImGui_SeparatorText(editor_ctx, "CUSTOM")
+            for _, cname in ipairs(custom_presets) do
+                if RPR.ImGui_Selectable(editor_ctx, cname, selected_preset == cname) then
+                    selected_preset = cname; LoadPreset(cname)
+                end
+            end
+        end
+        RPR.ImGui_EndCombo(editor_ctx)
+    end
+end
+
+local function DrawStandardSettings()
+    RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
+
+    -- 2. Fonts Section
+    PushText(editor_ctx, "accent")
+    RPR.ImGui_Text(editor_ctx, "Fonts (Size & Family)")
+    PopText(editor_ctx)
+
+    FontSelectorRow(editor_ctx, "UI Main (Base) Font", "base")
+    FontSelectorRow(editor_ctx, "Top Bar & Input Font", "topbar")
+    FontSelectorRow(editor_ctx, "Highlight (Title) Font", "heading")
+
+    RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
+
+    -- 3. Smart Base Tones Section
+    PushText(editor_ctx, "accent")
+    RPR.ImGui_Text(editor_ctx, "Smart Base Tones (Auto-Grouped)")
+    PopText(editor_ctx)
+
+    ColorPickerRow(editor_ctx, "Window & Panel Base", "base_bg", "메인 창과 패널의 배경색")
+    ColorPickerRow(editor_ctx, "Control & Input Tone", "control_bg", "버튼, 입력창, 슬라이더 트랙 등의 배경색")
+    ColorPickerRow(editor_ctx, "Base Text Tone", "text_main", "일반 글씨색 (명도 조절로 비활성 텍스트도 자동 계산)")
+    ColorPickerRow(editor_ctx, "Slider & Accent Handle", "accent_main", "슬라이더 핸들, 체크마크, 선택된 탭 등의 포인트 색")
+
+    RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
+
+    -- 4. Semantic Colors Section
+    PushText(editor_ctx, "accent")
+    RPR.ImGui_Text(editor_ctx, "Semantic Highlights")
+    PopText(editor_ctx)
+
+    ColorPickerRow(editor_ctx, "Important Button", "btn_primary", "Reverse, Render Take, Loopmaker, Renamer 등")
+    ColorPickerRow(editor_ctx, "Important Button Text", "btn_primary_txt", "Important 버튼 내부의 글씨색")
+    ColorPickerRow(editor_ctx, "Confirm Button", "btn_confirm", "Apply, Shuffle Order, Split 등 결정을 내리는 버튼")
+    ColorPickerRow(editor_ctx, "Highlight Button", "btn_highlight", "Home 버튼 등 가장 눈에 띄어야 하는 버튼")
+    ColorPickerRow(editor_ctx, "Important Text", "text_accent", "패널 헤더 타이틀, 활성 상태 표시 텍스트 등")
+
+    RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
+end
+
+local function DrawStandardFooter(avail_w, spacing)
+    -- 5. Bottom buttons: stay flush with the content area's bottom,
+    -- regardless of theme-manager window height. If content is taller
+    -- than the window, keep normal document flow/scrolling.
+    local current_y = RPR.ImGui_GetCursorPosY(editor_ctx)
+    local _, remain_h = RPR.ImGui_GetContentRegionAvail(editor_ctx)
+    local _, item_gap_y = RPR.ImGui_GetStyleVar(editor_ctx, RPR.ImGui_StyleVar_ItemSpacing())
+    local button_block_h = 24 + 26 + (item_gap_y or 8) * 2 + 3
+    RPR.ImGui_SetCursorPosY(editor_ctx, math.max(current_y, current_y + remain_h - button_block_h))
+    local bottom_btn_w = math.floor((avail_w - spacing * 2) / 3)
+
+    PushButton(editor_ctx, "primary")
+    RPR.ImGui_Button(editor_ctx, "Important", bottom_btn_w, 24)
+    PopButton(editor_ctx)
+
+    RPR.ImGui_SameLine(editor_ctx, 0, spacing)
+    PushButton(editor_ctx, "confirm")
+    RPR.ImGui_Button(editor_ctx, "Confirm", bottom_btn_w, 24)
+    PopButton(editor_ctx)
+
+    RPR.ImGui_SameLine(editor_ctx, 0, spacing)
+    PushButton(editor_ctx, "highlight")
+    RPR.ImGui_Button(editor_ctx, "Highlight", bottom_btn_w, 24)
+    PopButton(editor_ctx)
+
+    RPR.ImGui_Dummy(editor_ctx, 1, 3)
+    if RPR.ImGui_Button(editor_ctx, "Reset All to Default", -1, 26) then
+        ResetEditorConfig()
+    end
+end
+
+local function CloseEditor()
+    editor_open, editor_focus_requested = false, false
+    if not editor_ctx then return end
+    ctx_font_cache[editor_ctx] = nil
+    if RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
+    editor_ctx = nil
+end
+
+local function EditorLoop()
+    if not editor_open or not editor_ctx then return end
+
+    local flags = WindowChrome.flags()
+    local fixed_size = profile.fixed_size
+    if fixed_size then
+        RPR.ImGui_SetNextWindowSizeConstraints(editor_ctx,
+            fixed_size.width, fixed_size.height, fixed_size.width, fixed_size.height)
+        flags = flags | RPR.ImGui_WindowFlags_NoScrollbar() | RPR.ImGui_WindowFlags_NoScrollWithMouse()
+    else
+        RPR.ImGui_SetNextWindowSizeConstraints(editor_ctx, 400, 640, 9999, 9999)
+        RPR.ImGui_SetNextWindowSize(editor_ctx, 420, 705, RPR.ImGui_Cond_FirstUseEver())
     end
 
-    RPR.ImGui_SetNextWindowSizeConstraints(editor_ctx, 400, 640, 9999, 9999)
-    RPR.ImGui_SetNextWindowSize(editor_ctx, 420, 705, RPR.ImGui_Cond_FirstUseEver())
-
-    local sp, cp = ApplyTheme(editor_ctx, 1.0)
-    local visible, open_flag = RPR.ImGui_Begin(editor_ctx, "JKK Theme Manager", editor_open, WindowChrome.flags())
+    local style = profile.ui_theme and profile.ui_theme() or EditorStyle
+    local sp, cp = style.ApplyTheme(editor_ctx, 1.0)
+    if editor_focus_requested then
+        RPR.ImGui_SetNextWindowFocus(editor_ctx)
+        editor_focus_requested = false
+    end
+    local visible, open_flag = RPR.ImGui_Begin(editor_ctx, EDITOR_TITLE, editor_open, flags)
 
     if visible then
-        PushFont(editor_ctx, 1.0, "base")
-        if WindowChrome.header(editor_ctx, 'JKK Theme Manager', 'theme') then open_flag = false end
+        style.PushFont(editor_ctx, 1.0, "base")
+        LoadConfig(false)
+        if WindowChrome.header(editor_ctx, EDITOR_TITLE, EDITOR_ID) then open_flag = false end
         local avail_w = RPR.ImGui_GetContentRegionAvail(editor_ctx)
         local spacing = 8
         local nav_btn_w = 24
@@ -819,71 +989,41 @@ local function EditorLoop()
         local left_area_w = math.max(80, avail_w - combined_save_w - spacing)
         local combo_w = math.max(30, left_area_w - (nav_btn_w * 2 + nav_gap * 2))
 
-        -- 1. Presets Section
-        PushText(editor_ctx, "accent")
-        RPR.ImGui_Text(editor_ctx, "Presets")
-        PopText(editor_ctx)
+        if profile.heading then
+            profile.heading(editor_ctx, "PRESETS", true)
+        else
+            PushText(editor_ctx, "accent")
+            RPR.ImGui_Text(editor_ctx, "Presets")
+            PopText(editor_ctx)
+        end
+        local locked = profile.lock_custom and profile.lock_custom()
+        if locked then RPR.ImGui_BeginDisabled(editor_ctx) end
 
-        if NavButton(editor_ctx, "##PrevPreset", "left", nav_btn_w, 0) then
+        if style.NavButton(editor_ctx, "##PrevPreset", "left", nav_btn_w, 0) then
             CyclePreset(-1)
         end
 
         RPR.ImGui_SameLine(editor_ctx, 0, nav_gap)
-        RPR.ImGui_SetNextItemWidth(editor_ctx, combo_w)
-        -- Built-in presets appear in Dark -> Light -> Vivid order.
-        -- Numerous custom presets may still scroll rather than overflow the display.
-        local preset_count = #DARK_PRESET_ORDER + #LIGHT_PRESET_ORDER
-            + #VIVID_PRESET_ORDER + #GetCustomPresetNames()
-        local item_line_h = RPR.ImGui_GetTextLineHeightWithSpacing(editor_ctx)
-        local popup_height = math.min(650, (preset_count + 3) * item_line_h + 24)
-        RPR.ImGui_SetNextWindowSizeConstraints(editor_ctx,
-            math.max(180, combo_w), popup_height, 16384, 16384)
-        if RPR.ImGui_BeginCombo(
-            editor_ctx, "##PresetCombo", selected_preset,
-            RPR.ImGui_ComboFlags_HeightLargest()
-        ) then
-            RPR.ImGui_SeparatorText(editor_ctx, "DARK")
-            for _, bname in ipairs(DARK_PRESET_ORDER) do
-                if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
-                    selected_preset = bname; LoadPreset(bname)
-                end
-            end
-
-            RPR.ImGui_SeparatorText(editor_ctx, "LIGHT")
-            for _, bname in ipairs(LIGHT_PRESET_ORDER) do
-                if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
-                    selected_preset = bname; LoadPreset(bname)
-                end
-            end
-
-            RPR.ImGui_SeparatorText(editor_ctx, "VIVID")
-            for _, bname in ipairs(VIVID_PRESET_ORDER) do
-                if RPR.ImGui_Selectable(editor_ctx, bname, selected_preset == bname) then
-                    selected_preset = bname; LoadPreset(bname)
-                end
-            end
-
-            local custom_presets = GetCustomPresetNames()
-            if #custom_presets > 0 then
-                RPR.ImGui_SeparatorText(editor_ctx, "CUSTOM")
-                for _, cname in ipairs(custom_presets) do
-                    if RPR.ImGui_Selectable(editor_ctx, cname, selected_preset == cname) then
-                        selected_preset = cname; LoadPreset(cname)
-                    end
-                end
-            end
-            RPR.ImGui_EndCombo(editor_ctx)
+        if profile.preset_combo then
+            profile.preset_combo(editor_ctx, "##PresetCombo", selected_preset, combo_w, {
+                {name = "DARK", items = DARK_PRESET_ORDER},
+                {name = "LIGHT", items = LIGHT_PRESET_ORDER},
+                {name = "VIVID", items = VIVID_PRESET_ORDER},
+                {name = "CUSTOM", items = GetCustomPresetNames()},
+            }, SelectPreset)
+        else
+            DrawStandardPresetCombo(combo_w)
         end
 
         RPR.ImGui_SameLine(editor_ctx, 0, nav_gap)
-        if NavButton(editor_ctx, "##NextPreset", "right", nav_btn_w, 0) then
+        if style.NavButton(editor_ctx, "##NextPreset", "right", nav_btn_w, 0) then
             CyclePreset(1)
         end
 
         RPR.ImGui_SameLine(editor_ctx, 0, spacing)
-        PushButton(editor_ctx, "confirm")
+        style.PushButton(editor_ctx, "confirm")
         if RPR.ImGui_Button(editor_ctx, "Load", action_btn_w, 0) then LoadPreset(selected_preset) end
-        PopButton(editor_ctx)
+        style.PopButton(editor_ctx)
         RPR.ImGui_SameLine(editor_ctx, 0, spacing)
         if RPR.ImGui_Button(editor_ctx, "Delete", action_btn_w, 0) then
             DeletePreset(selected_preset)
@@ -895,86 +1035,30 @@ local function EditorLoop()
         local _, buf = RPR.ImGui_InputTextWithHint(editor_ctx, "##NewPresetName", "New preset name...", new_preset_name)
         new_preset_name = buf
         RPR.ImGui_SameLine(editor_ctx, 0, spacing)
-        PushButton(editor_ctx, "primary")
+        style.PushButton(editor_ctx, "primary")
         if RPR.ImGui_Button(editor_ctx, "Save Preset", combined_save_w, 0) and new_preset_name ~= "" then
             if SavePreset(new_preset_name) then selected_preset = new_preset_name; new_preset_name = "" end
         end
-        PopButton(editor_ctx)
+        style.PopButton(editor_ctx)
 
-        RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
-
-        -- 2. Fonts Section
-        PushText(editor_ctx, "accent")
-        RPR.ImGui_Text(editor_ctx, "Fonts (Size & Family)")
-        PopText(editor_ctx)
-
-        FontSelectorRow(editor_ctx, "UI Main (Base) Font", "base")
-        FontSelectorRow(editor_ctx, "Top Bar & Input Font", "topbar")
-        FontSelectorRow(editor_ctx, "Highlight (Title) Font", "heading")
-
-        RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
-
-        -- 3. Smart Base Tones Section
-        PushText(editor_ctx, "accent")
-        RPR.ImGui_Text(editor_ctx, "Smart Base Tones (Auto-Grouped)")
-        PopText(editor_ctx)
-
-        ColorPickerRow(editor_ctx, "Window & Panel Base", "base_bg", "메인 창과 패널의 배경색")
-        ColorPickerRow(editor_ctx, "Control & Input Tone", "control_bg", "버튼, 입력창, 슬라이더 트랙 등의 배경색")
-        ColorPickerRow(editor_ctx, "Base Text Tone", "text_main", "일반 글씨색 (명도 조절로 비활성 텍스트도 자동 계산)")
-        ColorPickerRow(editor_ctx, "Slider & Accent Handle", "accent_main", "슬라이더 핸들, 체크마크, 선택된 탭 등의 포인트 색")
-
-        RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
-
-        -- 4. Semantic Colors Section
-        PushText(editor_ctx, "accent")
-        RPR.ImGui_Text(editor_ctx, "Semantic Highlights")
-        PopText(editor_ctx)
-
-        ColorPickerRow(editor_ctx, "Important Button", "btn_primary", "Reverse, Render Take, Loopmaker, Renamer 등")
-        ColorPickerRow(editor_ctx, "Important Button Text", "btn_primary_txt", "Important 버튼 내부의 글씨색")
-        ColorPickerRow(editor_ctx, "Confirm Button", "btn_confirm", "Apply, Shuffle Order, Split 등 결정을 내리는 버튼")
-        ColorPickerRow(editor_ctx, "Highlight Button", "btn_highlight", "Home 버튼 등 가장 눈에 띄어야 하는 버튼")
-        ColorPickerRow(editor_ctx, "Important Text", "text_accent", "패널 헤더 타이틀, 활성 상태 표시 텍스트 등")
-
-        RPR.ImGui_Spacing(editor_ctx); RPR.ImGui_Separator(editor_ctx); RPR.ImGui_Spacing(editor_ctx)
-
-        -- 5. Bottom buttons: stay flush with the content area's bottom,
-        -- regardless of theme-manager window height. If content is taller
-        -- than the window, keep normal document flow/scrolling.
-        local current_y = RPR.ImGui_GetCursorPosY(editor_ctx)
-        local _, remain_h = RPR.ImGui_GetContentRegionAvail(editor_ctx)
-        local _, item_gap_y = RPR.ImGui_GetStyleVar(editor_ctx, RPR.ImGui_StyleVar_ItemSpacing())
-        local button_block_h = 24 + 26 + (item_gap_y or 8) * 2 + 3
-        RPR.ImGui_SetCursorPosY(editor_ctx, math.max(current_y, current_y + remain_h - button_block_h))
-        local bottom_btn_w = math.floor((avail_w - spacing * 2) / 3)
-
-        PushButton(editor_ctx, "primary")
-        RPR.ImGui_Button(editor_ctx, "Important", bottom_btn_w, 24)
-        PopButton(editor_ctx)
-
-        RPR.ImGui_SameLine(editor_ctx, 0, spacing)
-        PushButton(editor_ctx, "confirm")
-        RPR.ImGui_Button(editor_ctx, "Confirm", bottom_btn_w, 24)
-        PopButton(editor_ctx)
-
-        RPR.ImGui_SameLine(editor_ctx, 0, spacing)
-        PushButton(editor_ctx, "highlight")
-        RPR.ImGui_Button(editor_ctx, "Highlight", bottom_btn_w, 24)
-        PopButton(editor_ctx)
-
-        RPR.ImGui_Dummy(editor_ctx, 1, 3)
-        if RPR.ImGui_Button(editor_ctx, "Reset All to Default", -1, 26) then
-            ResetToDefaults()
-            selected_preset = "Default Dark"
-            RPR.SetExtState(EXT_SECTION, "selected_preset", "Default Dark", true)
+        if locked then RPR.ImGui_EndDisabled(editor_ctx) end
+        if profile.draw then
+            profile.draw(editor_ctx, GetConfig(), SaveConfig)
+        else
+            DrawStandardSettings()
         end
 
-        PopFont(editor_ctx)
+        if profile.footer then
+            profile.footer(editor_ctx, avail_w, ResetEditorConfig)
+        else
+            DrawStandardFooter(avail_w, spacing)
+        end
+
+        style.PopFont(editor_ctx)
 
         if not RPR.ImGui_IsAnyItemActive(editor_ctx) and RPR.ImGui_IsKeyPressed(editor_ctx, RPR.ImGui_Key_Space(), false) then
             RPR.Main_OnCommand(40044, 0)
-        end        
+        end
     end
 
     -- Escape closes the Theme Manager, but not while editing an input field
@@ -991,35 +1075,33 @@ local function EditorLoop()
     RPR.ImGui_PopStyleVar(editor_ctx, sp)
     RPR.ImGui_PopStyleColor(editor_ctx, cp)
 
-    editor_open = open_flag
-    if editor_open then
+    if not open_flag then
+        CloseEditor()
+    elseif not profile.managed_editor then
         RPR.defer(EditorLoop)
-    else
-        ctx_font_cache[editor_ctx] = nil
-        if editor_ctx and RPR.ImGui_DestroyContext then RPR.ImGui_DestroyContext(editor_ctx) end
-        editor_ctx = nil
     end
 end
 
-local meter = loadfile(core_dir .. 'JKK_CallbackMeter.lua')
-EditorLoop = meter and meter().wrap(RPR, 'JKK_Theme', EditorLoop) or EditorLoop
+if not profile.managed_editor then
+    local meter = loadfile(core_dir .. 'JKK_CallbackMeter.lua')
+    EditorLoop = meter and meter().wrap(RPR, 'JKK_Theme', EditorLoop) or EditorLoop
+end
 
 local function OpenEditor()
+    if profile.defaults_only then return end
     if editor_open and editor_ctx then
-        if RPR.ImGui_SetWindowFocus then
-            RPR.ImGui_SetWindowFocus(editor_ctx)
-        end
+        editor_focus_requested = RPR.ImGui_SetNextWindowFocus ~= nil
         return
     end
-    saved_preset = RPR.GetExtState(EXT_SECTION, "selected_preset")
+    saved_preset = GetPresetPreference()
     if saved_preset ~= "" then selected_preset = saved_preset end
     if RETIRED_PRESETS[selected_preset] then
         selected_preset = "Peach Sorbet"
         LoadPreset(selected_preset)
     end
-    editor_ctx = RPR.ImGui_CreateContext("JKK_Theme_Manager")
+    editor_ctx = RPR.ImGui_CreateContext(profile.title or "JKK_Theme_Manager")
     editor_open = true
-    RPR.defer(EditorLoop)
+    if not profile.managed_editor then RPR.defer(EditorLoop) end
 end
 
 local function GetColorRGBA(role)
@@ -1048,12 +1130,16 @@ local Theme = {
     IsGrayscale = IsGrayscale,
     GetWaveformAccent = GetWaveformAccent,
     GetColorRGBA = GetColorRGBA,
+    GetConfig = GetConfig,
+    SaveConfig = SaveConfig,
     GetRevision = GetRevision,
     NavButton = NavButton,
     GetSplitterColor = GetSplitterColor,
     OpenEditor = OpenEditor,
+    DrawEditor = profile.managed_editor and EditorLoop or nil,
+    CloseEditor = profile.managed_editor and CloseEditor or nil,
     ResetToDefaults = ResetToDefaults,
 }
-_G.JKK_Theme = Theme
+if not profile.section and not profile.defaults_only then _G.JKK_Theme = Theme end
 
 return Theme

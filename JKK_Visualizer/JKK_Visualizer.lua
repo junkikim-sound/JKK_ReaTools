@@ -1,14 +1,17 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.2.0
+-- @version 1.2.1
 -- @changelog
+--   Fix startup and profile migration with JKK Shared 1.2.7 or newer.
+--   Open the preset and color editor from Visualizer's context menu and close it with Visualizer.
+--   Remove the theme toggle tooltip and use disabled text for preset group headings.
 --   Add independent Visualizer theme presets and a compact Theme-style editor.
 --   Reset visual gain with middle-click; keep module controls in the context menu.
 --   Fix the LUFS value text randomly jumping between two sizes on docked windows: the label
 --   row's reserved height no longer depends on whether the label text happens to fit.
 --   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
---   Add a Ferrofluid style for Symbiote and refine the original outline rendering.
+--   Replace Ferrofluid with a particle-based Living Fluid style for Symbiote.
 --   Keep LUFS text sizing stable as readings change.
 --   Restore docked or floating placement when the visualizer context is rebuilt.
 -- @provides
@@ -16,9 +19,10 @@
 --   [nomain] visualizer_theme.lua
 --   [nomain] visualizer_canvas.lua
 --   [nomain] visualizer_window.lua
---   [nomain] visualizer_ferrofluid.lua
+--   [nomain] visualizer_livingfluid.lua
 -- @about
---   Install JKK Shared for the shared JKK Monitor JSFX.
+--   Requires JKK Shared 1.2.7 or newer for theme profiles and JKK Monitor.
+--   Open Visualizer Editor from the Visualizer context menu.
 --   Requires ReaImGui 0.10 or newer.
 -- Huge thanks to Tobokegao (Japan) for helping update (to6okegao@gmail.com)
 -- he helped some features(lighter Editor saving, Target FPS setting, Low CPU Mode)
@@ -58,6 +62,7 @@ reaper.atexit(function()
     if reaper.set_action_options then reaper.set_action_options(8) end
 end)
 local JKK_Theme = dofile(script_dir .. 'visualizer_theme.lua')
+if not JKK_Theme then return end
 local monitor_path=script_dir..'../JKK_Shared/Modules/JKK_Monitor.lua'
 local Monitor=reaper.file_exists(monitor_path) and dofile(monitor_path) or nil
 
@@ -66,14 +71,9 @@ local function add_monitor()
     if not ok then reaper.ShowMessageBox(err,'JKK Monitor',0) end
 end
 
-local function open_editor()
-    local path=script_dir..'JKK_Visualizer Editor.lua'
-    if not reaper.file_exists(path) then
-        reaper.ShowMessageBox('Install JKK Visualizer Editor from ReaPack.','JKK Visualizer',0)
-        return
-    end
-    local command=reaper.AddRemoveReaScript(true,0,path,true)
-    if command and command>0 then reaper.Main_OnCommand(command,0) end
+-- Older releases registered the editor as a separate Main action.
+if reaper.AddRemoveReaScript then
+    reaper.AddRemoveReaScript(false,0,script_dir..'JKK_Visualizer Editor.lua',true)
 end
 
 options = reaper.gmem_attach('JKK_Monitor_v1')
@@ -113,13 +113,14 @@ local lufs_was_below_threshold = false
 local g_lufs_force_inf = false
 
 local symbiote_styles = {
-    {id='ferrofluid', label='Ferrofluid'},
     {id='original', label='Original'},
+    {id='living_fluid', label='Living Fluid'},
 }
 local symbiote_style = reaper.GetExtState('JKK_Visualizer', 'SymbioteStyle')
-if symbiote_style ~= 'original' then symbiote_style = 'ferrofluid' end
-local Ferrofluid = dofile(script_dir .. 'visualizer_ferrofluid.lua')
-local ferrofluid = Ferrofluid.new()
+if symbiote_style == 'ferrofluid' then reaper.SetExtState('JKK_Visualizer','SymbioteStyle','living_fluid',true) end
+if symbiote_style ~= 'original' then symbiote_style = 'living_fluid' end
+local LivingFluid = dofile(script_dir .. 'visualizer_livingfluid.lua')
+local living = LivingFluid.new()
 
 local function menu_items()
     local items = {
@@ -127,7 +128,7 @@ local function menu_items()
             layout_mode=1-layout_mode
             reaper.SetExtState('JKK_Visualizer','VerticalLayout',tostring(layout_mode),true)
         end},
-        {label='Open Visualizer Editor',action=open_editor},
+        {label='Open Visualizer Editor',action=JKK_Theme.OpenEditor},
         {label=Window.docked and 'Undock window' or 'Dock window',action=function() Window:toggle_dock() end},
         {label='Add JKK Monitor...',action=add_monitor},
         {kind='separator'},
@@ -637,14 +638,9 @@ g_ui_drag = false
         local shape_points = {}
         local stretch = 1.0 + (s_width_smooth * 2.0)
 
-        if symbiote_style == 'ferrofluid' then
-            local span = math.min(w,h)
-            local drift_scale = math.min(1, span/100)
-            cx, cy = fixed_cx+drift_x*drift_scale, fixed_cy+drift_y*drift_scale
-            local room = math.min(cx-x, x+w-cx, cy-y, y+h-cy)
-            local radius = math.min(raw_r_dyn*stretch, room/2.1)
-            Ferrofluid.draw(ferrofluid, gfx, cx, cy, radius, time, sym_time_accum,
-                current_bass, target_vol, sym_spikiness, PERF_LITE, {
+        if symbiote_style == 'living_fluid' then
+            LivingFluid.draw(living, gfx, fixed_cx, fixed_cy, math.min(w,h), time,
+                current_bass, g_signal_attack, g_signal_release, PERF_LITE, {
                     sym1_r,sym1_g,sym1_b,sym1_a, sym2_r,sym2_g,sym2_b,sym2_a,
                     sym3_r,sym3_g,sym3_b,sym3_a})
             gfx.set(line_r, line_g, line_b, line_a)
@@ -1314,8 +1310,9 @@ g_ui_drag = false
                 local rv = reaper.gmem_read(1200 + i)
                 if rv > 0.001 then module_ratios[i] = rv end
             end
-            g_font_name = JKK_Theme.GetConfig().font_base_family
-            g_lufs_font_name = JKK_Theme.GetConfig().font_heading_family
+            local config = JKK_Theme.GetConfig()
+            g_font_name = config.font_base_family
+            g_lufs_font_name = config.font_heading_family
 
         if reaper.gmem_read(1100) > 0 then
             reaper.gmem_write(1100, 0)
@@ -1442,6 +1439,7 @@ g_ui_drag = false
 
     local run
     local function draw_cycle()
+        JKK_Theme.DrawEditor()
         update_settings_from_gmem()
         local visible=Window:begin()
         if not visible then
@@ -1489,8 +1487,8 @@ g_ui_drag = false
 
         -- While in standby keep the last frame and skip drawing (resumes on window size/dock change or mouse activity)
         local wnd_sig = gfx.w * 7919 + gfx.h * 31 + (Window.docked and 1 or 0)
-        local fluid_visible = symbiote_style == 'ferrofluid' and reaper.gmem_read(1153) == 1
-        if PERF_LITE and g_is_standby and (not fluid_visible or current_time - (ferrofluid.time or 0) < 0.09)
+        local fluid_visible = symbiote_style == 'living_fluid' and reaper.gmem_read(1153) == 1
+        if PERF_LITE and g_is_standby and (not fluid_visible or current_time - (living.last_update or 0) < 0.09)
            and standby_frames >= 2 and wnd_sig == standby_sig
            and not Window.redraw and not is_mouse_in and gfx.mouse_cap == 0 and drag_mode == nil then
             gfx.replay();Window:finish(menu_items())
@@ -1763,6 +1761,7 @@ g_ui_drag = false
     run=meter and meter().wrap(reaper,'JKK_Visualizer',draw_cycle) or draw_cycle
 
     local function exit_cleanup()
+        JKK_Theme.CloseEditor()
         reaper.SetExtState("JKK_Visualizer", "VerticalLayout", tostring(layout_mode), true)
     end
 

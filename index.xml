@@ -4597,30 +4597,6 @@ Add JKK Profiler callback instrumentation.
     </reapack>
   </category>
   <category name="JKK_Visualizer">
-    <reapack name="JKK_Visualizer Editor.lua" type="script">
-      <version name="1.0.0" author="Junki Kim" time="2026-11-30T12:45:18Z">
-        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/4b2b3aaffde8ff1e5849d9b94c5281f275a8256c/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
-        <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/4b2b3aaffde8ff1e5849d9b94c5281f275a8256c/JKK_Visualizer/LOGO.png</source>
-      </version>
-      <version name="1.0.1" author="Junki Kim" time="2026-12-02T13:08:12Z">
-        <changelog><![CDATA[Add JKK Profiler callback instrumentation.]]></changelog>
-        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/e2cf5ddfd57e053d7583bc39c676349d748a130b/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
-        <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/e2cf5ddfd57e053d7583bc39c676349d748a130b/JKK_Visualizer/LOGO.png</source>
-      </version>
-      <version name="1.0.2" author="Junki Kim" time="2026-12-04T12:15:27Z">
-        <changelog><![CDATA[Close the window with Escape when it is not docked (docked keeps Escape for other uses).
-Hide the window's own scrollbar; the layout now reflows to fit instead.
-Center the Display Font combo's closed-state label instead of left-aligning it.
-Add JKK Profiler callback instrumentation.]]></changelog>
-        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/dff87b36786157357e06166499e40a0e213068bb/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
-        <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/dff87b36786157357e06166499e40a0e213068bb/JKK_Visualizer/LOGO.png</source>
-      </version>
-      <version name="1.1.0" author="Junki Kim" time="2026-12-04T12:36:47Z">
-        <changelog><![CDATA[Replace gain and module controls with Visualizer-only theme presets, fonts and colors.]]></changelog>
-        <source main="main">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/cce4986509bdb65fe3015cd114c405efa2fbe9fd/JKK_Visualizer/JKK_Visualizer%20Editor.lua</source>
-        <source file="LOGO.png">https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/cce4986509bdb65fe3015cd114c405efa2fbe9fd/JKK_Visualizer/LOGO.png</source>
-      </version>
-    </reapack>
     <reapack name="JKK_Visualizer.lua" type="script">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}

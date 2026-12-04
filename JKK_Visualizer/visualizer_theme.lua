@@ -7,7 +7,14 @@ local slots = {base_bg=1000, grid=1010, text_main=1020, weak=1030, accent_main=1
 local function pack(a,b,c,d) return r.ImGui_ColorConvertDouble4ToU32(a,b,c,d or 1) end
 local core=assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua'))
 local global_theme=core()
-local default_ui=core({section='JKK_Visualizer_Default_UI', defaults_only=true})
+local default_ui=core({section='JKK_Visualizer_Default_UI', defaults_only=true, managed_editor=true})
+if type(default_ui.GetConfig)~='function' or type(default_ui.DrawEditor)~='function' then
+    local ko=r.GetExtState('JKK_ReaTools','language')=='ko'
+    r.ShowMessageBox(ko and 'JKK Shared 1.2.7 이상으로 업데이트한 뒤 Visualizer를 다시 실행하세요.'
+        or 'Update to JKK Shared 1.2.7 or newer, then run JKK Visualizer again.',
+        'JKK Shared',0)
+    return
+end
 local function follows() return r.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1' end
 local function ui_theme() return follows() and global_theme or default_ui end
 -- Layout sizes are kept together so the font step buttons can be resized directly.
@@ -66,7 +73,7 @@ local function combo(ctx,id,preview,width,entries,on_select)
                     r.ImGui_TableSetColumnIndex(ctx,col-1)
                     local entry=entries[(col-1)*rows+row]
                     if entry then
-                        if entry.heading then r.ImGui_TextColored(ctx,ui_theme().GetColor('accent'),entry.label)
+                        if entry.heading then r.ImGui_TextDisabled(ctx,entry.label)
                         elseif r.ImGui_Selectable(ctx,entry.label..'##'..id..'_'..col..'_'..row,entry.label==preview) then
                             on_select(entry.label); r.ImGui_CloseCurrentPopup(ctx)
                         end
@@ -117,10 +124,11 @@ local function font_row(ctx,c,label,role,save)
     combo(ctx,'##family',c[family_key],math.max(60,w-button*2-input-gap*3),entries,function(name)c[family_key]=name;save()end)
     r.ImGui_PopID(ctx)
 end
-local theme = assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua'))({
+local theme = core({
     section=section, title='JKK Visualizer Editor', id='visualizer_editor',
+    managed_editor=true,
     fixed_size={width=layout.window_width,height=layout.window_height},
-    ui_theme=ui_theme, hide_previews=true, lock_custom=follows,
+    ui_theme=ui_theme, lock_custom=follows,
     heading=heading,
     preset_combo=function(ctx,id,selected,width,groups,load)
         local entries={}
@@ -142,7 +150,6 @@ local theme = assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua')
         if active then ui_theme().PushButton(ctx,'confirm') end
         local clicked=r.ImGui_Button(ctx,'Use JKK Theme',button_width,layout.footer_height)
         if active then ui_theme().PopButton(ctx) end
-        if r.ImGui_IsItemHovered(ctx) then r.ImGui_SetTooltip(ctx,active and 'JKK Theme: On' or 'JKK Theme: Off') end
         r.ImGui_SameLine(ctx,0,8)
         if active then r.ImGui_BeginDisabled(ctx) end
         if r.ImGui_Button(ctx,'Reset All to Default',button_width,layout.footer_height) then reset() end
@@ -162,7 +169,9 @@ local theme = assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua')
         extend(defaults)
         for _, c in pairs(presets) do extend(c) end
     end,
-    draw=function(ctx,c,fontrow,colorrow,save)
+    draw=function(ctx,c,save)
+        local locked=follows()
+        if locked then r.ImGui_BeginDisabled(ctx) end
         heading(ctx,'FONTS (SIZE & FAMILY)')
         settings_table(ctx,'##fonts',function()
             font_row(ctx,c,'Labels & Scale','base',save)
@@ -189,7 +198,7 @@ local theme = assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua')
                 if changed then c[row[2]]=value;save() end
             end
         end)
-        if follows() then r.ImGui_EndDisabled(ctx) end
+        if locked then r.ImGui_EndDisabled(ctx) end
         heading(ctx,'RESPONSE & PERFORMANCE')
         settings_table(ctx,'##performance',function()
             for _,row in ipairs({{'Response Speed','Attack',4},{'Decay Speed','Release',5}}) do
@@ -208,7 +217,6 @@ local theme = assert(loadfile(dir .. '../JKK_Shared/Modules/JKK_Theme_Core.lua')
             local changed,lite=r.ImGui_Checkbox(ctx,'##low_cpu',r.GetExtState('JKK_Visualizer','PerfLite')=='1')
             if changed then r.SetExtState('JKK_Visualizer','PerfLite',lite and '1' or '0',true) end
         end)
-        if follows() then r.ImGui_BeginDisabled(ctx) end
     end,
 })
 -- One-time migration preserves the current visual palette and typography.

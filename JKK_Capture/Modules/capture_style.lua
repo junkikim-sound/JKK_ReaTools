@@ -4,9 +4,10 @@ local M={}
 local function clamp(v) return math.max(0,math.min(1,v)) end
 local function mix(a,b,t) return a+(b-a)*t end
 
-function M.palette(theme,background)
-    local bg=background or {theme.GetColorRGBA('base_bg')}
-    if not background then for i=1,3 do bg[i]=clamp(bg[i]-5/255) end end
+function M.palette(theme)
+    local bg={theme.GetColorRGBA('base_bg')}
+    -- Match the shared-theme Visualizer canvas tone using JKK Theme's base color.
+    for i=1,3 do bg[i]=math.max(0,bg[i]-5/255) end
     local accent={theme.GetColorRGBA('accent_main')}
     local highlight={theme.GetColorRGBA('btn_highlight')}
     local light=0.299*bg[1]+0.587*bg[2]+0.114*bg[3]>0.5

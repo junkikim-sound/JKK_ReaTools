@@ -1,7 +1,8 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 1.0.4
+-- @version 1.0.5
 -- @changelog
+--   Use JKK Theme colors for the Capture waveform, canvas and window.
 --   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Fix the real OS file drag being much slower than before: it now renders
 --   through the Monitor's fast JSFX export path onto a disposable scratch
@@ -96,25 +97,12 @@ local function clamp(value, low, high)
     return math.min(high, math.max(low, value))
 end
 
-local palette, revision, background_key, peak_colors = {}, nil, nil, {}
+local palette, revision, peak_colors = {}, nil, {}
 local function update_palette()
-    local current = r.GetExtState("JKK_Theme", "revision")
-    -- Follow the Visualizer's actual background, including live Editor changes.
-    local bg
-    if r.gmem_read(1003)>0 then
-        bg={r.gmem_read(1000),r.gmem_read(1001),r.gmem_read(1002)}
-    elseif r.GetExtState('JKK_Visualizer','FollowJKKTheme')=='1' then
-        bg=nil -- Style applies the identical Theme base minus 5/255.
-    else
-        bg={}
-        for i=1,3 do
-            bg[i]=tonumber(r.GetExtState('JKK_Visualizer','MEM_'..(999+i))) or 25/255
-        end
-    end
-    local key=bg and table.concat(bg,':') or 'theme'
-    if current==revision and key==background_key then return end
-    revision,background_key=current,key
-    palette=Style.palette(theme,bg)
+    local current = theme.GetRevision()
+    if current == revision then return end
+    revision = current
+    palette = Style.palette(theme)
     for i=0,255 do
         local red,green,blue=Style.peak(palette,i/255)
         peak_colors[i]=r.ImGui_ColorConvertDouble4ToU32(red,green,blue,1)

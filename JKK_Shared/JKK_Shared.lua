@@ -1,6 +1,8 @@
 -- @description JKK Shared
--- @version 1.2.6
+-- @version 1.2.7
 -- @changelog
+--   Give Visualizer Editor its own theme settings and presets while preserving the shared JKK Theme.
+--   Embed the editor in Visualizer and keep legacy theme settings on upgrade.
 --   Close non-docked windows with Escape across the JKK tools (docked windows keep Escape
 --   for other uses); Media Browser is exempt since it has its own assignable shortcuts.
 --   Consolidate the hover/muted color blend formula into one shared, side-effect-free module

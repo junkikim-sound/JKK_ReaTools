@@ -1,6 +1,7 @@
 -- @description JKK Profiler
--- @version 1.1.2
+-- @version 1.1.3
 -- @changelog
+--   Include Visualizer Editor in the Visualizer runtime row.
 --   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
 --   Remove the standalone Color Palette entry from the monitored tools list.
 -- @provides
@@ -50,7 +51,6 @@ end)
 local state={scripts={},last_live=-math.huge}
 local runtime_scripts={
  {'JKK_Visualizer','JKK Visualizer','JKK_Visualizer.lua'},
- {'JKK_VisualizerEditor','JKK Visualizer Editor','JKK_Visualizer Editor.lua'},
  {'JKK_MediaBrowser','JKK Media Browser','JKK_MediaBrowser_Core.lua'},
  {'JKK_CacheManager','JKK Cache Manager','JKK_Cache_Manager.lua'},
  {'JKK_Capture','JKK Capture','JKK_Capture.lua'},
