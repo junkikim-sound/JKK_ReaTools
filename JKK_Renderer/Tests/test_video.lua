@@ -1,3 +1,4 @@
+-- @noindex
 local dir=debug.getinfo(1,'S').source:sub(2):match('^(.+[/\\])')
 local V=dofile(dir..'../Modules/JKK_Renderer_Video.lua')
 local function expect(x,msg) assert(x,msg) end
