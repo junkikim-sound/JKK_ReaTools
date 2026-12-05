@@ -1,7 +1,7 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.2.1
+-- @version 1.2.2
 -- @changelog
 --   Fix startup and profile migration with JKK Shared 1.2.7 or newer.
 --   Open the preset and color editor from Visualizer's context menu and close it with Visualizer.
