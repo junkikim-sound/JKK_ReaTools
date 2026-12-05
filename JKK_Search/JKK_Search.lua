@@ -1,13 +1,9 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 1.0.7
+-- @version 1.0.8
 -- @changelog
---   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
---   Use the shared Settings PNG for the header settings button.
---   Unify header View Size controls and shared/local size preferences.
---   Respect shared View Size while preserving local size preferences.
---   Keep search usable in narrow docked windows with a compact tools menu.
+--   Use the shared keyboard focus policy and keep arrow-key result selection.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png
@@ -91,7 +87,7 @@ end
 
 local RPR = reaper
 local SCRIPT_TITLE = "JKK Search"
-local VERSION = "1.0.1"
+local VERSION = "1.0.8"
 
 
 -- 단축키를 다시 누르면 창이 닫히도록 (토글 동작) + 툴바 버튼 점등
@@ -158,15 +154,6 @@ local UI      = UIMod.Create({
 ----------------------------------------------------------
 local ctx = RPR.ImGui_CreateContext("JKK_Search")
 RPR.SetExtState("JKK_Search", "heartbeat", tostring(RPR.time_precise()), false)
-
--- 방향키가 검색창 밖으로 포커스를 옮기지 않도록 키보드 내비게이션 비활성화
-if RPR.ImGui_ConfigVar_Flags and RPR.ImGui_ConfigFlags_NavEnableKeyboard then
-    local ok, flags = pcall(RPR.ImGui_GetConfigVar, ctx, RPR.ImGui_ConfigVar_Flags())
-    if ok and flags then
-        flags = math.floor(flags) & ~RPR.ImGui_ConfigFlags_NavEnableKeyboard()
-        pcall(RPR.ImGui_SetConfigVar, ctx, RPR.ImGui_ConfigVar_Flags(), flags)
-    end
-end
 
 local window_flags = WindowChrome.flags()
     | RPR.ImGui_WindowFlags_NoScrollbar()

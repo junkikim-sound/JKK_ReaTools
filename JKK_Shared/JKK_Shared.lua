@@ -1,21 +1,9 @@
 -- @description JKK Shared
--- @version 1.2.7
+-- @version 1.2.8
 -- @changelog
---   Give Visualizer Editor its own theme settings and presets while preserving the shared JKK Theme.
---   Embed the editor in Visualizer and keep legacy theme settings on upgrade.
---   Close non-docked windows with Escape across the JKK tools (docked windows keep Escape
---   for other uses); Media Browser is exempt since it has its own assignable shortcuts.
---   Consolidate the hover/muted color blend formula into one shared, side-effect-free module
---   (Modules/JKK_ColorBlend.lua) instead of duplicating it per tool.
---   Let Media Browser's header settings icon open its own Settings window.
---   Prevent Settings scrolling and size its height from the actual content.
---   Narrow Settings, add five pixels of height, and match Search settings icon colors.
---   Fix shared View Size measurement and fit settings popups without scrollbars.
---   Add header View Size controls and move shared selection detection into Settings.
---   Add standalone JKK Settings and shared per-window View Size preferences.
---   Add the JKK Profiler launcher icon, and JKK Profiler callback
---   instrumentation to JKK Startup's Main-action loop and JKK Theme's editor loop.
---   Include the project folder launcher icon and rebuild invalid theme fonts.
+--   Disable ReaImGui keyboard focus navigation across JKK windows, including Tab and arrow keys.
+--   Suppress ReaImGui window switching with Ctrl+Tab and Ctrl+Shift+Tab.
+--   Preserve tool shortcuts, text editing, and programmatic input focus.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

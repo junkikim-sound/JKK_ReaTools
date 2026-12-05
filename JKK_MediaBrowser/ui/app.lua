@@ -755,23 +755,6 @@ function M.start(script_dir,options)
 
   -- Keep the v2.5 context label unchanged: ReaImGui uses this label as a
   -- settings namespace. Reusing it preserves existing docking/window layout.
-  -- JKK handles result/navigation keys explicitly. Dear ImGui's own
-  -- directional widget navigation must not select Search/Path/other buttons.
-  -- Only clear the NavEnableKeyboard bit: InputText, mouse and our manual
-  -- ImGui_IsKeyPressed shortcuts remain enabled.
-  local function disable_native_nav(context)
-    if not context or type(r.ImGui_GetConfigVar)~='function' or
-        type(r.ImGui_SetConfigVar)~='function' or
-        type(r.ImGui_ConfigVar_Flags)~='function' or
-        type(r.ImGui_ConfigFlags_NavEnableKeyboard)~='function' then return end
-    local var=r.ImGui_ConfigVar_Flags()
-    local ok,flags=pcall(r.ImGui_GetConfigVar,context,var)
-    if ok and type(flags)=='number' then
-      local current=math.floor(flags)
-      local next_flags=current & (~r.ImGui_ConfigFlags_NavEnableKeyboard())
-      if next_flags~=current then r.ImGui_SetConfigVar(context,var,next_flags) end
-    end
-  end
   local context_label = "JKK Media Browser v2.5.0"
   local function observe_browser_dock(context, state)
     if not r.ImGui_GetWindowDockID then return end
@@ -803,7 +786,6 @@ function M.start(script_dir,options)
     end
   end
   local ctx = r.ImGui_CreateContext(context_label)
-  disable_native_nav(ctx)
   if not ctx then
     r.ShowMessageBox("Could not create a ReaImGui context.", "JKK Media Browser", 0)
     return false
@@ -819,7 +801,6 @@ function M.start(script_dir,options)
       -- context and create a fresh one before falling back to default styling.
       if type(r.ImGui_DestroyContext) == "function" then pcall(r.ImGui_DestroyContext, ctx) end
       ctx = r.ImGui_CreateContext(context_label)
-      disable_native_nav(ctx)
       if not ctx then
         r.ShowMessageBox("JKK Theme preflight failed and a clean ReaImGui context could not be created.\n\n" .. tostring(theme_error), "JKK Media Browser", 0)
         return false
@@ -840,7 +821,6 @@ function M.start(script_dir,options)
       -- Recreate a clean context after an incomplete style/font push.
       if type(r.ImGui_DestroyContext)=='function' then pcall(r.ImGui_DestroyContext,ctx) end
       ctx=r.ImGui_CreateContext(context_label)
-      disable_native_nav(ctx)
       if not ctx then
         r.ShowMessageBox('Could not restore the theme context.\n'..local_theme_error,'JKK Media Browser',0)
         return false
@@ -1152,7 +1132,6 @@ function M.start(script_dir,options)
       return false,'Could not recreate the ReaImGui context: '..tostring(new_ctx)
     end
     ctx=new_ctx
-    disable_native_nav(ctx)
     context_destroyed=false
     -- IMPORTANT: the external JKK_Theme_Core has a private font cache keyed
     -- by ReaImGui context. The OS/extension may reuse the same pointer value

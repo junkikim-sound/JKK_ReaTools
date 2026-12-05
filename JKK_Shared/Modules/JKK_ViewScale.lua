@@ -79,8 +79,42 @@ local style_names = {
     'SeparatorTextBorderSize','SeparatorTextPadding',
 }
 
+-- ReaImGui can still process Tab with NavEnableKeyboard off.
+-- Window flags block navigation requests. The item scope also covers
+-- internal windows opened by widgets such as combos and menus.
+local window_flags_arg = {
+    Begin=4, BeginChild=6, BeginPopup=3, BeginPopupModal=4,
+}
+local tab_scope_begin = {
+    Begin=true, BeginPopup=true, BeginPopupModal=true,
+    BeginPopupContextItem=true, BeginPopupContextWindow=true,
+}
+
 function M.wrap_api(api, prefix)
     prefix = prefix or ''
+    local function lookup(name)
+        return rawget(api, prefix .. name)
+    end
+    local function constant(name)
+        local value = lookup(name)
+        return type(value) == 'function' and value() or value
+    end
+    local no_nav = constant('WindowFlags_NoNav')
+    local keyboard_nav = constant('ConfigFlags_NavEnableKeyboard')
+    local config_flags = constant('ConfigVar_Flags')
+    local get_config, set_config = lookup('GetConfigVar'), lookup('SetConfigVar')
+    local push_item, pop_item = lookup('PushItemFlag'), lookup('PopItemFlag')
+    local no_tab_stop = constant('ItemFlags_NoTabStop')
+    local push_tab, pop_tab = lookup('PushTabStop'), lookup('PopTabStop')
+    if no_tab_stop and push_item and pop_item then
+        push_tab = function(ctx) push_item(ctx, no_tab_stop, true) end
+        pop_tab = pop_item
+    end
+    local shortcut = lookup('Shortcut')
+    local tab, ctrl, shift = constant('Key_Tab'), constant('Mod_Ctrl'), constant('Mod_Shift')
+    local route_global = constant('InputFlags_RouteGlobal')
+    local route_over_active = constant('InputFlags_RouteOverActive') or 0
+    local reserve_window_switch = shortcut and tab and ctrl and shift and route_global
     local styles = {}
     for _, name in ipairs(style_names) do
         local value = rawget(api, prefix .. 'StyleVar_' .. name)
@@ -98,7 +132,11 @@ function M.wrap_api(api, prefix)
                 or name == 'PointConvertNative' or name == 'PushStyleVar'
                 or name == 'GetStyleVar' or name == 'CalcTextSize'
                 or name == 'TableSetupColumn' or name == 'End'
-            if dims or reads or special then
+            local flag_index = no_nav and window_flags_arg[name]
+            local scope_begin = push_tab and pop_tab and tab_scope_begin[name]
+            local scope_end = push_tab and pop_tab and (name == 'End' or name == 'EndPopup')
+            local reserve_switch = name == 'Begin' and reserve_window_switch
+            if dims or reads or special or flag_index or scope_begin or scope_end or reserve_switch then
                 local tracks_context = name == 'CreateContext' or name == 'GetWindowDrawList'
                     or name == 'GetForegroundDrawList' or name == 'GetBackgroundDrawList'
                     or name == 'GetMainViewport' or name == 'GetWindowViewport' or name == 'End'
@@ -107,10 +145,20 @@ function M.wrap_api(api, prefix)
                     local s = factor(first)
                     -- The default 100%/opt-out path must not allocate argument
                     -- tables for the thousands of visualizer draw calls.
-                    if s == 1 and not tracks_context then return fn(...) end
+                    if s == 1 and not (tracks_context or flag_index or scope_begin or scope_end or reserve_switch) then return fn(...) end
                     local args = table.pack(...)
+                    if flag_index then
+                        args[flag_index] = (args[flag_index] or 0) | no_nav
+                        args.n = math.max(args.n, flag_index)
+                    end
                     if name == 'CreateContext' then
                         local ctx = fn(...)
+                        if keyboard_nav and config_flags and get_config and set_config then
+                            local flags = math.tointeger(get_config(ctx, config_flags))
+                            if flags and flags & keyboard_nav ~= 0 then
+                                set_config(ctx, config_flags, flags & ~keyboard_nav)
+                            end
+                        end
                         local id = aliases[args[1]] or owner
                         contexts[ctx] = {id=id, factor=Settings.factor(id)}
                         return ctx
@@ -151,6 +199,20 @@ function M.wrap_api(api, prefix)
                     elseif dims then
                         scale_args(args, dims, s)
                     end
+                    if scope_begin or reserve_switch then
+                        local visible, open = fn(table.unpack(args, 1, args.n))
+                        if reserve_switch and (visible or open ~= false) then
+                            -- Global routes are shared by the entire context, including
+                            -- child windows and popups. Keep them registered when the
+                            -- top-level window is collapsed or clipped.
+                            local route = route_global | route_over_active
+                            shortcut(first, ctrl | tab, route)
+                            shortcut(first, ctrl | shift | tab, route)
+                        end
+                        if visible and scope_begin then push_tab(first, false) end
+                        return visible, open
+                    end
+                    if scope_end then pop_tab(first) end
                     if not reads then return fn(table.unpack(args,1,args.n)) end
                     local values = table.pack(fn(table.unpack(args,1,args.n)))
                     for i=1,values.n do if type(values[i])=='number' then values[i]=values[i]/s end end

@@ -1,11 +1,9 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 1.0.2
+-- @version 1.0.3
 -- @changelog
---   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
---   Add JKK Profiler callback instrumentation.
---   최대 베리에이션 갯수 조정
+--   Use the shared keyboard focus policy and keep Variator action shortcuts.
 -- @provides
 --   [nomain] Modules/JKK_Variator_Item.lua
 --   [nomain] Modules/JKK_Variator_Layout.lua
@@ -84,15 +82,6 @@ local View         = dofile(Path("JKK_Variator_UI.lua")).Create({
 })
 
 local ctx = RPR.ImGui_CreateContext("JKK_Variator_Ctx")
--- Space must never "press" the focused widget: keyboard navigation off.
-if RPR.ImGui_ConfigVar_Flags and RPR.ImGui_ConfigFlags_NavEnableKeyboard then
-    local ok, flags = pcall(RPR.ImGui_GetConfigVar, ctx, RPR.ImGui_ConfigVar_Flags())
-    if ok and flags then
-        flags = math.floor(flags) & ~RPR.ImGui_ConfigFlags_NavEnableKeyboard()
-        pcall(RPR.ImGui_SetConfigVar, ctx, RPR.ImGui_ConfigVar_Flags(), flags)
-    end
-end
-
 local window_flags = WindowChrome.flags()
     | RPR.ImGui_WindowFlags_NoScrollbar()
     | RPR.ImGui_WindowFlags_NoScrollWithMouse()

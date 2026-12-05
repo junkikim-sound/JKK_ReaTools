@@ -1,19 +1,10 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 1.2.2
+-- @version 1.2.3
 -- @changelog
---   Fix startup and profile migration with JKK Shared 1.2.7 or newer.
---   Open the preset and color editor from Visualizer's context menu and close it with Visualizer.
---   Remove the theme toggle tooltip and use disabled text for preset group headings.
---   Add independent Visualizer theme presets and a compact Theme-style editor.
---   Reset visual gain with middle-click; keep module controls in the context menu.
---   Fix the LUFS value text randomly jumping between two sizes on docked windows: the label
---   row's reserved height no longer depends on whether the label text happens to fit.
---   Close the window with Escape when it is not docked (docked keeps Escape for other uses).
---   Replace Ferrofluid with a particle-based Living Fluid style for Symbiote.
---   Keep LUFS text sizing stable as readings change.
---   Restore docked or floating placement when the visualizer context is rebuilt.
+--   Add idle drift and magnetic surface tips to the Living Fluid style.
+--   Give Living Fluid particles more room to travel within rounded boundaries.
 -- @provides
 --   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_theme.lua
