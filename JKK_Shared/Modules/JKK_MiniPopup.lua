@@ -1,0 +1,38 @@
+--========================================================
+-- @title JKK_MiniPopup
+-- @author Junki Kim
+-- @noindex
+--========================================================
+-- 입력창 바로 아래에 뜨는 "미니 팝업"(자동완성/제안 목록) 공용 그리기 모듈.
+-- JKK_Search가 접힌 상태에서 보여주는 결과 팝업과 같은 모양:
+--   * 테두리 1px, 둥근 모서리 없음, 목록 배경(list_bg)
+--   * 행 높이 = 글자 높이 x 2, 선택 행 = 배경 + 왼쪽 강조 세로줄, 마우스 오버 = 옅은 배경
+--   * [배지] 이름(검색어 강조) 보조텍스트 ............ 오른쪽 설명(흐린 색)
+--   * 포커스를 빼앗지 않는 별도 창 (NoFocusOnAppearing / NoNav)
+--
+-- 같은 파일이 두 곳에 있다. 수정할 때는 둘 다 똑같이 바꿀 것:
+--   JKK_Shared/Modules/JKK_MiniPopup.lua
+--   JKK_MediaBrowser/ui/components/mini_popup.lua
+--
+-- 사용법:
+--   local MiniPopup = dofile(".../JKK_MiniPopup.lua")
+--   local P = MiniPopup.Palette(base_bg, control_bg, text_main, accent_main)
+--   local st = {}                       -- 팝업마다 하나씩, 계속 재사용 (스크롤/배지 폭 캐시)
+--   local res = MiniPopup.Draw(ctx, st, {
+--       id = "Suggestions##my_popup", x = ix, y = iy_bottom, w = iw, palette = P,
+--       count = #items, row = function(i) return { name = ..., badge = ..., sub = ..., detail = ... } end,
+--       selected = sel, ensure_visible = moved, highlight = "term", key = "kind\1query",
+--       footer = function(ctx, P) ... end,  -- (선택) 목록 아래 고정 영역
+--   })
+--   res.clicked  : 클릭한 행 번호 (없으면 nil)
+--   res.focused  : 팝업 창이 포커스를 가졌는지
+--   res.hovered  : 마우스가 팝업 위에 있는지
+--   res.rect     : {x, y, w, h} 팝업 창의 화면 좌표 (바깥 클릭 판정용)
+--
+-- 열 모드 (UCS, 와일드카드처럼 항목이 여러 열로 나뉘는 목록):
+--   columns = { {samples = 전체목록의_열1_글자들}, {samples = ..., color = "muted"} },
+--   right_from = 2,                     -- (선택) 2번째 열부터 오른쪽 끝에 모으기
+--   row = function(i) return { cols = {"AIRBlow", "AIR", "BLOW"}, tooltip = "설명...", detail = "..." } end
+--========================================================
+-- JKK_STUB_V1
+return {}

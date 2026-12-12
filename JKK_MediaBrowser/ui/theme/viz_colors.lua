@@ -1,0 +1,12 @@
+-- @noindex
+-- User color adjustment for the bottom preview deck.
+--
+-- Waveform and spectrogram each keep a HUE shift (-180..180 degrees) and a
+-- BRIGHTNESS factor (0.4..2.0). The underlying palettes (theme accent ramp
+-- for the waveform, the fixed spectral stops for the FFT) are untouched;
+-- every finished color simply passes through this HSV transform, so the
+-- adjustment follows a theme change automatically.
+--
+-- Settings live in layout_profiles.viz_colors and persist with the layout.
+-- JKK_STUB_V1
+return {}

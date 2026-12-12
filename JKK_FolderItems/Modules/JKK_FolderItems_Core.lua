@@ -1,0 +1,11 @@
+--========================================================
+-- @title JKK_FolderItems_Core
+-- @author Junki Kim
+-- @noindex
+-- JKK Folder Items 공통 모듈 (모듈 테이블 반환, 전역 없음)
+--  - 순수 로직: 시간 구간 병합 / 기존 아이템 매칭 / 활성 그룹 계산 / 충돌 검출
+--  - REAPER 연동: 프로젝트 모델 읽기, Create / Toggle 계획 및 적용
+--  - Mouse Modifier: Toggle 명령 ID 확인, 백업/복원, 일반 대상 fallback
+--========================================================
+-- JKK_STUB_V1
+return {}

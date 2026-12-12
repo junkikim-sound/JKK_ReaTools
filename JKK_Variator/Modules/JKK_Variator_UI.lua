@@ -1,0 +1,15 @@
+--========================================================
+-- @title JKK_Variator_UI
+-- @author Junki Kim
+-- @noindex
+-- ReaImGui view for JKK_Variator. Draws inside the host's Begin/End and
+-- only edits settings / calls session + preview methods; all project work
+-- happens in JKK_Variator_Session (dirty flag, throttled).
+--
+-- Wide layout: every parameter is one row
+--   [x] Name | Value +/- | Points Min | Points Max | Link | Curve | Randomize
+-- Group mode, no preview Loop, Solo Preview on, Preserve Pitch off are fixed
+-- (Model.FIXED). Variations opens at 0; Gap right-click toggles seconds / grid.
+--========================================================
+-- JKK_STUB_V1
+return {}

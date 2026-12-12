@@ -1,0 +1,16 @@
+--========================================================
+-- @title JKK_Variator_Session
+-- @author Junki Kim
+-- @noindex
+-- Non-destructive session for JKK_Variator.
+--   * selection snapshot at start (later selection changes are ignored)
+--   * temporary clones tracked by key + GUID + ownership tag (P_EXT)
+--   * dirty flag + throttled update; a clone is rebuilt only when its own
+--     result signature changed, otherwise it is just moved
+--   * preview edits never call the Undo API (no history entries)
+--   * Apply: temporary clones are removed, then the identical result is
+--     rebuilt from the same deterministic data inside ONE Undo block
+--   * Cancel: idempotent; removes only items this session created
+--========================================================
+-- JKK_STUB_V1
+return {}

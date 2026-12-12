@@ -1,0 +1,15 @@
+-- @noindex
+-- JKK Media Browser - sausage merge writer (Phase 2).
+--
+-- Joins N WAV files into one without decoding anything: the audio bytes of
+-- every member are copied verbatim into a single data chunk. Metadata comes
+-- from the FIRST member, byte for byte, with only the few fields that must
+-- change patched through database/metadata/wav_writer.lua.
+--
+-- Cooperative: begin() plans the whole file, step() copies one budget worth
+-- of bytes per call, and the result is published with an atomic rename only
+-- after the temporary file passes inspection.
+--
+-- Spec: docs/sausage_merge_spec.md section 6.
+-- JKK_STUB_V1
+return {}

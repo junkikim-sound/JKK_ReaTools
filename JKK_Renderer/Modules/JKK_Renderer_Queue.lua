@@ -1,0 +1,19 @@
+--========================================================
+-- @title JKK_Renderer_Queue
+-- @author Junki Kim
+-- @noindex
+--========================================================
+-- JKK_Renderer 자체 렌더 큐 (REAPER 내장 Render Queue 대신 사용).
+--  * 항목 = 큐에 넣는 순간의 탭 설정 스냅샷 + 대상(아이템/트랙 GUID, Region Matrix) 스냅샷
+--  * 렌더 자체는 호스트(JKK_Renderer.lua)의 PerformRender가 한다. 이 모듈은
+--    데이터(스냅샷/복원/상태)와 큐 목록 UI만 담당한다.
+--
+-- 호스트(H) 인터페이스 (Draw에 넘김)
+--   H.GetColor(role), H.PushButton(ctx, kind), H.PopButton(ctx)
+--   H.ctrl_down          : 이번 프레임 Ctrl(Cmd) 눌림 여부 (체크박스 Ctrl+클릭 = 전체 토글)
+--   H.running            : 큐 렌더 진행 중 여부
+--   H.on_render(ids)     : ids 목록(순서대로) 렌더 요청
+--   H.on_stop()          : 진행 중인 큐 렌더 중지 요청
+--   H.on_changed()       : 큐 내용이 바뀜 (저장)
+-- JKK_STUB_V1
+return {}

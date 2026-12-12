@@ -1,0 +1,12 @@
+-- @noindex
+-- JKK Media Browser: UI icons (assets/icons/*.png).
+--
+-- Every caller passes a TEXT FALLBACK. When an icon file is missing, moved,
+-- unreadable, or ReaImGui cannot create images, the button shows the text
+-- instead, so the control always keeps its meaning. Nothing here raises.
+--
+-- Icons are white on transparent and are drawn TINTED with the theme's text
+-- color, so they follow dark and light JKK themes. Images belong to one
+-- ReaImGui context (attached); a rebuilt context reloads them.
+-- JKK_STUB_V1
+return {}

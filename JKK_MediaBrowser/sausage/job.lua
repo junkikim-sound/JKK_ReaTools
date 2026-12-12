@@ -1,0 +1,14 @@
+-- @noindex
+-- JKK Media Browser - sausage batch runner (Phase 3).
+--
+-- Turns the groups the engine proposed into files on disk: resolves output
+-- names, drives sausage/writer.lua one budget at a time, records what
+-- happened and writes a report.
+--
+-- Phase 3 only implements mode A (collect into a folder). Mode B (replace the
+-- originals) stays locked behind allow_replace until Phase 6, because nothing
+-- here deletes anything yet.
+--
+-- Spec: docs/sausage_merge_spec.md sections 5 and 9.
+-- JKK_STUB_V1
+return {}

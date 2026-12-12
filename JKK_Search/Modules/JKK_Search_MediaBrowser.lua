@@ -1,0 +1,15 @@
+--========================================================
+-- @title JKK_Search_MediaBrowser
+-- @author Junki Kim
+-- @noindex
+-- JKK Search → JKK MediaBrowser 연동
+--  * JKK MediaBrowser의 검색 엔진 모듈을 그대로 불러와 사용
+--      !  UCS   : <MB>/ui/search/ucs_popup.lua            (JKK_Renamer_UCSList 사용)
+--      @  폴더  : <MB>/ui/panels/left/folder_search_aliases.lua
+--               폴더 목록/별칭은 MediaBrowser가 내보내는
+--               <MB>/user_data/integration/JKK_SearchBridge_Folders.tsv 에서 읽는다.
+--  * 검색 요청은 MediaBrowser의 resident_bridge 로 전달
+--      (실행 중이 아니면 실행, 숨겨져 있으면 다시 표시, 현재 탭에서 검색, 잠긴 필터 블록 유지)
+--========================================================
+-- JKK_STUB_V1
+return {}

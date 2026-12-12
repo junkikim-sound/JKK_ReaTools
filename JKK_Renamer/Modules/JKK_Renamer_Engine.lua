@@ -1,0 +1,18 @@
+--========================================================
+-- @title JKK_Renamer_Engine
+-- @author Junki Kim
+-- @noindex
+--========================================================
+-- Renamer Queue(파이프라인) 변환 엔진.
+-- reaper API를 전혀 사용하지 않는 순수 함수 모음이라 REAPER 밖에서도 mock 테스트가 가능하다.
+--
+-- step = { op = "replace" | "insert" | ..., on = true, <op별 필드> }
+-- E.Run(name, steps, opts, ctx) -> final_name, stages, errors
+--   opts.keep_ext : 확장자를 떼어 놓고 단계들을 적용한 뒤 다시 붙인다
+--   opts.suffix   : 마지막에 (확장자 앞) 붙일 문자열 (공유 Number(_nn) 옵션용)
+--   ctx.index / ctx.count : 대상 순번 / 대상 수 (Number 단계)
+--   ctx.vars      : $source, $track 같은 토큰 값 (호스트가 채워 넣음)
+--   stages[i]     : i번째 단계를 거친 결과 (비활성 단계는 false)
+--   errors[i]     : i번째 단계 오류 메시지 (잘못된 Lua 패턴 등)
+-- JKK_STUB_V1
+return {}

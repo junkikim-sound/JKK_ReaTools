@@ -1,0 +1,16 @@
+--========================================================
+-- @title JKK_Variator_Preview
+-- @author Junki Kim
+-- @noindex
+-- Sequential preview of the Arrange View clones for JKK_Variator.
+--   * plays [start, end) of the requested range, auto-stops at the end
+--     (or seeks back to start when Loop is on)
+--   * REAPER Repeat is switched off while previewing so a project loop range
+--     cannot redirect playback; Repeat, edit cursor and temporary solos are
+--     restored afterwards unless the user changed them in the meantime
+--   * only playback started by Variator is ever stopped by Variator
+-- Auto-stop runs in the GUI defer loop: expect an overshoot of roughly one
+-- defer interval (~30 ms) into the following gap.
+--========================================================
+-- JKK_STUB_V1
+return {}

@@ -1,0 +1,15 @@
+--========================================================
+-- @title JKK_Variator_Random
+-- @author Junki Kim
+-- @noindex
+-- Deterministic sampling for JKK_Variator (pure Lua, no reaper calls).
+--
+-- Every random number is a pure function of
+--   seed + unit (variation) + parameter + generation + source key
+--   + sample kind + stable sample index + retry attempt.
+-- Nothing is drawn per frame and nothing has to be stored: the same keys
+-- always reproduce the same sample, so Variations decrease/increase, Gap,
+-- Value range, Points range, Enabled and Link toggles reuse samples.
+--========================================================
+-- JKK_STUB_V1
+return {}

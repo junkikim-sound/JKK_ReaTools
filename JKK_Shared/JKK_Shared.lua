@@ -1,0 +1,67 @@
+-- @description JKK Shared
+-- @version 2.0.0
+-- @changelog
+--   [EN] Unified design system and layout rules across the entire JKK ReaTools suite.
+--   [EN] Enhanced visual clarity, typography hierarchy, and overall workflow accessibility.
+--   [EN] Major v2.0 core architecture refresh for improved stability and responsiveness.
+--   [KR] JKK ReaTools 전반에 통합 UI/UX 디자인 규칙 적용 및 일관성 강화.
+--   [KR] 화면 시인성·가독성 및 작업 접근성 전면 개선.
+--   [KR] 안정성과 반응성을 높인 v2.0 코어 아키텍처 개편.
+-- @provides
+--   [effect] jkk_monitor.jsfx
+--   [main] JKK_Startup_Run.lua
+--   [main] JKK_Startup.lua
+--   [main] JKK_Settings.lua
+--   [main] JKK_License_Activate.lua
+--   [nomain] Modules/JKK_License.lua
+--   [nomain] Modules/JKK_LicenseWorker.lua
+--   [nomain] Modules/JKK_Settings_Core.lua
+--   [nomain] Modules/JKK_Settings_UI.lua
+--   [nomain] Modules/JKK_ViewScale.lua
+--   [nomain] Modules/Icons/JKK_Close.png
+--   [nomain] Modules/Icons/JKK_Settings.png
+--   [nomain] Modules/Icons/JKK_LOGO.png
+--   [nomain] Modules/Icons/JKK_Nav_Down.png
+--   [nomain] Modules/Icons/JKK_Nav_Left.png
+--   [nomain] Modules/Icons/JKK_Nav_Right.png
+--   [nomain] Modules/Icons/JKK_Nav_Up.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Home.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Loopmaker.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_MediaBrowser.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Note.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Profiler.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renamer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Renderer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Search.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Setting.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Theme.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_TrackManager.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Variator.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_Visualizer.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_XYPad.png
+--   [nomain] Modules/Icons/Launcher_Random.png
+--   [nomain] Modules/JKK_CallbackMeter.lua
+--   [nomain] Modules/JKK_ColorBlend.lua
+--   [nomain] Modules/JKK_ColorPalette_Data.lua
+--   [nomain] Modules/JKK_Dependencies.lua
+--   [nomain] Modules/JKK_GestureUndo.lua
+--   [nomain] Modules/JKK_I18n.lua
+--   [nomain] Modules/JKK_MiniPopup.lua
+--   [nomain] Modules/JKK_Monitor.lua
+--   [nomain] Modules/JKK_Renamer_UCSList.lua
+--   [nomain] Modules/JKK_Renamer_WildcardList.lua
+--   [nomain] Modules/JKK_SelectionManager.lua
+--   [nomain] Modules/JKK_Startup_Core.lua
+--   [nomain] Modules/JKK_Theme_Core.lua
+--   [nomain] Modules/JKK_UndoLabels.lua
+--   [nomain] Modules/JKK_UpdateNotice.lua
+--   [nomain] Modules/JKK_UpdateWorker.lua
+--   [nomain] Modules/JKK_WindowChrome.lua
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectDirectory.png
+--   [nomain] Modules/Icons/JKK_ReaTools/Launcher_ProjectFolder.png
+-- @author Junki Kim
+-- @metapackage
+-- @about
+--   Shared modules for JKK tools. Install this package alongside the tools you use.
+--   JKK Startup manages an ordered list of Main actions. SWS can run that list at launch.

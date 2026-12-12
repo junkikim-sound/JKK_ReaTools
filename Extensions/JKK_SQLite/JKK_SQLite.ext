@@ -1,0 +1,26 @@
+@description JKK SQLite - database engine for JKK Media Browser
+@version 2.0.0
+@author Junki Kim
+@changelog
+  [EN] Unified design system and layout rules across the entire JKK ReaTools suite.
+  [EN] Enhanced visual clarity, typography hierarchy, and overall workflow accessibility.
+  [EN] Major v2.0 core architecture refresh for improved stability and responsiveness.
+  [KR] JKK ReaTools 전반에 통합 UI/UX 디자인 규칙 적용 및 일관성 강화.
+  [KR] 화면 시인성·가독성 및 작업 접근성 전면 개선.
+  [KR] 안정성과 반응성을 높인 v2.0 코어 아키텍처 개편.
+@about
+  # JKK SQLite
+
+  Gives ReaScript an in-process SQLite engine (FTS5 + trigram) so JKK Media
+  Browser can keep its libraries in SQLite instead of .ReaperFileList files.
+  No Python or helper process is needed.
+
+  Adds the `JKK_SQLite_*` ReaScript functions. Restart REAPER after installing
+  or updating (a loaded extension cannot be replaced while REAPER runs).
+
+  Supports Windows x64 and macOS on Intel and Apple Silicon.
+  Without it JKK Media Browser uses its FileList engine.
+@provides
+  [win64] bin/reaper_jkk_sqlite-x64.dll > reaper_jkk_sqlite-x64.dll
+  [darwin64] bin/reaper_jkk_sqlite.dylib > reaper_jkk_sqlite.dylib
+  [darwin-arm64] bin/reaper_jkk_sqlite.dylib > reaper_jkk_sqlite.dylib

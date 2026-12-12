@@ -1,0 +1,12 @@
+--========================================================
+-- @title JKK_Search_Paths
+-- @author Junki Kim
+-- @noindex
+-- JKK Search 가 만드는 모든 파일의 단일 보관 위치.
+--   <...>/JKK_ReaTools/JKK_Search/cache/
+-- REAPER 리소스 폴더(Data/ 등)에는 아무것도 만들지 않는다.
+-- 예전 위치(<REAPER>/Data/, JKK_Search/ 루트)에 있던 파일은
+-- 처음 한 번 자동으로 cache/ 로 옮기고 원본은 지운다.
+--========================================================
+-- JKK_STUB_V1
+return {}

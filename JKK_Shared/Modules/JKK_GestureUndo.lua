@@ -1,0 +1,18 @@
+--========================================================
+-- @title JKK_GestureUndo
+-- @author Junki Kim
+-- @noindex
+--========================================================
+-- Named undo points for sliders in a deferred ReaImGui window.
+--
+-- IMPORTANT: A gesture can last across many reaper.defer() invocations.
+-- Do NOT leave Undo_BeginBlock2() open across those callbacks: the pairing
+-- can fall back to an anonymous "ReaScript: Run" entry in REAPER.
+-- Instead, apply the parameter change live and issue exactly one named
+-- Undo_OnStateChangeEx2() on release, edit completion, context switch or exit.
+-- The flag limits the snapshot to what the slider actually edits:
+--   1 = track controls (volume / pan / width)
+--   4 = media items, including takes / positions / lengths
+-- No history point is created if no slider value was changed.
+-- JKK_STUB_V1
+return {}

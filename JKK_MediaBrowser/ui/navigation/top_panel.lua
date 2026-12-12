@@ -1,0 +1,15 @@
+-- @noindex
+-- JKK Media Browser: Top navigation panel (Top layout) and the Navigation
+-- Layout menu button.
+--
+--   Database Source (shared by all tabs)
+--   [Folders] [Favorites] [Collections] [History]            [▲/▼]
+--   active tab content (Folders = Breadcrumb + Miller Columns)
+--   ───── splitter (drag = height, double-click = collapse) ─────
+--   Search Results (the existing center panel, unchanged)
+--
+-- Switching tabs, collapsing/expanding and resizing are UI-only: they never
+-- run a search, query the database or touch preview playback. Inactive tabs
+-- and a collapsed panel are not rendered at all.
+-- JKK_STUB_V1
+return {}

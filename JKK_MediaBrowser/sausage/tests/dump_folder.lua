@@ -1,0 +1,15 @@
+-- @noindex
+-- Phase 1 validation tool: run the grouping engine over a REAL library folder
+-- and write the proposal to CSV for eyeball review. Reads nothing but WAV
+-- headers and metadata chunks; never writes to the library.
+--
+--   lua sausage/tests/dump_folder.lua "D:/SFX/SomeLibrary" out.csv [flags]
+--
+-- Flags: --alpha  also treat a single letter tail as a variation
+--        --take   also treat _v2 / _take03 word tails as variations
+--        --any-folder   group across folders
+--        --no-meta      skip Library/Category/SubCategory (much faster)
+--        --max-duration=N   seconds, 0 disables
+--        --exclude=a,b      comma separated keywords
+-- JKK_STUB_V1
+return {}

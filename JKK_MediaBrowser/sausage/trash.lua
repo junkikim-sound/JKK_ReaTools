@@ -1,0 +1,11 @@
+-- @noindex
+-- JKK Media Browser - send files to the OS recycle bin / trash.
+--
+-- Replace mode removes the original variations, and "remove" here always
+-- means the recycle bin. There is no permanent delete: if the OS refuses,
+-- the files stay where they are and the caller is told, because a merge
+-- that quietly destroys sources is not a merge anyone can trust.
+--
+-- Spec: docs/sausage_merge_spec.md sections 5 and 9.
+-- JKK_STUB_V1
+return {}

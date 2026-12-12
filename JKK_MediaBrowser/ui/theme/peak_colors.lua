@@ -1,0 +1,11 @@
+-- @noindex
+-- Peak-strength waveform colors, the same 3-step ramp as JKK_Visualizer and
+-- the JKK-edited Global Sampler:
+--   weak   = background mixed 55% toward the accent
+--   normal = accent
+--   strong = accent pushed toward the highlight (dark themes) or darkened
+--            accent (light themes)
+-- Colors follow the active theme (shared JKK Theme or Media Browser's own).
+-- A 64-step lookup table keeps per-line cost to one table read.
+-- JKK_STUB_V1
+return {}

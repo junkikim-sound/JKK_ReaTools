@@ -1,0 +1,11 @@
+-- @noindex
+-- JKK Cold Start snapshot V3 (in-place migration of cold_index_v2.bin).
+-- A disposable, data-only, versioned graph cache. No load()/bytecode or
+-- external serializer. Dense arrays and recurring table shapes are encoded
+-- without redundant per-element keys. All shared table identities survive.
+-- VERSION 4 (2026-11-26): the graph no longer holds a facet_index. The
+-- version is part of the signature, so a VERSION 3 file is a plain MISS
+-- (same header); it is replaced by the normal background writer, never
+-- deleted on its own.
+-- JKK_STUB_V1
+return {}

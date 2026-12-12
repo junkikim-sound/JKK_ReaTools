@@ -1,0 +1,14 @@
+--========================================================
+-- @title JKK_Search_Actions
+-- @author Junki Kim
+-- @noindex
+-- 검색 결과 실행
+--  * FX / FX Chain : 현재 선택(트랙 or 아이템)을 감지해 즉시 삽입 후 FX 창 표시
+--  * VSTi          : 선택이 없으면 MIDI 입력이 설정된 새 트랙을 만들어 삽입
+--  * Action        : 즉시 실행
+--  * Track Template: 트랙 생성
+--  * Track / Item / Marker / Region : 선택 및 화면 이동
+--  * Project       : 열기 (이미 열려 있으면 해당 탭으로 전환)
+--========================================================
+-- JKK_STUB_V1
+return {}

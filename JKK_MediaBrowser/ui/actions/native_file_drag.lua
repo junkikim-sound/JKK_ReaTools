@@ -1,0 +1,17 @@
+-- @noindex
+-- JKK Media Browser: REAL operating-system file drag (Windows).
+--
+-- With the optional "reaper_jkk_filedrag" extension installed, a drag that
+-- leaves the browser window turns into a native file drag, exactly like
+-- dragging from Windows Explorer: drop it on REAPER Arrange, on a plugin
+-- (Kontakt, Phase Plant, samplers...), on Explorer, or any other program.
+--
+-- Without the extension (or on macOS), nothing changes: the existing
+-- emulated Arrange drop (ui/actions/arrange_dragdrop.lua) keeps working.
+--
+-- Inside the browser the normal ReaImGui drag stays in charge, so dropping
+-- onto Collections still works. Only PLAIN whole files are handed over;
+-- a waveform selection or a transformed preview (reverse / rate / pitch /
+-- gain) keeps the emulated path, which can insert exactly that region.
+-- JKK_STUB_V1
+return {}

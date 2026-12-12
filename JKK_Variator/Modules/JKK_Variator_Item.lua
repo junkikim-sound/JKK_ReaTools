@@ -1,0 +1,15 @@
+--========================================================
+-- @title JKK_Variator_Item
+-- @author Junki Kim
+-- @noindex
+-- REAPER item layer for JKK_Variator:
+--   * source snapshot + support checks
+--   * clone creation from the ORIGINAL state chunk (new GUIDs, no group,
+--     unselected) so every rebuild starts from the snapshot, never cumulative
+--   * writing a plan: static take values, length/fades, take envelopes,
+--     stretch markers (Dynamic Playrate), name, temporary ownership tag
+-- Every write is verified where REAPER lets us read the result back; a
+-- mismatch is reported as an error instead of being silently accepted.
+--========================================================
+-- JKK_STUB_V1
+return {}

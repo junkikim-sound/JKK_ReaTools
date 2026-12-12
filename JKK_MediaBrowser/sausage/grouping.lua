@@ -1,0 +1,13 @@
+-- @noindex
+-- JKK Media Browser - variation grouping (Sausage feature, Phase 1).
+--
+-- Pure Lua. No file I/O, no REAPER API, no database access: every value comes
+-- from what the catalog already holds on each browser item, so the whole set
+-- can be regrouped on every option change in the review window.
+--
+-- Nothing here touches audio or metadata on disk. The output is a proposal
+-- that the user reviews before anything is written.
+--
+-- Spec: docs/sausage_merge_spec.md (sections 4 and 5.2).
+-- JKK_STUB_V1
+return {}

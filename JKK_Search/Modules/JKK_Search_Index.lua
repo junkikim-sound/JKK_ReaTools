@@ -1,0 +1,13 @@
+--========================================================
+-- @title JKK_Search_Index
+-- @author Junki Kim
+-- @noindex
+-- 검색 대상 인덱스 구축
+--  * FX       : EnumInstalledFX + 현재 플러그인 파일 확인, INI에서 이름/태그 연결
+--  * FX 메타  : Category / Developer (reaper-fxtags.ini), Folders(Tags) (reaper-fxfolders.ini)
+--  * FX Chain / Track Template / Action / 최근 프로젝트
+--  * 현재 프로젝트의 Track / Item / Marker / Region (변경 감지 시 자동 갱신)
+-- 정적 소스는 코루틴으로 여러 프레임에 나눠 구축하여 창이 즉시 뜨도록 한다.
+--========================================================
+-- JKK_STUB_V1
+return {}

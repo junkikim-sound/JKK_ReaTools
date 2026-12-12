@@ -1,0 +1,20 @@
+--========================================================
+-- @title JKK_Renamer_QueueUI
+-- @author Junki Kim
+-- @noindex
+--========================================================
+-- JKK_Renamer "Queue" 탭.
+-- 왼쪽: 단계 목록(추가/순서/복제/삭제/on-off, 드래그 정렬) / 오른쪽: 선택 단계 편집기
+-- 아래: 단계별 중간 결과 미리보기 → Apply 시 최종 결과를 Undo 1회로 적용.
+-- 변환 로직은 JKK_Renamer_Engine(순수 함수)에 있고, 이 모듈은 UI와 상태 저장만 담당한다.
+--
+-- 호스트(H) 인터페이스 (JKK_Renamer.lua가 채움)
+--   H.ext_section, H.Undo, H.PushButton/PopButton, H.GetColor, H.Tooltip(ctx, text)
+--   H.targets                       : 현재 대상 목록
+--   H.number_suffix(i) -> str|nil   : 공유 Number(_nn) 옵션 접미사
+--   H.get_vars(target) -> { source=, track= }
+--   H.type_str(target) -> str
+--   H.set_name(target, new_name)
+--   H.draw_shared_options(ctx)      : Number(_nn) / Top-Level Only 체크박스 (Rename 탭과 공유)
+-- JKK_STUB_V1
+return {}

@@ -1,0 +1,13 @@
+-- @noindex
+-- JKK Search ↔ JKK Media Browser integration.
+--  1) apply(): runs a one-shot external search request (resident 'search'
+--     command) in the CURRENT search tab with the browser's own engine:
+--     ordinary text  -> Chips.submit       (locked filter blocks are kept)
+--     '!' UCS        -> Chips.search_ucs   (user's UCS option checkboxes)
+--     '@' folder     -> Chips.search_folder (aliases, history, reveal)
+--  2) tick(): exports the '@' folder list (MediaDB tree + user aliases) to
+--     user_data/integration/JKK_SearchBridge_Folders.tsv whenever it changes, so the
+--     separate JKK_Search script can offer the same @ suggestions.
+-- Never writes MediaDB, the disk tree or any media file.
+-- JKK_STUB_V1
+return {}

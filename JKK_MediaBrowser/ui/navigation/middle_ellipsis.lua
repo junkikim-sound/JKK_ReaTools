@@ -1,0 +1,17 @@
+-- @noindex
+-- JKK Media Browser: Middle Ellipsis for Miller Columns folder names.
+--
+-- "BOOM Library - Cinematic Metal Impacts - Designed" -> "BOOM Library...Designed"
+--
+-- * Display only. Callers keep the original name/path/ID for every action.
+-- * Widths come from the caller's measure(text) (ImGui_CalcTextSize), never
+--   from a character count, so fonts, UI scale and DPI are respected.
+-- * UTF-8 is split into user-visible characters (approximate grapheme
+--   clusters: combining marks, variation selectors, ZWJ sequences, skin tone
+--   modifiers, flag pairs and Hangul jamo stay together). A byte sequence is
+--   never cut in the middle.
+-- * The cache is bounded: a few width buckets (LRU) x a capped entry count.
+--   Dragging a column through many widths cannot grow it without limit.
+-- Pure Lua: no reaper/ImGui calls, so it is tested headlessly.
+-- JKK_STUB_V1
+return {}

@@ -1,0 +1,15 @@
+-- @noindex
+-- JKK Media Browser: Navigation Layout controller (Side / Top / Auto).
+-- Pure Lua (no reaper/ImGui): settings normalization, Auto hysteresis,
+-- top panel geometry and the horizontal-scroll memory policy.
+--
+-- Rules (spec v1.1):
+-- * The user's choice ('auto' | 'side' | 'top') is stored; the layout that
+--   Auto currently shows is DERIVED state and is never written back.
+-- * Auto uses the browser content width BEFORE the layout decision, so the
+--   side panel's own width can never feed back into the decision.
+-- * Horizontal scroll is never moved automatically. Only the clamp to a
+--   shrunken range is allowed, and a remembered user position is reapplied
+--   only when the Miller area becomes visible again (tab/panel/layout return).
+-- JKK_STUB_V1
+return {}

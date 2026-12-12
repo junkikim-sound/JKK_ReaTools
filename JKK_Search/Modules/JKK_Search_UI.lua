@@ -1,0 +1,21 @@
+--========================================================
+-- @title JKK_Search_UI
+-- @author Junki Kim
+-- @noindex
+-- JKK Search 화면 구성
+--  [헤더]   JKK Search vX  (상태)    N results [≡][▤]  [⟳][⚙][◧][⌄][✕]
+--  [검색줄] [All ⌄] (🔍 검색어 ............................................ ✕)
+--  ── 아래는 접기/펼치기 (기본 접힘, 펼침 상태는 기억) ──
+--  [본문]   사이드 패널(좌, 너비 조절) ┃ RECENT / RESULTS 결과 목록
+--           All Results / Recent / Favorites / New
+--           BROWSE  : Effects(Category, Developers) / Instruments / FX Chains / Track Templates / Actions
+--           PROJECT : Tracks / Items / Markers & Regions
+--           TAGS [+]: 사용자 태그 (우클릭: Rename / Duplicate / Delete, 결과를 드롭하면 태그에 추가)
+--           [ Insert  on Track 19 ][⌄]
+--  결과 행:  [♥][ VST3 ] 이름 ........ 제조사 [⋮]   (detailed 보기: 제조사가 이름 아래)
+--  * 다중 선택: Ctrl+클릭, Shift+클릭, Shift+↑↓, ♥/배지 열이나 빈 곳에서 드래그(마키)
+--  * 결과(들)를 REAPER 트랙/아이템 위에 드롭하면 그 대상에 삽입, TAGS 항목에 드롭하면 태그에 추가
+--  * 배지 클릭 = 타입 필터, 제조사 클릭 = 사이드 패널의 해당 Developer 선택
+--========================================================
+-- JKK_STUB_V1
+return {}

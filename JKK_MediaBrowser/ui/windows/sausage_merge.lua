@@ -1,0 +1,11 @@
+-- @noindex
+-- JKK Media Browser | Variation merge (sausage) review window.
+--
+-- Opened from the results right-click menu. Shows what the grouping engine
+-- proposes, lets the user correct it, and only then runs the batch. Nothing
+-- is written until Merge is pressed, and in this phase nothing is ever
+-- deleted: the originals stay where they are.
+--
+-- Spec: docs/sausage_merge_spec.md section 7.
+-- JKK_STUB_V1
+return {}

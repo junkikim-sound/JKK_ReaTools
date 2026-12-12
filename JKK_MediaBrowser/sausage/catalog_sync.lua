@@ -1,0 +1,14 @@
+-- @noindex
+-- JKK Media Browser - catalog sync for merged files (Phase 5).
+--
+-- A merged file that is not in the catalog cannot be searched, so every
+-- successful output is appended to the library that owns its folder. The
+-- SQL itself lives in ui/model/sqlite_engine.lua; this module only decides
+-- WHICH library each file belongs to and reports what could not be placed.
+--
+-- Nothing here deletes catalog rows: in collect mode the originals stay, and
+-- mode B is Phase 6.
+--
+-- Spec: docs/sausage_merge_spec.md section 8.
+-- JKK_STUB_V1
+return {}

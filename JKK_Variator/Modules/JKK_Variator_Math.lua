@@ -1,0 +1,16 @@
+--========================================================
+-- @title JKK_Variator_Math
+-- @author Junki Kim
+-- @noindex
+-- Pure calculations for JKK_Variator (no reaper calls):
+--   * static relative values (Volume / Pan / Pitch / Playrate)
+--   * random curve evaluation with copied boundary anchors
+--   * Dynamic Playrate ramps via native stretch marker slopes
+--   * envelope composition with an existing take envelope
+--
+-- Time units used by the writer (see JKK_Variator_Item.lua):
+--   tau "take time" = item time * take playrate. Stretch marker positions
+--       and take envelope point times are assumed to use tau.
+--========================================================
+-- JKK_STUB_V1
+return {}

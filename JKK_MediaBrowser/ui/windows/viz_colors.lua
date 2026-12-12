@@ -1,0 +1,13 @@
+-- @noindex
+-- JKK Media Browser | Bottom preview color window.
+--
+-- Opened by the small button right of the display-mode combo. Four controls
+-- only: Hue and Brightness for the waveform, and the same pair for the
+-- spectrogram. Nothing here picks individual peak colors; the existing
+-- palettes are rotated and scaled as a whole, so a theme change still
+-- carries through.
+--
+-- The window is NOT modal: the deck keeps rendering behind it, and every
+-- slider move is visible immediately.
+-- JKK_STUB_V1
+return {}

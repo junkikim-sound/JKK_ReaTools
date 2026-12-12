@@ -1,0 +1,17 @@
+--========================================================
+-- @title JKK_Variator_Layout
+-- @author Junki Kim
+-- @noindex
+-- Group / Individual placement, Gap and collision detection (pure Lua).
+--
+-- Group (spec 3.2):
+--   original_start = min(pos), original_end = max(pos + len)
+--   rel[i]         = pos[i] - original_start
+--   set_start[1]   = original_end + gap
+--   set_start[k+1] = max(end of set k) + gap
+--   item_pos[k,i]  = set_start[k] + rel[i]
+-- Individual (spec 3.3): sources ordered by start, track order, GUID; each
+--   source's clones follow each other after the last original end.
+--========================================================
+-- JKK_STUB_V1
+return {}

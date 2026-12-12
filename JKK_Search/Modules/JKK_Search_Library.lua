@@ -1,0 +1,12 @@
+--========================================================
+-- @title JKK_Search_Library
+-- @author Junki Kim
+-- @noindex
+-- 사용자 데이터 (파일 저장: <JKK_Search>/cache/)
+--  * User Tags : 이름 + 항목 key 목록. 처음 한 번은 REAPER FX 브라우저 폴더를 가져와 초기화
+--                JKK_Search_Tags.txt
+--  * New FX    : 이전에 알고 있던 FX 목록과 비교해 새로 생긴 FX를 기록
+--                JKK_Search_KnownFX.txt / JKK_Search_NewFX.txt
+--========================================================
+-- JKK_STUB_V1
+return {}
