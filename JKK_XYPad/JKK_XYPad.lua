@@ -1,14 +1,14 @@
 --========================================================
 -- @description JKK XY Pad
 -- @author Junki Kim
--- @version 2.0.0
+-- @version 2.0.1
 -- @changelog
---   [EN] Unified design system and layout rules across the entire JKK ReaTools suite.
---   [EN] Enhanced visual clarity, typography hierarchy, and overall workflow accessibility.
---   [EN] Major v2.0 core architecture refresh for improved stability and responsiveness.
---   [KR] JKK ReaTools 전반에 통합 UI/UX 디자인 규칙 적용 및 일관성 강화.
---   [KR] 화면 시인성·가독성 및 작업 접근성 전면 개선.
---   [KR] 안정성과 반응성을 높인 v2.0 코어 아키텍처 개편.
+--   [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
+--   [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
+--   [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
+--   [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
+--   [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
+--   [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================

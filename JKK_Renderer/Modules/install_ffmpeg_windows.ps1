@@ -12,12 +12,27 @@ $stateFile = Join-Path $record 'state.txt'
 $cancelFile = Join-Path $record 'cancel'
 $journalFile = Join-Path $record 'journal.json'
 $work = $null; $owned = @(); $lock = $null; $finished = $false; $journalCreated = $false
-function State([string]$status, [string]$message) {
+function State([string]$status, [string]$message, [bool]$log = $true) {
     $line = $status + "`n" + ($message -replace "[`r`n]", ' ') + "`n" + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     $tmp = Join-Path $record 'state.tmp'
-    [IO.File]::WriteAllText($tmp,$line,[Text.UTF8Encoding]::new($false))
-    Move-Item -LiteralPath $tmp -Destination $stateFile -Force
-    [IO.File]::AppendAllText((Join-Path $record 'setup.log'),([DateTime]::UtcNow.ToString('o')+' '+$status+' '+$message+"`n"),[Text.UTF8Encoding]::new($false))
+    for ($attempt = 0; $attempt -lt 5; $attempt++) {
+        try {
+            [IO.File]::WriteAllText($tmp,$line,[Text.UTF8Encoding]::new($false))
+            Move-Item -LiteralPath $tmp -Destination $stateFile -Force
+            break
+        } catch [IO.IOException] {
+            if ($attempt -ge 4) {
+                if ($log) { throw }
+                break
+            }
+            Start-Sleep -Milliseconds 30
+        }
+    }
+    if ($log) {
+        try {
+            [IO.File]::AppendAllText((Join-Path $record 'setup.log'),([DateTime]::UtcNow.ToString('o')+' '+$status+' '+$message+"`n"),[Text.UTF8Encoding]::new($false))
+        } catch {}
+    }
 }
 function Cancelled { if (Test-Path -LiteralPath $cancelFile) { throw 'Cancelled by user.' } }
 function Sha([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -38,7 +53,7 @@ try {
     try { $lock = [IO.File]::Open((Join-Path $record 'setup.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch { exit 2 } # Another worker owns the status file.
     if (Test-Path -LiteralPath $journalFile) { throw 'An interrupted install needs review. See journal.json; existing files were not changed.' }
-    if (Test-Path -LiteralPath $cancelFile) { Remove-Item -LiteralPath $cancelFile }
+    Cancelled
     State 'CHECKING' 'Checking existing libraries...'
     # Never replace a manual installation, a different ABI, or a partial set.
     $existing = @(Get-ChildItem -LiteralPath $plugins -File | Where-Object { $_.Name -match '^(avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale)-\d+\.dll$' })
@@ -78,6 +93,8 @@ try {
         $output = [IO.File]::Create($archive + '.part')
         $buffer = New-Object byte[] 1048576
         $total = 0L
+        $progressWatch = [Diagnostics.Stopwatch]::StartNew()
+        $lastReportedBytes = 0L
         while ($true) {
             Cancelled
             $readTask = $stream.ReadAsync($buffer,0,$buffer.Length)
@@ -88,8 +105,13 @@ try {
             $total += $n
             if ($total -gt [long]$manifest.archive_size) { throw 'Archive exceeds expected size.' }
             $output.Write($buffer,0,$n)
-            State 'DOWNLOADING' ("Downloading: {0:N1} / 59.8 MiB" -f ($total/1MB))
+            if ($progressWatch.ElapsedMilliseconds -ge 250 -or ($total - $lastReportedBytes) -ge 1048576) {
+                $progressWatch.Restart()
+                $lastReportedBytes = $total
+                State 'DOWNLOADING' ("Downloading: {0:N1} / 59.8 MiB" -f ($total/1MB)) $false
+            }
         }
+        State 'DOWNLOADING' ("Downloading: {0:N1} / 59.8 MiB" -f ($total/1MB)) $false
         if ($total -ne [long]$manifest.archive_size) { throw 'Incomplete download.' }
     } finally {
         if ($output) { $output.Dispose() }; if ($stream) { $stream.Dispose() }
