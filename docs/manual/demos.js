@@ -13,7 +13,7 @@ function attachLab(p){
  wrap.className='lab'
  wrap.setAttribute('aria-label','직접 해보기')
  wrap.innerHTML=`<div class="labHead">${icon('audio')}<strong>직접 해보기</strong><div class="labTabs">${entries.length===1?entries[0][1]:''}</div></div><div class="labMount"></div>`
- main.querySelector('figure').after(wrap)
+ ;(main.querySelector('figure')||main.querySelector('.lead')||main.querySelector('h1')||main.querySelector('.crumb')).after(wrap)
  const tabs=wrap.querySelector('.labTabs'),mount=wrap.querySelector('.labMount')
  let session=null,chosen=entries[0][0]
  function show(key,reset=false){

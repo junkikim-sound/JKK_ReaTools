@@ -1,10 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Use basic activation on older ReaImGui versions. Restore previous files on bundle copy errors and report incomplete recovery.
---   [KR] 구버전 ReaImGui에서 기본 인증 창을 사용합니다. 설치 중 복사 오류가 발생하면 이전 파일을 복원하고 복구 실패를 알립니다.
---   [EN] Link setup and utility windows to their manual sections.
---   [KR] 설정 창과 보조 창에서 관련 매뉴얼 항목을 바로 엽니다.
+--   [EN] Update (?) manual links to match the revamped GitHub Pages manual sections.
+--   [KR] 전면 개편된 GitHub Pages 매뉴얼 구조에 맞춰 각 창 ? 버튼의 매뉴얼 링크를 업데이트했습니다.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
