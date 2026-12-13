@@ -2,17 +2,26 @@
 
 REAPER에서 **사운드를 탐색하고, 편집하고, 렌더링하는** 사운드 디자인 툴 모음입니다.
 
-[📦 설치하기](#-설치-및-시작하기) · [핵심 기능](#-핵심-기능) · [전체 도구](#-전체-도구-구성) · [지원 환경](#-지원-환경)
+[📦 설치하기](#-설치-및-시작하기) · [사용 매뉴얼](https://junkikim-sound.github.io/JKK_ReaTools/manual/) · [핵심 기능](#-핵심-기능) · [전체 도구](#-전체-도구-구성) · [지원 환경](#-지원-환경)
 
 ![JKK ReaTools 전체 작업 환경](docs/media/01_hero_workspace.png)
 
-`v2.0` · REAPER 7.0+ · Windows / macOS · 한국어 / English
+`v2.0.2` · REAPER 7.0+ · Windows / macOS · 한국어 / English
 
 ---
 
+## [2.0.2 업데이트](CHANGELOG.md)
+
+- **기존 사용자**는 ReaPack에서 **Synchronize packages**로 JKK Shared와 사용 중인 도구를 함께 업데이트하고 REAPER를 다시 시작하세요. 인증 창에서 파일 설치를 요청하면 완료 후 도구를 다시 여세요.
+- 설치 중 파일 복사에 실패하면 이전 파일로 복구를 시도합니다. 복구 실패 메시지가 나오면 표시된 백업 경로를 보관하고 쓰기 권한을 확인한 후 다시 설치하세요.
+- Media Browser는 미사용 파일 정리 전에 열린 프로젝트의 테이크를 확인하고 휴지통으로만 이동합니다. 닫혀 있는 프로젝트에서 사용하는 파일은 직접 확인하세요. 파일명 검색 인덱스를 처음 만들 때 DB 열기가 평소보다 오래 걸릴 수 있습니다.
+- 빠른 이름 변경의 시작 번호, 프로젝트별 트랙 선택 동기화, Visualizer의 LUFS 자동 리셋 성능과 도킹 상태의 매뉴얼 접근성을 개선했습니다.
+
 ## 📦 설치 및 시작하기
 
-### 1. 저장소 등록
+### 1. ReaPack 설치와 저장소 등록
+
+**Extensions** 메뉴에 **ReaPack**이 없으면 [ReaPack 설치 안내](https://reapack.com/user-guide)를 따라 설치하고 REAPER를 다시 시작하세요. REAPER 7.86 이전 버전에서는 플랫폼별 파일로 설치합니다.
 
 REAPER에서 **Extensions → ReaPack → Import repositories...** 를 열고 아래 주소를 붙여넣은 뒤 **OK**를 누릅니다.
 
@@ -22,9 +31,9 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 ### 2. 패키지 설치
 
-**Extensions → ReaPack → Browse packages...** 에서 `JKK`를 검색해 원하는 도구를 설치합니다.
+**Extensions → ReaPack → Browse packages...** 에서 `JKK`를 검색합니다. **JKK Shared**와 사용할 도구를 각각 **Install**로 지정한 뒤 **Apply**를 누릅니다. ReaImGui도 설치하고 처음 실행하기 전에 REAPER를 다시 시작합니다.
 
-- **필수:** `ReaImGui` (v0.10+, 기본 *ReaTeam Extensions* 저장소), `JKK Shared` (v2.0.0+)
+- **필수** `ReaImGui` (v0.10+, 기본 *ReaTeam Extensions* 저장소), `JKK Shared` (v2.0.1 이상, 최신 버전 권장)
 - **권장 (확장 기능):** `SWS/S&M Extension`, `js_ReaScriptAPI`
 - **Media Browser 고속화 · 외부 드래그용 (선택):** `JKK SQLite`, `JKK FileDrag` *(설치 후 REAPER 재시작)*
 
@@ -33,7 +42,9 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 **Actions → Show action list**에서 `JKK`를 검색해 실행하거나 단축키를 지정하세요.
 
 > [!IMPORTANT]
-> 최초 실행 시 안내 창에 **라이선스 키**를 입력하면 바로 사용할 수 있습니다 *(인증 후 7일간 오프라인 사용 지원)*.
+> 최초 실행 시 인터넷에 연결하고 발급받은 **라이선스 키**를 입력하세요. **정식 파일 설치 완료**를 확인한 뒤 도구를 열 수 있습니다. 마지막 온라인 인증 확인 후 최대 **14일** 동안 오프라인에서 사용할 수 있습니다.
+>
+> 인증 후 다운로드나 설치에서 멈추면 연결과 REAPER 리소스 폴더의 쓰기 권한을 확인한 뒤 Action List에서 **JKK_License_Activate**를 다시 실행하세요. 키 발급은 [제작자에게 문의](mailto:junkikim.sound@gmail.com)하세요.
 
 <details>
 <summary><b>특정 기능 사용 시 필요한 추가 설정</b></summary>
@@ -61,7 +72,7 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 ![JKK Media Browser 메인 화면](docs/media/02_mediabrowser_main.png)
 
-- **기다림 없는 초고속 검색 & 즉시 재오픈** — 수십만 개 사운드 라이브러리도 즉시 검색됩니다. 창을 닫았다가 단축키를 누르면 로딩 없이 바로 다시 열립니다. **Soundminer · BaseHead · REAPER Media Explorer** 라이브러리를 그대로 가져올 수 있습니다.
+- **대형 라이브러리 검색과 빠른 재오픈** — JKK SQLite를 설치하면 대형 라이브러리의 검색을 가속할 수 있습니다. 첫 실행과 라이브러리 등록에는 인덱싱 시간이 필요합니다. 초기화가 끝난 뒤 창을 숨겼다가 다시 열면 기존 검색 상태를 이어서 사용합니다. **Soundminer · BaseHead · REAPER Media Explorer** 라이브러리를 가져올 수 있습니다.
 - **원하는 소리만 정확히 걸러내는 실전 검색** — `AND / OR / NOT / "구문"` 조합, 새 검색에도 유지되는 **필터 블록 잠금**, `!` **UCS v8.2 카테고리 자동완성**, `@` **폴더 파인더**, **119종 사운드 디자인 동의어 사전**, 멀티 탭과 Finder 스타일 **Miller Columns** 탐색을 지원합니다.
 - **파형 · 스펙트로그램 & 자동 베리에이션 감지** — 파형·스펙트로그램·하이브리드 뷰와 리스트 내 미니 파형을 제공합니다. 한 파일에 담긴 여러 베리에이션을 자동으로 감지해 키보드로 넘겨 들으며 필요한 구간만 잘라 보낼 수 있습니다.
 - **원하는 곳 어디로든 바로 전송** — 선택한 구간에 피치·속도·리버스·게인을 적용한 상태 그대로 REAPER에 6가지 방식으로 삽입하거나, Kontakt · Phase Plant 같은 외부 샘플러와 탐색기로 바로 드래그해 넣을 수 있습니다 *(외부 앱 드래그는 Windows 지원)*.
@@ -231,10 +242,9 @@ ReaPack에서 필요한 도구만 골라 설치할 수 있습니다.
 여러 제작자의 스크립트를 따로 모아 쓰다 보면 창마다 디자인도, 단축키도, 작업 흐름도 제각각입니다.
 **JKK ReaTools**는 사운드 탐색부터 편집, 변형, 캡처, 모니터링, 렌더링까지 — 사운드 디자이너의 작업 전체를 **하나의 감각과 하나의 흐름**으로 묶어주는 통합 스위트입니다.
 
-- **하나의 디자인, 하나의 조작감** — 모든 도구가 일관된 화면 구성과 22종 테마, 화면 배율, 한/영 언어 설정을 함께 공유합니다.
-- **작업 흐름이 끊기지 않는 쾌적한 속도** — 수십만 개 사운드 라이브러리 검색부터 대량 파일 작업까지 기다림 없이 즉시 반응합니다.
+- **공유 테마와 화면 배율** — 22종 테마와 화면 배율을 함께 사용합니다. 언어 설정은 도구별로 적용되는 설명과 툴팁을 바꿉니다. 짧은 조작 이름은 영어로 표시되는 경우가 있습니다.
 - **도구끼리 자연스럽게 이어지는 동선** — 검색창에서 사운드 브라우저로 바로 넘어가고, 빈 FX 슬롯을 눌러 플러그인을 불러오며, 타임라인 아이템의 원본 구간을 한 번에 찾아갑니다.
-- **마음 놓고 실험하는 비파괴 워크플로** — 변형·루프·캡처·트랙 비활성화 모두 원본을 해치지 않고 실시간으로 들어본 뒤 확정합니다. 실행 취소(`Ctrl+Z`)도 언제나 깔끔하게 한 번에 돌아갑니다.
+- **미리 듣고 확정하는 비파괴 워크플로** — 변형과 루프는 프로젝트에 반영하기 전에 들어볼 수 있습니다. Media Browser에서 WAV 메타데이터를 편집하거나 미사용 파일을 휴지통으로 보내면 디스크의 파일에 직접 적용됩니다. 실행 전 확인 창에서 대상과 복구 방법을 확인하세요.
 - **필요한 도구만 골라 쓰는 모듈식 구성** — 전체 스위트를 한 번에 쓰거나, 당장 필요한 도구만 선택해 가볍게 시작할 수 있습니다.
 
 ---
@@ -247,10 +257,11 @@ ReaPack에서 필요한 도구만 골라 설치할 수 있습니다.
 | **외부 앱(Kontakt · 탐색기 등)으로 바로 파일 드래그** | ✅ 지원 | ➖ *(REAPER 내부 드래그 지원)* |
 | **Unreal Engine 사운드 에셋 추출** | ✅ 지원 | ➖ |
 | **Renderer 고화질 비디오 원클릭 설치 마법사** | ✅ 지원 | ➖ *(수동 설치 시 사용 가능)* |
+| **Profiler의 REAPER 프로세스 CPU · RAM 측정** | ✅ 지원 *(js_ReaScriptAPI 필요)* | ➖ *(도구별 콜백 시간은 표시)* |
 
 ---
 
 ## 🤝 Credits & Contact
 
 - **Author:** Junki Kim ([junkikim.sound@gmail.com](mailto:junkikim.sound@gmail.com))
-- **Thanks to:** [ReaImGui & ReaPack](https://github.com/cfillion/reaimgui) by cfillion · [SWS Extension](https://www.sws-extension.org/) · [js_ReaScriptAPI](https://forum.cockos.com/showthread.php?t=212174) by Julian Sader · [Reapertips](https://github.com/Reapertips/ReaScripts) (`JKK Home` inspiration) · Tobokegao (`JKK Visualizer` performance updates)
+- **Thanks to** cfillion, Julian Sader, Reapertips (`JKK Home` inspiration), Tobokegao (`JKK Visualizer` performance updates). [ReaImGui](https://github.com/cfillion/reaimgui) · [ReaPack](https://reapack.com/) · [SWS Extension](https://www.sws-extension.org/) · [js_ReaScriptAPI](https://github.com/ReaTeam/Extensions/blob/master/API/js_ReaScriptAPI.ext) · [Reapertips ReaScripts](https://github.com/Reapertips/ReaScripts)

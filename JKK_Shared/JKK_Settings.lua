@@ -4,9 +4,13 @@
 -- Installed as a Main action by JKK Shared; keep this path stable for shortcuts.
 -- JKK_STUB_V1
 local _s = (debug.getinfo(1, 'S').source or ''):match('^@(.+)')
-local _root = _s and _s:match('^(.-)[/\\]JKK_[^/\\]+[/\\]')
-  or (reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools')
-local _ok, _lic = pcall(dofile, _root .. '/JKK_Shared/Modules/JKK_License.lua')
+local _root = _s and _s:match('^(.*)[/\\]JKK_[^/\\]+[/\\]')
+local _default = reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools'
+local _module = '/JKK_Shared/Modules/JKK_License.lua'
+local _ok, _lic = pcall(dofile, (_root or _default) .. _module)
+if not _ok and _root and _root ~= _default then
+  _ok, _lic = pcall(dofile, _default .. _module)
+end
 if _ok and type(_lic) == 'table' and type(_lic.handle_stub_launch) == 'function' then
   return _lic.handle_stub_launch(_s)
 end

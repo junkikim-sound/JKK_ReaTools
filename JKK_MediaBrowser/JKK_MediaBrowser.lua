@@ -1,12 +1,14 @@
 -- @description JKK Media Browser
--- @version 2.0.1
+-- @version 2.0.2
 -- @changelog
---   [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
---   [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
---   [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
---   [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
---   [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
---   [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
+--   [EN] Guard source replacement across project tabs, show every exact filename match, and correct dependency recovery links.
+--   [KR] 프로젝트 탭 변경 시 원본 교체를 멈추고, 이름이 같은 후보를 모두 표시하며, 필수 패키지 복구 링크를 수정합니다.
+--   [EN] Check open project takes before cleanup. Move unused files to the trash only and keep unconfirmed entries in Project Bay.
+--   [KR] 열린 프로젝트의 테이크를 확인한 뒤 미사용 파일을 휴지통으로 보냅니다. 이동이 확인되지 않은 항목은 Project Bay에 유지합니다.
+--   [EN] Index exact filename matches. The first writable catalog open may take longer.
+--   [KR] 파일명 일치 검색에 인덱스를 사용합니다. 업데이트 후 처음 DB를 열 때 시간이 더 걸릴 수 있습니다.
+--   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
+--   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -254,9 +256,13 @@
 --   The startup wizard also checks SWS, js_ReaScriptAPI, JKK SQLite and JKK FileDrag.
 -- JKK_STUB_V1
 local _s = (debug.getinfo(1, 'S').source or ''):match('^@(.+)')
-local _root = _s and _s:match('^(.-)[/\\]JKK_[^/\\]+[/\\]')
-  or (reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools')
-local _ok, _lic = pcall(dofile, _root .. '/JKK_Shared/Modules/JKK_License.lua')
+local _root = _s and _s:match('^(.*)[/\\]JKK_[^/\\]+[/\\]')
+local _default = reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools'
+local _module = '/JKK_Shared/Modules/JKK_License.lua'
+local _ok, _lic = pcall(dofile, (_root or _default) .. _module)
+if not _ok and _root and _root ~= _default then
+  _ok, _lic = pcall(dofile, _default .. _module)
+end
 if _ok and type(_lic) == 'table' and type(_lic.handle_stub_launch) == 'function' then
   return _lic.handle_stub_launch(_s)
 end

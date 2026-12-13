@@ -1,14 +1,10 @@
 --========================================================
 -- @description JKK Variator
 -- @author Junki Kim
--- @version 2.0.1
+-- @version 2.0.2
 -- @changelog
---   [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
---   [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
---   [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
---   [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
---   [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
---   [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
+--   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
+--   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
 -- @provides
 --   [nomain] Modules/JKK_Variator_Item.lua
 --   [nomain] Modules/JKK_Variator_Layout.lua
@@ -37,9 +33,13 @@
 --========================================================
 -- JKK_STUB_V1
 local _s = (debug.getinfo(1, 'S').source or ''):match('^@(.+)')
-local _root = _s and _s:match('^(.-)[/\\]JKK_[^/\\]+[/\\]')
-  or (reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools')
-local _ok, _lic = pcall(dofile, _root .. '/JKK_Shared/Modules/JKK_License.lua')
+local _root = _s and _s:match('^(.*)[/\\]JKK_[^/\\]+[/\\]')
+local _default = reaper.GetResourcePath() .. '/Scripts/JKK_ReaTools'
+local _module = '/JKK_Shared/Modules/JKK_License.lua'
+local _ok, _lic = pcall(dofile, (_root or _default) .. _module)
+if not _ok and _root and _root ~= _default then
+  _ok, _lic = pcall(dofile, _default .. _module)
+end
 if _ok and type(_lic) == 'table' and type(_lic.handle_stub_launch) == 'function' then
   return _lic.handle_stub_launch(_s)
 end

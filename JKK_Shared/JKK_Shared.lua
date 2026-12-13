@@ -1,12 +1,10 @@
 -- @description JKK Shared
--- @version 2.0.1
+-- @version 2.0.2
 -- @changelog
---   [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
---   [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
---   [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
---   [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
---   [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
---   [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
+--   [EN] Use basic activation on older ReaImGui versions. Restore previous files on bundle copy errors and report incomplete recovery.
+--   [KR] 구버전 ReaImGui에서 기본 인증 창을 사용합니다. 설치 중 복사 오류가 발생하면 이전 파일을 복원하고 복구 실패를 알립니다.
+--   [EN] Link setup and utility windows to their manual sections.
+--   [KR] 설정 창과 보조 창에서 관련 매뉴얼 항목을 바로 엽니다.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
