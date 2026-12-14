@@ -1,14 +1,15 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
+--   [EN] Remove legacy JKK_Visualizer.jsfx from package provides; use unified JKK Monitor.
+--   [KR] 구형 JKK_Visualizer.jsfx를 패키지 제공 목록에서 제거하고 통합 JKK Monitor를 사용하도록 정리했습니다.
 --   [EN] Speed up LUFS item coverage checks, improve module label contrast, and keep the manual accessible in the dock.
 --   [KR] LUFS 자동 리셋의 아이템 범위 조회와 모듈 이름 가독성을 개선하고 도킹 상태에서 매뉴얼을 열 수 있습니다.
 --   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
 --   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
 -- @provides
---   [effect] JKK_Visualizer.jsfx
 --   [nomain] visualizer_theme.lua
 --   [nomain] visualizer_canvas.lua
 --   [nomain] visualizer_window.lua

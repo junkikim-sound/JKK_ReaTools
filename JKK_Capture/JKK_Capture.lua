@@ -1,11 +1,12 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
+--   [EN] Remove legacy JKK_Capture.jsfx from package provides; use unified JKK Monitor.
+--   [KR] 구형 JKK_Capture.jsfx를 패키지 제공 목록에서 제거하고 통합 JKK Monitor를 사용하도록 정리했습니다.
 --   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
 --   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
 -- @provides
---   [effect] JKK_Capture.jsfx
 --   [nomain] Modules/capture_buffer.lua
 --   [nomain] Modules/capture_orientation.lua
 --   [nomain] Modules/capture_particles.lua

@@ -74,6 +74,8 @@ slider5:0.25<0,1,0.001>Spectrum Floor
     gmem_sliders_init = 0;
     vis_active = 0;
     prev_vis_active = 0;
+    vis_epoch = gmem[390003] + 1;
+    gmem[390003] = vis_epoch;
 
     // LUFS 필터 계수 계산 함수
     function init_lufs_filters() (
@@ -114,7 +116,7 @@ gmem[400018] = gmem[400019] = gmem[400020] = 0;
 cap_export_pcm = 1000000; // Beyond the Visualizer's local working buffers.
 
 @slider
-gmem[400000]==cap_epoch ? (
+gmem[390003]==vis_epoch ? (
     gmem[2] = slider1; // Gonio
     gmem[6] = slider2; // Scope
     gmem[7] = slider3; // Symbiote
@@ -170,7 +172,8 @@ cap_owner ? (
   cap_oldest_safe = max(0, gmem[400000 + 4] - cap_capacity);
   gmem[400000 + 15] = cap_request && cap_audition >= cap_oldest_safe && cap_audition < cap_audition_end ? cap_audition : -1;
 );
-cap_owner ? (
+vis_owner = gmem[390003] == vis_epoch;
+vis_owner ? (
     gmem[1] = srate;
     !gmem_sliders_init ? (
         gmem[2] = slider1;
@@ -265,7 +268,7 @@ cap_owner ? (
 );
 
 @sample
-cap_owner && vis_active ? (
+vis_owner && vis_active ? (
     in_l = spl0;
     in_r = spl1;
     in_mono = (in_l + in_r) * 0.5;

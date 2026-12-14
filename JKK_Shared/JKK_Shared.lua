@@ -1,6 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.3
+-- @version 2.0.4
 -- @changelog
+--   [EN] Increase update index download limit to 16MB and isolate Visualizer ownership in JKK Monitor.
+--   [KR] 업데이트 인덱스 크기 제한을 16MB로 상향하고, JKK Monitor에서 Visualizer 소유권을 Capture와 분리했습니다.
 --   [EN] Update (?) manual links to match the revamped GitHub Pages manual sections.
 --   [KR] 전면 개편된 GitHub Pages 매뉴얼 구조에 맞춰 각 창 ? 버튼의 매뉴얼 링크를 업데이트했습니다.
 -- @provides

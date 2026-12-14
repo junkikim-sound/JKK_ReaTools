@@ -1,10 +1,10 @@
-# <img src="JKK_Shared/Modules/Icons/JKK_LOGO.png" alt="" width="36" /> JKK ReaTools
+# <img src="https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/JKK_Shared/Modules/Icons/JKK_LOGO.png" alt="" width="36" /> JKK ReaTools
 
 REAPER에서 **사운드를 탐색하고, 편집하고, 렌더링하는** 사운드 디자인 툴 모음입니다.
 
 [📦 설치하기](#-설치-및-시작하기) · [사용 매뉴얼](https://junkikim-sound.github.io/JKK_ReaTools/manual/) · [핵심 기능](#-핵심-기능) · [전체 도구](#-전체-도구-구성) · [지원 환경](#-지원-환경)
 
-![JKK ReaTools 전체 작업 환경](docs/media/01_hero_workspace.png)
+![JKK ReaTools 전체 작업 환경](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/01_hero_workspace.png)
 
 `v2.0.2` · REAPER 7.0+ · Windows / macOS · 한국어 / English
 
@@ -70,7 +70,7 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 > *외부 라이브러리 앱을 오가며 창을 전환할 필요가 없습니다. 검색, 청음, 구간 편집, 메타데이터 정리, DAW 전송까지 REAPER 안에서 끝납니다.*
 
-![JKK Media Browser 메인 화면](docs/media/02_mediabrowser_main.png)
+![JKK Media Browser 메인 화면](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/02_mediabrowser_main.png)
 
 - **대형 라이브러리 검색과 빠른 재오픈** — JKK SQLite를 설치하면 대형 라이브러리의 검색을 가속할 수 있습니다. 첫 실행과 라이브러리 등록에는 인덱싱 시간이 필요합니다. 초기화가 끝난 뒤 창을 숨겼다가 다시 열면 기존 검색 상태를 이어서 사용합니다. **Soundminer · BaseHead · REAPER Media Explorer** 라이브러리를 가져올 수 있습니다.
 - **원하는 소리만 정확히 걸러내는 실전 검색** — `AND / OR / NOT / "구문"` 조합, 새 검색에도 유지되는 **필터 블록 잠금**, `!` **UCS v8.2 카테고리 자동완성**, `@` **폴더 파인더**, **119종 사운드 디자인 동의어 사전**, 멀티 탭과 Finder 스타일 **Miller Columns** 탐색을 지원합니다.
@@ -79,7 +79,7 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 #### 🌌 Galaxy View — 키워드가 안 떠오를 땐, 소리의 '질감'으로 찾기
 
-![Galaxy View 호버 청음과 Sound Character 필터링](docs/media/03_mediabrowser_galaxy.png)
+![Galaxy View 호버 청음과 Sound Character 필터링](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/03_mediabrowser_galaxy.png)
 
 소리의 밝기(주파수 중심), 크기(활성 RMS), 피크, 원샷/루프 성격을 분석해 2D 은하수 맵으로 펼쳐 놓습니다. 마우스를 점 위에 올리기만 해도 앞 무음을 건너뛰고 즉시 재생되어, 비슷한 질감의 소리를 직관적으로 찾아낼 수 있습니다.
 
@@ -101,7 +101,7 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 > *트랙을 누르면 트랙 도구로, 아이템을 누르면 아이템 도구로. 작업 중 가장 자주 쓰는 기능만 눈앞에 모았습니다.*
 
-![JKK ReaTools 메인 컨트롤 바](docs/media/04_reatools_hub.png)
+![JKK ReaTools 메인 컨트롤 바](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/04_reatools_hub.png)
 
 - **5개 모듈 패널 & 통합 런처** — **프로젝트 메모 · 컨트롤러 · 빠른 이름 변경 · 아이템 유틸리티(또는 Track Manager) · 컬러 팔레트**를 원하는 조합으로 켜고 끌 수 있습니다. 패널을 모두 접으면 깔끔한 미니 런처 바로 바뀝니다.
 - **밸런스를 지키는 상대 조절(`Abs / Rel`)** — 여러 아이템이나 트랙을 선택한 상태에서, 각각의 밸런스를 유지한 채 볼륨·팬·피치·재생속도를 한꺼번에 밀고 당길 수 있습니다.
@@ -112,7 +112,7 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 ### 🔍 JKK Search — 플러그인부터 액션, 프로젝트 요소까지 1초 만에
 
-![JKK Search 통합 검색](docs/media/05_search.png)
+![JKK Search 통합 검색](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/05_search.png)
 
 - **REAPER의 모든 것을 한 검색창에서** — FX(VST/VST3/CLAP/JS/LV2), FX 체인, 트랙 템플릿, 액션, 현재 프로젝트의 트랙·아이템·마커·리전, 최근 프로젝트까지 한 번에 찾아 바로 실행합니다.
 - **타이핑을 줄여주는 영리한 검색** — `rba`만 쳐도 `RBass`가 뜨는 **초성/유사 검색**, VST3가 있으면 **중복 VST2 자동 숨김**, 새로 설치된 플러그인(`New`) 자동 표시, 드래그 앤 드롭 삽입 및 커스텀 태그 분류를 지원합니다.
@@ -128,25 +128,25 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 #### 🎙️ JKK Capture — 방금 지나간 우연한 소리, 놓치지 마세요
 
-![JKK Capture 60초 회고 오디오 캡처](docs/media/09_capture.png)
+![JKK Capture 60초 회고 오디오 캡처](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/09_capture.png)
 
 녹음 버튼을 누르지 않았어도 괜찮습니다. 최근 **60초의 스테레오 오디오**를 항상 대기 상태로 담아두다가, 마음에 드는 순간이 지나가면 파형에서 드래그해 길게 눌러 들어보고 그대로 타임라인이나 외부 샘플러로 끌어다 놓으세요. 창 비율에 따라 가로/세로가 자동으로 전환됩니다.
 
 #### 🎲 JKK Variator — 한 번에 뽑는 자연스러운 변형
 
-![JKK Variator 오디오 변형 생성기](docs/media/07_variator.png)
+![JKK Variator 오디오 변형 생성기](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/07_variator.png)
 
 선택한 오디오로 최대 12개의 베리에이션을 실시간 생성해 바로 들어봅니다. 볼륨·팬·피치·재생속도를 단순 고정값이 아니라 **시간에 따라 움직이는 커브(Envelope & Stretch Marker)**로도 자동 생성할 수 있습니다. 마음에 드는 후보만 개별 **Lock**하고 나머지만 다시 굴린 뒤, 깔끔하게 한 번에 확정하세요.
 
 #### 🔁 JKK Loopmaker — 이음매 없는 루프 & 시퀀서
 
-![JKK Loopmaker 루프 생성기 & 시퀀서](docs/media/08_loopmaker.png)
+![JKK Loopmaker 루프 생성기 & 시퀀서](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/08_loopmaker.png)
 
 **Loopmaker**에서 7종 크로스페이드 커브와 부드러운 Source Start 스크러빙으로 이음매가 티 나지 않는 자연스러운 루프를 만듭니다. **Sequencer** 탭에서는 여러 사운드 소스를 초·그리드·RPM 간격, 최대 8보이스 겹침(Polyphony), 연속 반복 금지 옵션으로 손쉽게 배열할 수 있습니다.
 
 #### 🕹️ JKK XY Pad — 살아 움직이는 다중 FX 매크로
 
-![JKK XY Pad 매크로 및 궤도 LFO](docs/media/10_xypad.png)
+![JKK XY Pad 매크로 및 궤도 LFO](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/10_xypad.png)
 
 여러 트랙과 마스터의 FX 파라미터를 원클릭 **Learn**으로 X·Y축에 묶어 한 손으로 동시에 조종합니다.
 
@@ -161,19 +161,19 @@ https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/index.xml
 
 #### 🎚️ JKK Track Manager
 
-![JKK Track Manager 트랙 비활성화 및 관리](docs/media/12_trackmanager.png)
+![JKK Track Manager 트랙 비활성화 및 관리](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/12_trackmanager.png)
 
 TCP와 MCP 표시를 따로 관리하고 Solo · Mute · FX · Arm을 한 번에 제어합니다. **트랙 비활성화(Active)**를 끄면 기존 FX 상태와 설정을 기억해 둔 채 트랙을 완전히 꺼 CPU를 아끼고, 필요할 때 원래 상태 그대로 복원합니다. 폴더 구조를 유지한 자연스러운 A–Z 정렬도 지원합니다.
 
 #### 🏷️ JKK Renamer
 
-![JKK Renamer 일괄 이름 변경](docs/media/13_renamer.png)
+![JKK Renamer 일괄 이름 변경](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/13_renamer.png)
 
 아이템·트랙·리전·마커의 이름을 Before → After로 보며 일괄 변경합니다. `!` **UCS v8.2(753종)**, `$` **와일드카드(24종)**, 부모-자식 **계층형 자동 넘버링(`01_01`)**을 지원하며, Advanced 탭에서는 치환·삽입·제거·대소문자 변환 등 **9종 작업을 프리셋 파이프라인**으로 묶어 반복 적용할 수 있습니다.
 
 #### 🎬 JKK Renderer — 자주 쓰는 렌더 세팅을 탭 하나로
 
-![JKK Renderer 멀티 탭 렌더링 및 렌더 큐](docs/media/14_renderer.png)
+![JKK Renderer 멀티 탭 렌더링 및 렌더 큐](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/14_renderer.png)
 
 - **용도별 멀티 탭 프리셋** — 게임 효과음, 스템, 영상 납품 등 자주 쓰는 렌더 구성을 탭으로 저장해 두고 클릭 한 번으로 전환합니다.
 - **키보드만으로 설정 전환(`#` 명령어)** — 파일명 입력창에서 `!` UCS, `$` 와일드카드뿐 아니라 `#rate96000`, `#chmono`, `#fmp4` 같은 단축 명령으로 옵션을 즉시 바꿀 수 있습니다.
@@ -187,13 +187,13 @@ TCP와 MCP 표시를 따로 관리하고 Solo · Mute · FX · Arm을 한 번에
 
 #### 📊 JKK Visualizer — 한눈에 들어오는 사운드의 모든 표정
 
-![JKK Visualizer 실시간 오디오 분석과 Living Fluid](docs/media/15_visualizer_fluid.png)
+![JKK Visualizer 실시간 오디오 분석과 Living Fluid](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/15_visualizer_fluid.png)
 
 **LUFS**(4종 자동 리셋), **Goniometer**(호버 3배 잔상), **Scope**, **Spectrum**(호버 시 Hz·음정 표시 및 홀드 프리즈), **Spectrogram**(호버 4배 슬로우), 그리고 사운드에 살아 움직이듯 반응하는 **`Living Fluid`**까지 6개 모듈을 원하는 순서와 비율로 배치합니다. 휠로 각 모듈 감도를 바로 조절할 수 있고, 전용 에디터와 저부하 모드도 지원합니다.
 
 #### 🎨 JKK Theme — 22가지 프리셋으로 완성하는 나만의 작업 공간
 
-![JKK Theme 22종 Dark Light Vivid 프리셋](docs/media/16_themes.png)
+![JKK Theme 22종 Dark Light Vivid 프리셋](https://raw.githubusercontent.com/junkikim-sound/JKK_ReaTools/master/docs/media/16_themes.png)
 
 **Dark 8종 · Light 7종 · Vivid 7종** 총 22개의 완성된 프리셋이 준비되어 있습니다. 테마나 폰트, 포인트 색상을 바꾸면 열려 있는 모든 JKK 창에 실시간으로 반영됩니다.
 
