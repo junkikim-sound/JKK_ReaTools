@@ -2,7 +2,7 @@
 -- JKK_STUB_V1
 local M = {}
 local dir = debug.getinfo(1, 'S').source:sub(2):match('^(.+[/\\])') or ''
-M.shared_version = '2.0.4'
+M.shared_version = '2.0.5'
 M.settings_version = 3
 M.license_blocked = true
 local function trigger_gate(owner_path)

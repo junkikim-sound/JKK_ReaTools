@@ -307,14 +307,14 @@ vis_owner && vis_active ? (
     );
     
     // Left Filter (with denormal guard)
-    in_l_d = in_l + 1e-24;
+    in_l_d = in_l + 0.000000000000000000000001;
     l_s1 = f1b0*in_l_d + f1b1*f1p1_L + f1b2*f1p2_L - f1a1*f1y1_L - f1a2*f1y2_L;
     f1p2_L=f1p1_L; f1p1_L=in_l_d; f1y2_L=f1y1_L; f1y1_L=l_s1;
     l_k = f2b0*l_s1 + f2b1*f2p1_L + f2b2*f2p2_L - f2a1*f2y1_L - f2a2*f2y2_L;
     f2p2_L=f2p1_L; f2p1_L=l_s1; f2y2_L=f2y1_L; f2y1_L=l_k;
 
     // Right Filter (with denormal guard)
-    in_r_d = in_r + 1e-24;
+    in_r_d = in_r + 0.000000000000000000000001;
     r_s1 = f1b0*in_r_d + f1b1*f1p1_R + f1b2*f1p2_R - f1a1*f1y1_R - f1a2*f1y2_R;
     f1p2_R=f1p1_R; f1p1_R=in_r_d; f1y2_R=f1y1_R; f1y1_R=r_s1;
     r_k = f2b0*r_s1 + f2b1*f2p1_R + f2b2*f2p2_R - f2a1*f2y1_R - f2a2*f2y2_R;

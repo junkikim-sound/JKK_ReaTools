@@ -1,6 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.4
+-- @version 2.0.5
 -- @changelog
+--   [EN] Fix EEL2 syntax error (1e-24 literal) in jkk_monitor.jsfx that prevented Capture and Visualizer from running.
+--   [KR] jkk_monitor.jsfx의 EEL2 문법 오류(1e-24 표기)를 수정해 Capture와 Visualizer가 정상 동작하도록 복구했습니다.
 --   [EN] Increase update index download limit to 16MB and isolate Visualizer ownership in JKK Monitor.
 --   [KR] 업데이트 인덱스 크기 제한을 16MB로 상향하고, JKK Monitor에서 Visualizer 소유권을 Capture와 분리했습니다.
 --   [EN] Update (?) manual links to match the revamped GitHub Pages manual sections.
