@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
+--   [EN] Fix startup error when checking JKK MediaBrowser installation.
+--   [KR] JKK MediaBrowser 설치 여부 확인 시 발생하던 시작 오류를 수정합니다.
 --   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
 --   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
 -- @provides
