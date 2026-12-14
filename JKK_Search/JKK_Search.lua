@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.4
 -- @changelog
+--   [EN] Fix DrawList_AddText argument count error in JKK Search UI.
+--   [KR] JKK Search UI에서 DrawList_AddText 인자 개수 오류를 수정합니다.
 --   [EN] Fix startup error when checking JKK MediaBrowser installation.
 --   [KR] JKK MediaBrowser 설치 여부 확인 시 발생하던 시작 오류를 수정합니다.
 --   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
