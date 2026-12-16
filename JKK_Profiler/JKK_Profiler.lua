@@ -1,8 +1,8 @@
 -- @description JKK Profiler
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Add JKK Profiler tracking for JKK Settings, JKK License Activate, JKK Actions (MIDI CC Lane), JKK FFmpeg Setup, and JKK Profiler itself; fix sub-tick timestamp tolerance so JKK Home and switched native/Lua engines report reliably.
+--   [KR] JKK Settings, 라이선스 인증, JKK Actions(MIDI CC Lane), JKK FFmpeg Setup 및 JKK Profiler 자체를 분석 대상에 추가하고, JKK Home 및 네이티브/Lua 엔진 전환 시 안정적으로 측정되도록 개선했습니다.
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua

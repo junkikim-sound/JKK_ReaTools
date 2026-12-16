@@ -1,13 +1,13 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Change JKK_FFmpeg_Setup.lua to [nomain] so it no longer clutters the Action List, and add JKK Profiler support to FFmpeg Setup.
+--   [KR] JKK_FFmpeg_Setup.lua를 [nomain]으로 변경하여 액션 리스트에 노출되지 않도록 정리하고, FFmpeg Setup에 JKK Profiler 측정을 추가했습니다.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
---   [main] JKK_FFmpeg_Setup.lua
+--   [nomain] JKK_FFmpeg_Setup.lua
 --   [nomain] Modules/JKK_Renderer_Video.lua
 --   [nomain] Modules/JKK_FFmpeg_Core.lua
 --   [nomain] Modules/JKK_FFmpeg_Setup_UI.lua

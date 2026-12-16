@@ -1,14 +1,16 @@
 --========================================================
 -- @title JKK_Visualizer
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.9
 -- @changelog
---   [EN] Remove legacy JKK_Visualizer.jsfx from package provides; use unified JKK Monitor.
---   [KR] 구형 JKK_Visualizer.jsfx를 패키지 제공 목록에서 제거하고 통합 JKK Monitor를 사용하도록 정리했습니다.
---   [EN] Speed up LUFS item coverage checks, improve module label contrast, and keep the manual accessible in the dock.
---   [KR] LUFS 자동 리셋의 아이템 범위 조회와 모듈 이름 가독성을 개선하고 도킹 상태에서 매뉴얼을 열 수 있습니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Move the engine switcher out of the Visualizer Editor UI into the context menu ("Change new engine").
+--   [KR] Visualizer Editor UI에서 엔진 전환 체크박스를 제거하고 컨텍스트 메뉴("Change new engine")로 일원화했습니다.
+--   [EN] Remove duplicate "Open manual" item from the Visualizer context menu.
+--   [KR] Visualizer 컨텍스트 메뉴에서 중복되던 "Open manual" 항목을 제거했습니다.
+--   [EN] Prioritize JKK Monitor (Monitoring FX gmem) audio input in the native Visualizer engine so room-correction EQ after JKK Monitor is bypassed while maintaining smooth 60/120 FPS rendering, with automatic fallback to REAPER's hardware output hook.
+--   [KR] 네이티브 Visualizer 엔진이 JKK Monitor(Monitoring FX gmem) 오디오 입력을 최우선으로 수신하도록 수정하여 룸 보정 EQ 등의 영향을 피하면서도 60/120 FPS 부드러운 렌더링을 유지하고, JKK Monitor가 없을 때만 하드웨어 출력 훅으로 자동 폴백하도록 개선했습니다.
+--   [EN] Force-sync theme colors and font scale after opening or switching to the Native C++ engine, and add M/S 3rd-stage narrow-width LUFS label abbreviations.
+--   [KR] 네이티브 C++ 엔진 실행·전환 직후 테마 색상과 폰트 크기를 강제 동기화해 소제목 표시를 구 엔진과 일치시키고, LUFS 초협폭 축약어(M/S) 단계를 추가했습니다.
 -- @provides
 --   [nomain] visualizer_theme.lua
 --   [nomain] visualizer_canvas.lua

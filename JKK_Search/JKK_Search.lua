@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.4
+-- @version 2.0.5
 -- @changelog
+--   [EN] Remove redundant version label from the JKK Search UI.
+--   [KR] JKK Search UI의 불필요한 버전 표시 문구를 제거했습니다.
 --   [EN] Fix DrawList_AddText argument count error in JKK Search UI.
 --   [KR] JKK Search UI에서 DrawList_AddText 인자 개수 오류를 수정합니다.
 --   [EN] Fix startup error when checking JKK MediaBrowser installation.

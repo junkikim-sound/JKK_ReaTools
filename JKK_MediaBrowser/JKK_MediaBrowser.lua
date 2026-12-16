@@ -1,14 +1,8 @@
 -- @description JKK Media Browser
--- @version 2.0.2
+-- @version 2.0.5
 -- @changelog
---   [EN] Guard source replacement across project tabs, show every exact filename match, and correct dependency recovery links.
---   [KR] 프로젝트 탭 변경 시 원본 교체를 멈추고, 이름이 같은 후보를 모두 표시하며, 필수 패키지 복구 링크를 수정합니다.
---   [EN] Check open project takes before cleanup. Move unused files to the trash only and keep unconfirmed entries in Project Bay.
---   [KR] 열린 프로젝트의 테이크를 확인한 뒤 미사용 파일을 휴지통으로 보냅니다. 이동이 확인되지 않은 항목은 Project Bay에 유지합니다.
---   [EN] Index exact filename matches. The first writable catalog open may take longer.
---   [KR] 파일명 일치 검색에 인덱스를 사용합니다. 업데이트 후 처음 DB를 열 때 시간이 더 걸릴 수 있습니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Completely eliminate unclickable vertical gaps between Folder Directory rows so hover and click hitboxes span 100% of every row seamlessly.
+--   [KR] Folder Directory 폴더 행 사이의 클릭 불가 미세 여백을 완전히 제거해 호버·클릭 영역이 행 전체에 빈틈없이 1:1로 일치하도록 수정했습니다.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib
@@ -83,6 +77,7 @@
 --   [main] JKK_MediaBrowser_Quit.lua
 --   [main] JKK_MediaBrowser_Reveal_Source.lua
 --   [nomain] native/audio_batch.lua
+--   [nomain] native/native_ops.lua
 --   [win64 nomain] native/jkk_audio_batch.exe
 --   [nomain] sausage/catalog_sync.lua
 --   [nomain] sausage/grouping.lua
@@ -249,7 +244,7 @@
 --   [nomain] native/unreal_extract.lua
 --   [win64 nomain] native/jkk_unreal_extract.exe
 --   [nomain] assets/icons/Icon_Folder_Unreal.png
---   [main] JKK_Cache_Manager.lua
+--   [nomain] JKK_Cache_Manager.lua
 -- @author Junki Kim
 -- @about
 --   Sound library browser for REAPER. Requires JKK Shared and ReaImGui.

@@ -1,12 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Open the manual and ReaPack from the options menu, and preserve explicit numbering in Renamer Lite.
---   [KR] 옵션에서 매뉴얼과 ReaPack을 열고, 빠른 이름 변경에서 지정한 번호와 자릿수를 적용합니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Add automatic width-based word wrapping to the Project Memo text input.
+--   [KR] Project Memo 텍스트 입력창의 너비에 따른 자동 줄바꿈을 지원합니다.
 -- @provides
 --   [main] Actions/JKK_ReaTools_Split Dyn.lua
 --   [main] Actions/JKK_ReaTools_Split & Takes.lua

@@ -1,13 +1,11 @@
 @description JKK SQLite - database engine for JKK Media Browser
-@version 2.0.1
+@version 2.0.2
 @author Junki Kim
 @changelog
-  [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
-  [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
-  [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
-  [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
-  [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
-  [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
+  [EN] Upgrade native engine to v2.0.0 with multi-format audio decoders (WAV/RF64/BW64/AIFF/FLAC/Media Foundation/AudioToolbox), off-thread variation peak extraction, direct RGBA spectrogram cache/renderer, background library/metadata scanner, and atomic WAV file operations.
+  [EN] Improve SQLite backup step resilience under busy/locked database states.
+  [KR] 네이티브 엔진을 v2.0.0으로 업그레이드하여 다중 포맷 오디오 디코더(WAV/RF64/BW64/AIFF/FLAC/Media Foundation/AudioToolbox), 백그라운드 베리에이션 피크 추출, 직접 RGBA 스펙트로그램 캐시·렌더러, 라이브러리·메타데이터 스캐너 및 원자적 WAV 파일 쓰기를 추가했습니다.
+  [KR] DB 잠금/사용 중 상태에서 SQLite 백업 스텝 안정성을 개선했습니다.
 @about
   # JKK SQLite
 

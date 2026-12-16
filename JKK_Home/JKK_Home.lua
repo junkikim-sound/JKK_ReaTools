@@ -1,9 +1,9 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Improve JKK Profiler compatibility and runtime metric cleanup when launching actions from JKK Home.
+--   [KR] JKK Home 실행 및 종료 시 JKK Profiler가 정확히 분석할 수 있도록 런타임 메트릭 처리를 개선했습니다.
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png

@@ -1,0 +1,6 @@
+// Window icon for the native JKK Capture (title bar / taskbar when undocked).
+// jkk_capture.ico is generated from JKK_Shared/Modules/Icons/JKK_ReaTools/Launcher_GlobalSampler.png
+// (white source tinted light gray so it stays visible on a light title bar).
+#include "../src/jkk_cap_resource.h"
+
+IDI_JKK_CAPTURE ICON "jkk_capture.ico"

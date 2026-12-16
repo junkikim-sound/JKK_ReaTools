@@ -1,12 +1,10 @@
 -- @description JKK Shared
--- @version 2.0.5
+-- @version 2.0.9
 -- @changelog
---   [EN] Fix EEL2 syntax error (1e-24 literal) in jkk_monitor.jsfx that prevented Capture and Visualizer from running.
---   [KR] jkk_monitor.jsfx의 EEL2 문법 오류(1e-24 표기)를 수정해 Capture와 Visualizer가 정상 동작하도록 복구했습니다.
---   [EN] Increase update index download limit to 16MB and isolate Visualizer ownership in JKK Monitor.
---   [KR] 업데이트 인덱스 크기 제한을 16MB로 상향하고, JKK Monitor에서 Visualizer 소유권을 Capture와 분리했습니다.
---   [EN] Update (?) manual links to match the revamped GitHub Pages manual sections.
---   [KR] 전면 개편된 GitHub Pages 매뉴얼 구조에 맞춰 각 창 ? 버튼의 매뉴얼 링크를 업데이트했습니다.
+--   [EN] Immediately reload theme config when a revision change is detected during polling instead of waiting for the 0.1s throttle.
+--   [KR] 테마 설정 폴링 시 revision 변경이 감지되면 0.1초 스로틀을 기다리지 않고 즉시 다시 불러오도록 개선했습니다.
+--   [EN] Add one-click main/staging channel switcher in JKK License window for staging-authorized keys (auto-updates ReaPack URL and syncs bundle), and replace the post-activation button with Done/Re-sync to avoid confusion.
+--   [KR] 스테이징 권한 키에 대해 JKK License 창에서 정식(main)↔테스트(staging) 채널을 원클릭 전환(ReaPack 주소 변경 + 번들 자동 동기화)할 수 있도록 추가하고, 인증·설치 완료 후 혼동을 주던 '인증하기' 버튼을 '완료' / '재인증 · 동기화'로 개선했습니다.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Loopmaker
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.3
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Fix an issue where newly created loop/sequence items inherited the original source item's GUID and were muted instead of the original source item.
+--   [KR] 루프/시퀀스 생성 시 새 아이템이 원본 아이템의 GUID를 그대로 복제해 원본 대신 새 루프 아이템 일부가 뮤트되던 문제를 수정했습니다.
 -- @about
 --   Install JKK Shared alongside this package.
 --   Requires ReaImGui 0.10 or newer.

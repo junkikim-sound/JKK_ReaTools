@@ -240,6 +240,15 @@ vis_owner ? (
         hop_cnt = 0;
         last_sr = srate;
     );
+    // Dynamic FFT cadence requested by high-FPS native visualizer (gmem[390004], ms).
+    // 0/unset keeps 20 ms (~50 Hz); 60 FPS requests 12 ms (~83 Hz); 120 FPS requests 8 ms (~125 Hz).
+    req_vis_ms = gmem[390004];
+    target_vis_ms = (req_vis_ms >= 6) ? min(40, req_vis_ms) : 20;
+    target_vis_ms != update_interval_ms ? (
+        update_interval_ms = target_vis_ms;
+        hop_size = max(256, min((update_interval_ms * srate / 1000)|0, fft_size));
+        hop_cnt = min(hop_cnt, hop_size);
+    );
     gmem[390000]=1;
     gmem[390001]+=1;
     // Visualizer client heartbeat gate: JKK_Visualizer echoes gmem[390001] into gmem[390002].
