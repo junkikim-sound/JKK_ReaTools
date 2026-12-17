@@ -1,5 +1,82 @@
 # JKK ReaTools 변경 기록
 
+## 2.0.18 · 2026-12-17
+- **JKK Shared (`2.0.13`)**:
+  - `JKK_License_Activate.lua`와 `JKK_UpdateNotice.lua`에서 구형 `/api/bundle` ZIP 직접 다운로드 절차를 제거했습니다.
+  - 라이선스 인증 완료, 채널 전환, 업데이트 알림 클릭 시 모두 ReaPack 저장소 자동 등록·동기화 후 `ReaPack → Browse packages (JKK_ReaTools)`로 바로 연결되도록 완전히 일원화했습니다.
+
+## 2.0.17 · 2026-12-17
+- **JKK Media Browser (`2.0.13`)**:
+  - **`@` 폴더 검색 강화** (`ui/panels/left/folder_search_aliases.lua`): 기존 단일 연속 문자열 매칭에서 다중 키워드 AND 검색(예: `@Boom Euro` → `Boom Library - Europian`), 상위/하위 경로 조합 검색(예: `@sfx hit` → `SFX/Combat/HIT`), 단어 경계·순서·현재 폴더명 우선 점수 정렬, 1글자 오타 보정(`@Boom European` ↔ `Europian`), 이니셜/축약 퍼지 검색까지 지원하도록 업그레이드했습니다.
+  - `Database Source` 데이터베이스 선택 콤보박스(`##current_database_select`)에 `ScrollbarSize = 0`과 `ImGui_ComboFlags_HeightLargest`를 함께 적용해 세로 스크롤바를 완전히 제거했습니다.
+  - `Settings > General`의 `Close browser after Send to REAPER` 바로 위에 **Destructive edit** (`파괴 편집`) 체크박스와 줄바꿈 정리된 영문/한국어 툴팁을 배치했습니다.
+    - **꺼짐 (기본값, 비파괴 편집)**: `Pitch`, `Rate`, `Reverse`, 영역 선택, 리전 선택 드래그 시 `Send to REAPER`와 동일하게 REAPER Arrange에 직접 드래그해 앞뒤 원본 구간과 비파괴 속성을 그대로 유지합니다(REAPER Arrange 전용).
+    - **켜짐 (파괴 편집)**: 선택 구간 및 `Pitch`/`Rate`/`Reverse`를 24-bit WAV로 렌더링해 Windows 네이티브 파일 드래그로 넘기므로 REAPER, 서드파티 플러그인, Windows 탐색기 어디든 드롭할 수 있습니다.
+
+## 2.0.16 · 2026-12-17
+- **JKK Media Browser (`2.0.11`)**:
+  - `Pitch`, `Rate`, `Reverse`, 구간 선택, `Region` 및 미저장 프로젝트 언리얼 드래그 시 Windows 네이티브 파일 드래그가 실패하던 원인(`storage/paths.lua`의 `drag_exports`/`unreal_exports` 화이트리스트 누락, 내보내기 경로 폴백, 베이킹 전 `UpdateItemInProject` 호출)을 완전히 수정했습니다.
+  - 검색 결과 우클릭(`Selected files` / `Displayed results`)에 선택한 파일의 메타데이터만 다시 읽는 `Rescan metadata`를 복구했습니다.
+  - `Create Database` 팝업에서 `DB Name` 상단 여백과 `Create`/`Cancel` 하단 여백을 동일하게 맞추고, `DB Name` 라벨과 텍스트 입력창을 세로 중앙 정렬했습니다.
+  - 고속 네이티브 스펙트로그램 도입에 따라 불필요해진 `.jkksp` 캐시 빌드 메뉴 및 체크박스를 Folder Directory·Edit & Rescan·Search Results 우클릭 전반에서 제거했습니다(`.reapeaks` 유지).
+  - 우클릭 메뉴의 `Analyze missing and new` / `Analyze all` 라벨을 `Analyze sound character missing and new` / `Analyze sound character all`로 명확히 변경했습니다.
+- **JKK Renderer (`2.0.7`)**:
+  - 렌더 미리보기 파일 목록에서 파일명·샘플레이트·채널 열 사이에 가로 여백(`CellPadding`)을 추가해 긴 파일명에서도 가독성이 깨지지 않도록 개선했습니다.
+- **JKK Shared (`2.0.12`) & Cloudflare Worker (`worker/worker.js`)**:
+  - 개인 인증 키와 GitHub 원본 주소가 노출되지 않는 공용 정식 ReaPack 채널(`https://jkk-reatools-gate.junkikim-sound.workers.dev/index.xml`, 커스텀 도메인 자동 대응)을 추가하고 `JKK_License.lua`의 기본 저장소 주소를 전환했습니다.
+
+## 2.0.15 · 2026-12-17
+- **JKK Media Browser (`2.0.10`)**:
+  - 재생 중 `Rate` 변경 시 SWS `D_POSITION`을 `source_pos / new_rate`로 즉시 재동기화해 재생바 위치와 실제 오디오 타이밍이 어긋나던 문제를 수정했습니다.
+  - 언리얼 에셋의 REAPER 전송 및 드래그 복구: 미저장 REAPER 프로젝트에서도 안전 폴더로 내보내 삽입되도록 개선하고, 아직 미리듣지 않은 언리얼 항목을 드래그할 때도 자동 추출 후 전송되도록 수정했습니다.
+  - Windows 네이티브 파일 드래그 통합: `Pitch`, `Rate`, `Reverse`, 구간 선택, `Region`, `Unreal` 에셋 드래그 시에도 자체 네모칸 대신 24-bit WAV로 즉시 베이킹해 윈도우 네이티브 파일 드래그(`JKK_StartFileDrag`)로 REAPER·플러그인·탐색기에 바로 넣을 수 있도록 업그레이드했습니다.
+- **JKK ReaTools (`2.0.4`)**:
+  - 런처 버튼 툴팁에서 `(running: click to close)` 문구를 제거해 스크립트 이름만 깔끔하게 표시합니다.
+- **JKK Renderer (`2.0.6`)**:
+  - FFmpeg 온라인 자동 설치 수정: PowerShell 호출에 `-ExecutionPolicy Bypass`를 추가하고, Windows PowerShell 5.1(`.NET Framework`)의 TLS 1.2/1.3 활성화·`User-Agent`·기본 프록시 자격증명·`github-releases.githubusercontent.com` 리다이렉트 허용을 적용해 일반 Windows PC에서도 온라인 설치가 정상 동작하도록 수정했습니다.
+- **ReaPack 익스텐션 표시 이름 통일 (동기화 시 이전 이름 자동 대체)**:
+  - `JKK Media Browser (File drag Engine for Windows)` (`2.0.2`)
+  - `JKK Shared (Backend Engine)` (`2.0.5`)
+  - `JKK Visualizer (Engine)` (`1.0.8`)
+  - `JKK Capture (Engine)` (`1.0.8`)
+
+## 2.0.14 · 2026-12-17
+- **JKK Shared (`2.0.11`)**:
+  - `JKK Settings`의 `Open JKK Startup` 버튼에 영어/한국어 안내 툴팁 추가 (REAPER 시작 시 업데이트 알림 창 자동 실행을 위한 SWS Global Startup Action 등록 안내).
+  - `JKK License` 업데이트 일원화: `최신 업데이트` 원클릭 적용 시 업데이트 알림 캐시(`bundle_rev`)를 즉시 갱신해 열린 도구들의 빨간 점(Red dot)이 ReaPack `Browse packages` 없이 바로 사라지도록 개선하고, 시작 업데이트 알림 창도 라이선스 인증 상태에서는 `지금 업데이트` 단일 버튼으로 통합 (네이티브 `.ext` 업데이트 시에만 `ReaPack (.ext)` 보조 버튼 표시).
+- **JKK SQLite (`2.0.4`)**:
+  - 언리얼 `.uasset` SoundWave 멀티스레드 C++ 스캐너(`JKK_Scan_Start` mode 6)와 JKK Search용 다중 루트 고속 확장자/번들 스캐너(`mode 7`) 추가.
+  - C++ 메타데이터(`mode 2`) 및 오디오 워커 스레드 상한을 16개로, 오디오 배치 상한을 256 → 512로 확장.
+- **JKK Media Browser (`2.0.9`)**:
+  - 검색 결과 메타데이터 일괄 리스캔(*Rescan current results*)을 C++ 멀티스레드 배치 스캔(256개/배치, 미지원 포맷은 REAPER `PCM_Source`로 자동 폴백)으로 전환.
+  - Sound Character 분석 배치를 384개(구버전 DLL에서는 256개로 자동 조정), 워커 수를 12개로 확장.
+  - 언리얼 게임 프로젝트 카탈로그 스캔을 C++ 멀티스레드 Mode 6 스캐너(구버전 Lua 자동 폴백 포함)로 가속.
+- **JKK Search (`2.0.9`)**:
+  - 퀵 리스캔 및 인덱스 재구축 시 Windows 플러그인 폴더, FX Chain, Track Template 스캔을 C++ Mode 7 백그라운드 스캐너(구버전 Lua 자동 폴백 포함)로 가속.
+
+## 2.0.13 · 2026-12-17
+- **JKK Media Browser (`2.0.8`)**:
+  - Folder Directory 행 간 1~2px 중첩 영역 제거 (빈틈 0px · 중첩 0px 반열린 구간 판정).
+  - `Current Project`, `Unreal Game Project`, `Database Folder` 루트 아이콘과 텍스트 세로 중앙 정렬 통일.
+  - 상단 툴바 `Same Folder` 버튼 및 우클릭 메뉴에서 언리얼 에셋 선택 시 미리듣기 캐시 폴더가 아닌 언리얼 폴더 계층으로 탐색 및 트리 자동 펼침.
+  - `HISTORY`에서 언리얼 에셋이 `audio.wav` 대신 실제 언리얼 에셋 이름으로 기록되도록 수정하고, Current Project 항목은 `(Project)`, Unreal Game Project 항목은 `(Unreal)` 접두어 표시 및 클릭 이동 지원.
+- **JKK Search (`2.0.8`)**:
+  - 포커스 아웃 시 창 닫기 옵션 활성화 상태에서 Refresh 시 창이 닫히지 않도록 보호하고, 플러그인 재스캔 완료 후 JKK Search로 포커스 자동 복귀.
+- **JKK Shared (`2.0.10`)**:
+  - `JKK Startup`의 `Open on startup` 콤보박스 내 스크롤바 제거.
+
+## 2.0.12 · 2026-12-17 (C++ 공통 헤더 리팩터링 및 네이티브 OS 폴더 열기)
+
+ReaPack의 **Synchronize packages**에서 변경된 패키지(JKK Media Browser `2.0.7`, JKK Search `2.0.7`, JKK Renderer `2.0.5`, JKK SQLite `2.0.3`, JKK Capture Native Engine `1.0.7`, JKK Visualizer Native Engine `1.0.7`)를 업데이트한 뒤 REAPER를 다시 시작하세요.
+
+- **공통 C++ 헤더 (`Extensions/common/`) · JKK Capture Native Engine (`1.0.7`) · JKK Visualizer Native Engine (`1.0.7`)**: Windows·macOS에 중복 구현되어 있던 멀티모니터 가시성 검사, 창 좌표 파싱·포맷, 언독 화면 이탈 복구 유틸리티를 `Extensions/common/` 공통 헤더로 통합해 유지보수 일관성을 높였습니다.
+- **JKK Media Browser (`2.0.7`)**:
+  - C++ 네이티브 `spec_id` 캐시·워커 경로에서 스펙트로그램이 표시되지 않던 버그를 수정했습니다.
+  - Folder Directory 행 간 남아 있던 미세 클릭 불가 여백을 완전히 제거했습니다.
+  - Unreal(및 Current Project) 검색 탭으로 전환할 때 기존 선택 항목이 자동 재생(Auto-Play)되지 않도록 수정했습니다.
+- **JKK Search (`2.0.7`)**: `Refresh` 실행 시 `js_ReaScriptAPI`를 통해 REAPER FX Browser의 네이티브 F5(새 플러그인 스캔)를 직접 실행해, 새로 설치된 플러그인이 REAPER 재시작 없이 즉시 추가되도록 개선했습니다.
+- **JKK SQLite (`2.0.3`) · JKK Renderer (`2.0.5`)**: 통합 네이티브 백엔드(`reaper_jkk_sqlite`)에 `JKK_OS_OpenFolder` API를 추가해, Windows에서는 COM(`IShellWindows` + `ShellExecuteW`)으로 이미 열린 탐색기 창을 즉시 포커스하거나 열고 macOS에서는 `posix_spawn`으로 Finder를 엽니다. `JKK Renderer`는 이를 최우선으로 호출하며, 구버전 확장 환경에서는 기존 PowerShell UTF-16LE Base64 폴백으로 안전하게 동작합니다.
+
 ## 2.0.11 · 2026-12-17 (네이티브 확장 Windows 빌드 수정)
 
 ReaPack의 **Synchronize packages**에서 변경된 패키지(JKK Capture Native Engine `1.0.6`, JKK Visualizer Native Engine `1.0.6`)를 업데이트한 뒤 REAPER를 다시 시작하세요.
