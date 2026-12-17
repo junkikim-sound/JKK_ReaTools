@@ -1,7 +1,11 @@
 @description JKK Capture Native Engine (60/120 FPS)
 @author Junki Kim
-@version 1.0.4
+@version 1.0.6
 @changelog
+  [EN] Fix Windows MSVC compile error in IsRectVisibleOnScreen call during undock off-screen guard.
+  [KR] Windows 언독 화면 이탈 복구 코드의 IsRectVisibleOnScreen 호출 인자 컴파일 오류를 수정했습니다.
+  [EN] Hide the redundant "JKK: Toggle Native Capture (60FPS)" action from the REAPER Action List and reinforce REAPER-initiated undock off-screen recovery on Windows and macOS.
+  [KR] REAPER 액션 리스트에서 불필요한 "JKK: Toggle Native Capture (60FPS)" 액션을 숨기고, REAPER 도커에서 직접 언독할 때 화면 밖으로 사라지는 문제를 Windows·macOS 모두에서 방지하도록 보강했습니다.
   [EN] Reorganize the native context menu and rename the engine toggle item to "Change new engine" for consistency with JKK Visualizer.
   [KR] 네이티브 컨텍스트 메뉴 구성을 정리하고 엔진 전환 항목 이름을 JKK Visualizer와 일관되게 "Change new engine"으로 통일했습니다.
   [EN] Keep selection drag/export length intact by exporting unscanned regions as silence, and maintain smooth 60/120 FPS cursor particle emission between audio buffer arrivals.

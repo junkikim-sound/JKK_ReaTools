@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.5
+-- @version 2.0.6
 -- @changelog
+--   [EN] Make the Refresh button perform a full quick rescan across all indexed sources.
+--   [KR] Refresh 버튼이 전체 인덱스를 대상으로 완전한 퀵 리스캔을 수행하도록 개선했습니다.
 --   [EN] Remove redundant version label from the JKK Search UI.
 --   [KR] JKK Search UI의 불필요한 버전 표시 문구를 제거했습니다.
 --   [EN] Fix DrawList_AddText argument count error in JKK Search UI.

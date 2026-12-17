@@ -1,7 +1,11 @@
 @description JKK Visualizer Native Engine - 60/120 FPS renderer for JKK Visualizer
-@version 1.0.4
+@version 1.0.6
 @author Junki Kim
 @changelog
+  [EN] Fix Windows MSVC compile error in IsRectVisibleOnScreen call during undock off-screen guard.
+  [KR] Windows 언독 화면 이탈 복구 코드의 IsRectVisibleOnScreen 호출 인자 컴파일 오류를 수정했습니다.
+  [EN] Hide the redundant "JKK: Toggle Native Visualizer (60FPS)" action from the REAPER Action List and reinforce REAPER-initiated undock off-screen recovery on Windows and macOS.
+  [KR] REAPER 액션 리스트에서 불필요한 "JKK: Toggle Native Visualizer (60FPS)" 액션을 숨기고, REAPER 도커에서 직접 언독할 때 화면 밖으로 사라지는 문제를 Windows·macOS 모두에서 방지하도록 보강했습니다.
   [EN] Reorganize the native context menu order (Editor, Vertical layout, Add JKK Monitor, Modules, Symbiote Style, LUFS Reset, Target FPS, Dock/Undock, Open manual) and add "Change new engine" toggle directly in the menu.
   [KR] 네이티브 컨텍스트 메뉴 순서를 정리하고 메뉴 내에서 바로 구/신 엔진을 전환할 수 있는 "Change new engine" 항목을 추가했습니다.
   [EN] Prioritize JKK Monitor gmem audio input via JKK_Visualizer_PushMonitorAudio so post-Monitor FX (e.g. room-correction EQ) are bypassed while pacing monitor bursts smoothly at 60/120 FPS, with automatic fallback to REAPER's hardware output hook.
@@ -18,7 +22,7 @@
   - macOS Universal (Intel + Apple Silicon): Retina-aware CoreGraphics + CVDisplayLink VSync pacing.
   - Supports REAPER Docker attachment, all 6 visualizer modules (LUFS, Gonio, Symbiote + Living Fluid, Scope, Spectrum, Spectrogram), drag resize/reorder, and full Visualizer Editor theme sync.
 
-  Adds the `JKK_Visualizer_*` ReaScript functions and the `JKK: Toggle Native Visualizer (60FPS)` action.
+  Adds the `JKK_Visualizer_*` ReaScript functions (launched automatically via `JKK_Visualizer.lua`).
   Restart REAPER after installing or updating.
   Without it JKK Visualizer falls back automatically to its 30 FPS ReaImGui renderer.
 @provides

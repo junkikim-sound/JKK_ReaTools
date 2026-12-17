@@ -1,5 +1,25 @@
 # JKK ReaTools 변경 기록
 
+## 2.0.11 · 2026-12-17 (네이티브 확장 Windows 빌드 수정)
+
+ReaPack의 **Synchronize packages**에서 변경된 패키지(JKK Capture Native Engine `1.0.6`, JKK Visualizer Native Engine `1.0.6`)를 업데이트한 뒤 REAPER를 다시 시작하세요.
+
+- **JKK Capture Native Engine (`1.0.6`) · JKK Visualizer Native Engine (`1.0.6`)**: Windows 언독 화면 이탈 복구 가드의 `IsRectVisibleOnScreen` 호출 인자 컴파일 오류를 수정했습니다.
+
+## 2.0.10 · 2026-12-17 (Media Browser · Search · Renderer · 네이티브 확장 안정화)
+
+ReaPack의 **Synchronize packages**에서 변경된 패키지(JKK Media Browser `2.0.6`, JKK Search `2.0.6`, JKK Renderer `2.0.4`, JKK Capture Native Engine `1.0.5`, JKK Visualizer Native Engine `1.0.5`)를 업데이트한 뒤 REAPER를 다시 시작하세요.
+
+- **JKK Media Browser (`2.0.6`)**:
+  - 스펙트로그램 확대 시 매번 다시 그리지 않고 전체 이미지를 UV 크롭으로 확대해 반응 속도를 개선했습니다.
+  - Folder Directory 행 간 미세 공백(Unreal 루트 포함)을 제거하고, 우클릭 컨텍스트 메뉴 및 Sound Character 서브메뉴의 행 높이·스크롤바·ImGui 크기 제약 누수 문제를 정리했습니다.
+  - Unreal Game Project 항목의 `Same Folder`, 하단 경로(Breadcrumb), `Show in Explorer / Open Containing Folder`가 캐시 경로 대신 실제 에셋 경로를 따르도록 수정했습니다.
+  - `Send to REAPER` 좌측 콤보박스 스크롤바를 숨기고, Media Browser 탭으로 전환할 때 의도치 않은 자동 미리듣기가 실행되지 않도록 수정했습니다.
+  - `Unreal Game Project`와 `Current Project`에서는 Sound Character 분석을 비활성화하되, `Current Project`의 `.reapeaks`/`.jkksp` 재구축 기능은 유지했습니다.
+- **JKK Search (`2.0.6`)**: `Refresh` 버튼이 전체 인덱스 대상을 대상으로 완전한 퀵 리스캔을 수행하도록 개선했습니다.
+- **JKK Renderer (`2.0.4`)**: 렌더링 완료 후 폴더 열기 시 PowerShell UTF-16LE Base64 인코딩 명령과 와일드카드(`$project` 등) 경로 안전 해석을 적용해, 한글 경로·한글 윈도우 계정·와일드카드 설정에서도 `문서(Documents)` 폴더로 잘못 열리지 않고 실제 렌더 폴더가 열리도록 수정했습니다.
+- **JKK Capture Native Engine (`1.0.5`) · JKK Visualizer Native Engine (`1.0.5`)**: REAPER 액션 리스트에서 중복 노출되던 네이티브 토글 액션 2개를 숨기고, REAPER 도커에서 직접 언독할 때 창이 화면 밖으로 사라지면 현재 모니터 중앙으로 복구되도록 Windows·macOS 모두 보강했습니다.
+
 ## 2.0.9 · 2026-12-16 (JKK Capture · Visualizer 컨텍스트 메뉴 및 엔진 전환 통일)
 
 ReaPack의 **Synchronize packages**에서 변경된 패키지(JKK Capture `2.0.7`, JKK Capture Native Engine `1.0.4`, JKK Visualizer `2.0.9`, JKK Visualizer Native Engine `1.0.4`)를 업데이트한 뒤 REAPER를 다시 시작하세요.

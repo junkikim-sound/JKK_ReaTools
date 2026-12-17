@@ -1,8 +1,10 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.4
 -- @changelog
+--   [EN] Fix Open Folder after rendering falling back to Documents on Korean/Unicode paths or wildcard directories by encoding PowerShell commands in UTF-16LE Base64 and resolving $project/wildcard folders safely.
+--   [KR] 렌더링 완료 후 한글/유니코드 경로 및 와일드카드 경로에서 문서(Documents) 폴더가 열리던 문제를 수정했습니다(PowerShell UTF-16LE Base64 인코딩 명령 적용 및 와일드카드 폴더 안전 해석).
 --   [EN] Change JKK_FFmpeg_Setup.lua to [nomain] so it no longer clutters the Action List, and add JKK Profiler support to FFmpeg Setup.
 --   [KR] JKK_FFmpeg_Setup.lua를 [nomain]으로 변경하여 액션 리스트에 노출되지 않도록 정리하고, FFmpeg Setup에 JKK Profiler 측정을 추가했습니다.
 -- @provides
