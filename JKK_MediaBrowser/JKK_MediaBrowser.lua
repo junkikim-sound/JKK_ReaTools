@@ -1,8 +1,8 @@
 -- @description JKK Media Browser
--- @version 2.0.17
+-- @version 2.0.19
 -- @changelog
---   [EN] Replace independent random sampling with a Fisher-Yates shuffle bag (no repeats until every visible result plays once, unbiased wrap-around, and explicit RNG seeding).
---   [KR] 랜덤 재생(R/주사위 버튼)을 단순 복원 추출에서 Fisher-Yates 셔플 백 방식으로 변경했습니다(현재 결과 한 바퀴를 다 돌기 전까지 중복 없음, 바퀴 전환 시 다음 행 편향 제거, 명시적 난수 시딩 적용).
+--   [EN] Allow dragging the maximized header to immediately restore JKK Media Browser to windowed mode under the cursor.
+--   [KR] 최대화 상태에서 헤더를 잡고 드래그하면 즉시 창 모드로 전환되며 커서를 따라 이동하도록 개선했습니다.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.11
+-- @version 2.0.14
 -- @changelog
---   [EN] Accelerated plugin directory, FX Chain, and Track Template scanning during Quick Rescan / index rebuild using the new C++ background scanner (JKK_Scan_Start mode 7) with automatic Lua fallback.
---   [KR] 퀵 리스캔 및 인덱스 재구축 시 플러그인 폴더·FX Chain·Track Template 파일 탐색을 신규 C++ 백그라운드 스캐너(mode 7, 구버전 자동 폴백 포함)로 가속했습니다.
+--   [EN] Add header right-click Dock/Undock window support for JKK Search, hide the custom header when docked, and keep the docked window open after running items or losing focus.
+--   [KR] JKK Search 헤더 우클릭 Dock window / Undock window를 추가하고, 도킹 시 헤더 숨김 및 항목 실행·포커스 이탈 시 창이 닫히지 않도록 개선했습니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

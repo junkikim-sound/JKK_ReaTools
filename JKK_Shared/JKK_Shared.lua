@@ -1,8 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.18
+-- @version 2.0.22
 -- @changelog
---   [EN] Switch JKK License buttons from highlight to confirm color, normalize the JKK_License_Activate.lua registration path to stop duplicate Action List entries, and update JKK Updates to use English-only button labels, remove the Update button tooltip, tighten bottom padding, and disable window resizing.
---   [KR] JKK License 버튼 색상을 highlight에서 confirm 색상으로 변경하고, JKK_License_Activate.lua 등록 경로를 정규화해 중복 액션 생성을 방지했으며, JKK Updates 버튼 영문 통일·툴팁 제거·하단 여백 축소·창 크기 고정(NoResize)을 적용했습니다.
+--   [EN] Remove Dear ImGui "Hold SHIFT to dock" tooltip on floating windows by disabling DockingWithShift and dynamically applying NoDocking unless programmatic Dock/Undock is active.
+--   [KR] 플로팅 창 드래그 시 뜨던 "Hold SHIFT to dock" 툴팁을 완전히 제거하고, 우클릭 도킹·도킹 해제는 그대로 유지하도록 개선했습니다.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

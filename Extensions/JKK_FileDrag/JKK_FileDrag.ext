@@ -1,8 +1,8 @@
 @description JKK Media Browser (File drag Engine for Windows)
-@version 2.0.3
+@version 2.0.4
 @changelog
-  [EN] Rename ReaPack package display title to 'JKK Media Browser (File drag Engine for Windows)' (automatically replaces the previous entry in-place on synchronize).
-  [KR] ReaPack 표시 이름을 'JKK Media Browser (File drag Engine for Windows)'로 변경했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
+  [EN] Rebuild and publish verified Windows x64 binary via CI.
+  [KR] CI에서 검증된 최신 Windows x64 바이너리를 재빌드해 반영했습니다.
 @author Junki Kim
 @about
   # JKK FileDrag

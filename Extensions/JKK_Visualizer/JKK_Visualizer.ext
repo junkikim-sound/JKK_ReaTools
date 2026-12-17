@@ -1,9 +1,9 @@
 @description JKK Visualizer (Engine)
-@version 1.0.9
+@version 1.0.11
 @author Junki Kim
 @changelog
-  [EN] Rename ReaPack package display title to 'JKK Visualizer (Engine)' (automatically replaces the previous entry in-place on synchronize).
-  [KR] ReaPack 표시 이름을 'JKK Visualizer (Engine)'로 변경했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
+  [EN] Optimize native Direct2D/CoreGraphics rendering: lazy BeginDraw/EndDraw on idle frames, brush/context color caching, MeasureText metrics cache, and static DPI lookup.
+  [KR] 네이티브 Direct2D/CoreGraphics 렌더링 파이프라인을 최적화했습니다(유휴 프레임 GPU Present 생략, 브러시·색상 상태 캐싱, 텍스트 측정 캐시, DPI 조회 캐싱).
 @about
   # JKK Visualizer Native Engine
 

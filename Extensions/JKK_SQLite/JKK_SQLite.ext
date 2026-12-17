@@ -1,9 +1,9 @@
 @description JKK Shared (Backend Engine)
-@version 2.0.6
+@version 2.0.8
 @author Junki Kim
 @changelog
-  [EN] Rename ReaPack package display title to 'JKK Shared (Backend Engine)' so searching 'JKK Shared' shows both the shared script package and its native backend engine together (automatically replaces the previous entry in-place).
-  [KR] ReaPack 표시 이름을 'JKK Shared (Backend Engine)'로 변경해 'JKK Shared' 검색 시 필수 백엔드 엔진이 함께 노출되도록 정리했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
+  [EN] Rebuild and publish verified Windows x64 + macOS Universal binaries (v2.0.4) with automatic SQLite PRAGMA tuning, output buffer reservation, NULL db handle guards, and POSIX waitpid cleanup.
+  [KR] 자동 SQLite PRAGMA 튜닝, 버퍼 사전 예약, NULL db 방어, POSIX waitpid 정리 로직이 포함된 v2.0.4 Windows x64 + macOS Universal 바이너리를 재빌드해 반영했습니다.
 @about
   # JKK SQLite
 
