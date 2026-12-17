@@ -1,18 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.6
+-- @version 2.0.11
 -- @changelog
---   [EN] Make the Refresh button perform a full quick rescan across all indexed sources.
---   [KR] Refresh 버튼이 전체 인덱스를 대상으로 완전한 퀵 리스캔을 수행하도록 개선했습니다.
---   [EN] Remove redundant version label from the JKK Search UI.
---   [KR] JKK Search UI의 불필요한 버전 표시 문구를 제거했습니다.
---   [EN] Fix DrawList_AddText argument count error in JKK Search UI.
---   [KR] JKK Search UI에서 DrawList_AddText 인자 개수 오류를 수정합니다.
---   [EN] Fix startup error when checking JKK MediaBrowser installation.
---   [KR] JKK MediaBrowser 설치 여부 확인 시 발생하던 시작 오류를 수정합니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Accelerated plugin directory, FX Chain, and Track Template scanning during Quick Rescan / index rebuild using the new C++ background scanner (JKK_Scan_Start mode 7) with automatic Lua fallback.
+--   [KR] 퀵 리스캔 및 인덱스 재구축 시 플러그인 폴더·FX Chain·Track Template 파일 탐색을 신규 C++ 백그라운드 스캐너(mode 7, 구버전 자동 폴백 포함)로 가속했습니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

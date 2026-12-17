@@ -1,12 +1,8 @@
-@description JKK FileDrag - native file drag for JKK Media Browser (Windows)
-@version 2.0.1
+@description JKK Media Browser (File drag Engine for Windows)
+@version 2.0.3
 @changelog
-  [EN] Suite-wide performance optimizations across UI rendering, selection polling, search, and audio/DSP loops.
-  [EN] Resolved critical stability issues across JKK Monitor/Capture/Visualizer gmem sync, Renderer, Search, Renamer, and ReaTools.
-  [EN] Updated Windows x64 and macOS Universal native extensions and hardened license/update workflows.
-  [KR] UI 렌더링·선택 감지·검색·오디오/DSP 루프 전반의 성능 최적화 및 병목 해소.
-  [KR] JKK Monitor/Capture/Visualizer gmem 동기화, Renderer, Search, Renamer, ReaTools 핵심 버그 및 안정성 개선.
-  [KR] Windows x64 / macOS Universal 네이티브 확장 바이너리 갱신 및 라이선스·업데이트 흐름 안정화.
+  [EN] Rename ReaPack package display title to 'JKK Media Browser (File drag Engine for Windows)' (automatically replaces the previous entry in-place on synchronize).
+  [KR] ReaPack 표시 이름을 'JKK Media Browser (File drag Engine for Windows)'로 변경했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
 @author Junki Kim
 @about
   # JKK FileDrag

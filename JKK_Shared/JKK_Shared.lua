@@ -1,18 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.13
+-- @version 2.0.18
 -- @changelog
---   [EN] Remove the legacy /api/bundle ZIP download step from JKK_License_Activate and JKK_UpdateNotice so license activation, channel switching, and all updates are unified cleanly through ReaPack Browse packages.
---   [KR] JKK_License_Activate와 JKK_UpdateNotice에서 구형 /api/bundle ZIP 다운로드 절차를 제거하고, 라이선스 인증·채널 전환·모든 업데이트를 ReaPack Browse packages로 완전히 일원화했습니다.
---   [EN] Switch default ReaPack repository URL for licensed users to the key-free public Worker release endpoint (https://jkk-reatools-gate.junkikim-sound.workers.dev/index.xml) so Browse Packages updates stay seamless without exposing GitHub raw URLs or personal keys.
---   [KR] 라이선스 유저의 기본 ReaPack 저장소 주소를 개인 키와 GitHub 원본 주소가 노출되지 않는 공용 Worker 정식 채널(https://jkk-reatools-gate.junkikim-sound.workers.dev/index.xml)로 전환했습니다.
---   [EN] Add bilingual (EN/KR) tooltip to the 'Open JKK Startup' button in JKK Settings, and unify the JKK License update flow so script updates clear update notices immediately without needing ReaPack Browse packages.
---   [KR] JKK Settings의 'Open JKK Startup' 버튼에 영/한 안내 툴팁을 추가하고, JKK License 업데이트 흐름을 일원화하여 ReaPack Browse packages 없이도 최신 스크립트 적용 및 업데이트 알림(빨간 점) 즉시 해제가 이루어지도록 개선했습니다.
---   [EN] Remove the scrollbar inside the 'Open on startup' combo box in JKK Startup.
---   [KR] JKK Startup의 'Open on startup' 콤보박스 팝업 내 스크롤바를 제거했습니다.
---   [EN] Immediately reload theme config when a revision change is detected during polling instead of waiting for the 0.1s throttle.
---   [KR] 테마 설정 폴링 시 revision 변경이 감지되면 0.1초 스로틀을 기다리지 않고 즉시 다시 불러오도록 개선했습니다.
---   [EN] Add one-click main/staging channel switcher in JKK License window for staging-authorized keys (auto-updates ReaPack URL and syncs bundle), and replace the post-activation button with Done/Re-sync to avoid confusion.
---   [KR] 스테이징 권한 키에 대해 JKK License 창에서 정식(main)↔테스트(staging) 채널을 원클릭 전환(ReaPack 주소 변경 + 번들 자동 동기화)할 수 있도록 추가하고, 인증·설치 완료 후 혼동을 주던 '인증하기' 버튼을 '완료' / '재인증 · 동기화'로 개선했습니다.
+--   [EN] Switch JKK License buttons from highlight to confirm color, normalize the JKK_License_Activate.lua registration path to stop duplicate Action List entries, and update JKK Updates to use English-only button labels, remove the Update button tooltip, tighten bottom padding, and disable window resizing.
+--   [KR] JKK License 버튼 색상을 highlight에서 confirm 색상으로 변경하고, JKK_License_Activate.lua 등록 경로를 정규화해 중복 액션 생성을 방지했으며, JKK Updates 버튼 영문 통일·툴팁 제거·하단 여백 축소·창 크기 고정(NoResize)을 적용했습니다.
 -- @provides
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua

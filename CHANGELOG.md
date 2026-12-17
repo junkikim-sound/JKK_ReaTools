@@ -1,5 +1,42 @@
 # JKK ReaTools 변경 기록
 
+## 2.0.24 - 2026-12-17
+- **JKK Media Browser (`2.0.17`) · 랜덤 재생 셔플 백 개선**: `ui/panels/center/result_random.lua`를 복원 추출(`math.random`)에서 **Fisher-Yates 셔플 백** 방식으로 교체해 현재 검색 결과를 한 바퀴 다 돌기 전까지 중복 없이 재생되도록 수정했습니다. 바퀴 전환 시 직전 항목과 겹치면 임의 위치와 교환해 `index+1` 편향을 제거했으며, 최초 호출 시 `os.time()` + `time_precise()` 기반 명시적 난수 시딩을 적용했습니다.
+
+## 2.0.23 · 2026-12-17
+- **JKK Media Browser · Favorite Filter 새 탭 열기**: `favorites_store.lua`의 `M.activate`에서 필터/폴더 즐겨찾기를 선택할 때 `ui.search.tabs.add(state, model)`로 새 빈 탭을 먼저 열어 저장된 필터 블록을 불러오도록 수정했습니다(현재 탭의 잠긴 필터 블록 유지 및 충돌 방지).
+- **JKK Profiler · @changelog 정리**: `JKK_License_Activate.lua`가 `JKK_CallbackMeter.lua` 로드 실패 시에도 `r.time_precise()` 기반 타이밍을 직접 `JKK_ProfilerRuntime`에 보고하도록 폴백을 보강했으며, 전체 패키지 헤더(`.lua`/`.ext`)의 누적 `@changelog`를 최신 `[EN]`/`[KR]` 1쌍만 남기도록 정리했습니다.
+- **JKK Profiler (`2.0.4`)**:
+  - 창 이동 시 외곽 윈도우 오른쪽에 스크롤바가 깜빡이던 문제를 수정했습니다(내부 테이블만 스크롤).
+- **JKK Shared (`2.0.18`)**:
+  - `JKK_License_Activate.lua` (`1.0.2`): 버튼 색상을 `highlight`에서 `confirm` 색상으로 변경했습니다.
+  - `JKK_License.lua`: `JKK_License_Activate.lua` 경로의 `Modules/../`를 정규화해 액션 리스트 중복 등록을 방지했습니다.
+  - `JKK_UpdateNotice.lua`: 버튼 영문 통일(`Update in ReaPack`, `Close`), 업데이트 버튼 툴팁 제거, 하단 여백 축소, 창 크기 변경 불가(`NoResize`)를 적용했습니다.
+- **JKK Media Browser (`2.0.16`)**:
+  - `Unreal Game Project` 폴더 트리에서 `Ctrl+Click`으로 같은 수준 폴더 전체 열기/닫기를 지원했습니다.
+  - 검색 결과 기본 정렬을 맨 왼쪽 컬럼 대신 `File Name` 오름차순으로 고정했습니다.
+  - `Send to REAPER` 시 생성되는 아이템/테이크 이름(`P_NAME`)이 파일명으로 들어가도록 수정했습니다.
+
+## 2.0.22 · 2026-12-17
+- **전체 통합 및 전 패키지 버전 일괄 상향 (v1 ~ v13)**:
+  - `JKK_MediaBrowser` (`2.0.15`), `JKK_Shared` (`2.0.17`), `JKK_License_Activate` (`1.0.1`), `JKK_Renderer` (`2.0.9`), `JKK_Search` (`2.0.11`), `JKK_ReaTools` (`2.0.6`)
+  - `JKK_Capture` (`1.0.9`), `JKK_Visualizer` (`1.0.9`), `JKK_SQLite` (`2.0.6`), `JKK_FileDrag` (`2.0.3`)
+  - ReaPack Browse packages 자동 Refresh 및 `JKK_License_Activate.lua` ImGui 컨텍스트 이중 검사·자동 복구 포함.
+
+## 2.0.21 · 2026-12-17
+- **JKK Shared (`2.0.16`)**:
+  - `JKK_UpdateNotice.lua`의 `refresh_package_browser()`를 외부에 공개하고, `JKK_License_Activate.lua`(인증 완료·채널 전환·`ReaPack 열기`)에서도 `ReaPack → Browse packages`를 연 직후 자동으로 패키지 Refresh까지 실행하도록 개선했습니다.
+  - `JKK_License_Activate.lua`에 `ImGui_ValidatePtr` + `ValidatePtr` 이중 검사와 컨텍스트 자동 복구(`ensure_ctx()`)를 추가해, `ReaPack_ProcessQueue` 도중 컨텍스트가 만료되어도 `JKK_ViewScale.lua:181: ImGui_PushStyleVar` 오류가 절대 발생하지 않도록 수정했습니다.
+
+## 2.0.20 · 2026-12-17
+- **전체 복구 및 버전 일괄 상향 (ReaPack 충돌 방지)**:
+  - `JKK_MediaBrowser` (`2.0.14`), `JKK_Shared` (`2.0.15`), `JKK_Renderer` (`2.0.8`), `JKK_Search` (`2.0.10`), `JKK_ReaTools` (`2.0.5`) — v1~v12 전체 수정사항 통합 및 패치 버전 일괄 +1 상향.
+
+## 2.0.19 · 2026-12-17
+- **JKK Shared (`2.0.14`)**:
+  - 테스터 라이선스 창에서 정식/테스트(Staging) 저장소를 전환할 때 `JKK_ViewScale.lua:181: ImGui_PushStyleVar: expected a valid ImGui_Context*` 오류가 발생하던 문제를 수정했습니다.
+  - `ReaPack_ProcessQueue` / `ReaPack_BrowsePackages` 호출을 ImGui 프레임 바깥(`loop()` 시작부)으로 분리하고, `trigger_channel_switch`의 중복 `migrate_reapack` 호출을 제거했으며, `ImGui_ValidatePtr(ctx, 'ImGui_Context*')` 안전 가드를 추가했습니다.
+
 ## 2.0.18 · 2026-12-17
 - **JKK Shared (`2.0.13`)**:
   - `JKK_License_Activate.lua`와 `JKK_UpdateNotice.lua`에서 구형 `/api/bundle` ZIP 직접 다운로드 절차를 제거했습니다.

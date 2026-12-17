@@ -1,23 +1,25 @@
-@description JKK SQLite - database engine for JKK Media Browser
-@version 2.0.2
+@description JKK Shared (Backend Engine)
+@version 2.0.6
 @author Junki Kim
 @changelog
-  [EN] Upgrade native engine to v2.0.0 with multi-format audio decoders (WAV/RF64/BW64/AIFF/FLAC/Media Foundation/AudioToolbox), off-thread variation peak extraction, direct RGBA spectrogram cache/renderer, background library/metadata scanner, and atomic WAV file operations.
-  [EN] Improve SQLite backup step resilience under busy/locked database states.
-  [KR] 네이티브 엔진을 v2.0.0으로 업그레이드하여 다중 포맷 오디오 디코더(WAV/RF64/BW64/AIFF/FLAC/Media Foundation/AudioToolbox), 백그라운드 베리에이션 피크 추출, 직접 RGBA 스펙트로그램 캐시·렌더러, 라이브러리·메타데이터 스캐너 및 원자적 WAV 파일 쓰기를 추가했습니다.
-  [KR] DB 잠금/사용 중 상태에서 SQLite 백업 스텝 안정성을 개선했습니다.
+  [EN] Rename ReaPack package display title to 'JKK Shared (Backend Engine)' so searching 'JKK Shared' shows both the shared script package and its native backend engine together (automatically replaces the previous entry in-place).
+  [KR] ReaPack 표시 이름을 'JKK Shared (Backend Engine)'로 변경해 'JKK Shared' 검색 시 필수 백엔드 엔진이 함께 노출되도록 정리했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
 @about
   # JKK SQLite
 
-  Gives ReaScript an in-process SQLite engine (FTS5 + trigram) so JKK Media
-  Browser can keep its libraries in SQLite instead of .ReaperFileList files.
+  Gives ReaScript an in-process SQLite engine (FTS5 + trigram), background
+  multi-format audio decoder/scanner/spectrogram renderer, atomic WAV file
+  operations, and native OS shell helpers (`JKK_OS_OpenFolder`).
   No Python or helper process is needed.
 
-  Adds the `JKK_SQLite_*` ReaScript functions. Restart REAPER after installing
-  or updating (a loaded extension cannot be replaced while REAPER runs).
+  Adds the `JKK_SQLite_*`, `JKK_Audio_*`, `JKK_Spec_*`, `JKK_Scan_*`,
+  `JKK_FileOp_*`, and `JKK_OS_OpenFolder` ReaScript functions. Restart REAPER
+  after installing or updating (a loaded extension cannot be replaced while
+  REAPER runs).
 
   Supports Windows x64 and macOS on Intel and Apple Silicon.
-  Without it JKK Media Browser uses its FileList engine.
+  Without it JKK Media Browser uses its FileList engine and JKK Renderer uses
+  its built-in fallback folder opener.
 @provides
   [win64] bin/reaper_jkk_sqlite-x64.dll > reaper_jkk_sqlite-x64.dll
   [darwin64] bin/reaper_jkk_sqlite.dylib > reaper_jkk_sqlite.dylib

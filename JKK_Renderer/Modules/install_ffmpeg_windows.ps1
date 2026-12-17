@@ -68,16 +68,21 @@ try {
     New-Item -ItemType Directory -Path $work | Out-Null
     $archive = Join-Path $work 'ffmpeg.7z'
     State 'DOWNLOADING' 'Downloading FFmpeg 9.1 Full Shared (59.8 MiB)...'
+    # Ensure Windows PowerShell 5.1 (.NET Framework) negotiates TLS 1.2+ with GitHub Releases.
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 12288 } catch {}
     Add-Type -AssemblyName System.Net.Http
     $handler = [Net.Http.HttpClientHandler]::new()
     $handler.AllowAutoRedirect = $false
+    try { $handler.DefaultProxyCredentials = [Net.CredentialCache]::DefaultCredentials } catch {}
     $client = [Net.Http.HttpClient]::new($handler)
     $client.Timeout = [TimeSpan]::FromMinutes(10)
+    try { $client.DefaultRequestHeaders.UserAgent.ParseAdd('JKK-FFmpeg-Installer/1.0') } catch {}
     $response = $null; $stream = $null; $output = $null
     try {
         $uri = [Uri]$manifest.url
         for ($redirect=0; $redirect -lt 6; $redirect++) {
-            if ($uri.Scheme -ne 'https' -or $uri.DnsSafeHost -notin @('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com')) { throw 'Unexpected download host.' }
+            if ($uri.Scheme -ne 'https' -or $uri.DnsSafeHost -notin @('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com')) { throw 'Unexpected download host.' }
             $requestTask = $client.GetAsync($uri,[Net.Http.HttpCompletionOption]::ResponseHeadersRead)
             $waitWatch = [Diagnostics.Stopwatch]::StartNew()
             while (-not $requestTask.Wait(200)) { Cancelled; if ($waitWatch.Elapsed.TotalSeconds -gt 120) { throw 'Download connection timed out.' } }

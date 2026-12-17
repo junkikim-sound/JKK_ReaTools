@@ -1,19 +1,9 @@
-@description JKK Capture Native Engine (60/120 FPS)
+@description JKK Capture (Engine)
 @author Junki Kim
-@version 1.0.6
+@version 1.0.9
 @changelog
-  [EN] Fix Windows MSVC compile error in IsRectVisibleOnScreen call during undock off-screen guard.
-  [KR] Windows 언독 화면 이탈 복구 코드의 IsRectVisibleOnScreen 호출 인자 컴파일 오류를 수정했습니다.
-  [EN] Hide the redundant "JKK: Toggle Native Capture (60FPS)" action from the REAPER Action List and reinforce REAPER-initiated undock off-screen recovery on Windows and macOS.
-  [KR] REAPER 액션 리스트에서 불필요한 "JKK: Toggle Native Capture (60FPS)" 액션을 숨기고, REAPER 도커에서 직접 언독할 때 화면 밖으로 사라지는 문제를 Windows·macOS 모두에서 방지하도록 보강했습니다.
-  [EN] Reorganize the native context menu and rename the engine toggle item to "Change new engine" for consistency with JKK Visualizer.
-  [KR] 네이티브 컨텍스트 메뉴 구성을 정리하고 엔진 전환 항목 이름을 JKK Visualizer와 일관되게 "Change new engine"으로 통일했습니다.
-  [EN] Keep selection drag/export length intact by exporting unscanned regions as silence, and maintain smooth 60/120 FPS cursor particle emission between audio buffer arrivals.
-  [KR] 미수신(unscanned) 구간을 선택·내보내기 시 길이를 유지하며 무음으로 처리하도록 개선하고, 60/120 FPS 환경에서 오디오 버퍼 간격 사이에도 커서 파티클이 끊김 없이 방출되도록 수정했습니다.
-  [EN] Prioritize JKK Monitor gmem audio input via JKK_Capture_PushMonitorAudio so post-Monitor FX (e.g. room-correction EQ) are bypassed, with automatic fallback to REAPER's hardware output hook.
-  [KR] JKK_Capture_PushMonitorAudio를 추가해 JKK Monitor(gmem) 입력을 최우선으로 받도록 개선하여 룸 보정 EQ 등의 영향을 피하고, JKK Monitor가 없을 때만 하드웨어 훅으로 자동 폴백합니다.
-  [EN] Fix native Capture window disappearing off-screen after undocking or reopening by clamping/centering the floating window onto the active monitor (Windows & macOS).
-  [KR] 네이티브 Capture 창이 도커에서 언독하거나 재실행할 때 화면 밖으로 사라지던 버그를 수정하여, 저장 위치가 화면 밖이면 현재 모니터 중앙에 표시되도록 개선했습니다(Windows / macOS).
+  [EN] Rename ReaPack package display title to 'JKK Capture (Engine)' (automatically replaces the previous entry in-place on synchronize).
+  [KR] ReaPack 표시 이름을 'JKK Capture (Engine)'로 변경했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
 @provides
   [win64] bin/reaper_jkk_capture-x64.dll > reaper_jkk_capture-x64.dll
   [darwin64] bin/reaper_jkk_capture.dylib > reaper_jkk_capture.dylib

@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.6
 -- @changelog
---   [EN] Add automatic width-based word wrapping to the Project Memo text input.
---   [KR] Project Memo 텍스트 입력창의 너비에 따른 자동 줄바꿈을 지원합니다.
+--   [EN] Remove the '(running: click to close)' suffix from Launcher button tooltips so only the script name is shown.
+--   [KR] 런처 버튼 툴팁에서 '(running: click to close)' 문구를 제거해 스크립트 이름만 깔끔하게 표시하도록 수정했습니다.
 -- @provides
 --   [main] Actions/JKK_ReaTools_Split Dyn.lua
 --   [main] Actions/JKK_ReaTools_Split & Takes.lua

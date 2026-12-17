@@ -1,10 +1,8 @@
 -- @description JKK Media Browser
--- @version 2.0.6
+-- @version 2.0.17
 -- @changelog
---   [EN] Reuse cached spectrogram images on zoom (UV cropping), remove all remaining Folder Directory row gaps and popup scrollbar/height issues without ImGui constraint leaks, fix Unreal Same Folder / Breadcrumb / Explorer paths, hide scrollbar in Send-to-REAPER combo, stop unwanted auto-preview on tab switch, and disable Sound Character analysis for Unreal / Current Project scopes.
---   [KR] 스펙트로그램 확대 시 이미지 재사용(UV 크롭) 적용, Folder Directory 행 간 미세 공백 및 우클릭 팝업 스크롤·행 높이·제약 누수 수정, Unreal Same Folder·경로 표시·탐색기 열기 경로 수정, Send to REAPER 콤보박스 스크롤 제거, 탭 전환 시 자동 미리듣기 방지, Unreal·Current Project의 Sound Character 분석 비활성화를 반영했습니다.
---   [EN] Completely eliminate unclickable vertical gaps between Folder Directory rows so hover and click hitboxes span 100% of every row seamlessly.
---   [KR] Folder Directory 폴더 행 사이의 클릭 불가 미세 여백을 완전히 제거해 호버·클릭 영역이 행 전체에 빈틈없이 1:1로 일치하도록 수정했습니다.
+--   [EN] Replace independent random sampling with a Fisher-Yates shuffle bag (no repeats until every visible result plays once, unbiased wrap-around, and explicit RNG seeding).
+--   [KR] 랜덤 재생(R/주사위 버튼)을 단순 복원 추출에서 Fisher-Yates 셔플 백 방식으로 변경했습니다(현재 결과 한 바퀴를 다 돌기 전까지 중복 없음, 바퀴 전환 시 다음 행 편향 제거, 명시적 난수 시딩 적용).
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

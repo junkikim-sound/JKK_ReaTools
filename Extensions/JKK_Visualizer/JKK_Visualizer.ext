@@ -1,17 +1,9 @@
-@description JKK Visualizer Native Engine - 60/120 FPS renderer for JKK Visualizer
-@version 1.0.6
+@description JKK Visualizer (Engine)
+@version 1.0.9
 @author Junki Kim
 @changelog
-  [EN] Fix Windows MSVC compile error in IsRectVisibleOnScreen call during undock off-screen guard.
-  [KR] Windows 언독 화면 이탈 복구 코드의 IsRectVisibleOnScreen 호출 인자 컴파일 오류를 수정했습니다.
-  [EN] Hide the redundant "JKK: Toggle Native Visualizer (60FPS)" action from the REAPER Action List and reinforce REAPER-initiated undock off-screen recovery on Windows and macOS.
-  [KR] REAPER 액션 리스트에서 불필요한 "JKK: Toggle Native Visualizer (60FPS)" 액션을 숨기고, REAPER 도커에서 직접 언독할 때 화면 밖으로 사라지는 문제를 Windows·macOS 모두에서 방지하도록 보강했습니다.
-  [EN] Reorganize the native context menu order (Editor, Vertical layout, Add JKK Monitor, Modules, Symbiote Style, LUFS Reset, Target FPS, Dock/Undock, Open manual) and add "Change new engine" toggle directly in the menu.
-  [KR] 네이티브 컨텍스트 메뉴 순서를 정리하고 메뉴 내에서 바로 구/신 엔진을 전환할 수 있는 "Change new engine" 항목을 추가했습니다.
-  [EN] Prioritize JKK Monitor gmem audio input via JKK_Visualizer_PushMonitorAudio so post-Monitor FX (e.g. room-correction EQ) are bypassed while pacing monitor bursts smoothly at 60/120 FPS, with automatic fallback to REAPER's hardware output hook.
-  [KR] JKK_Visualizer_PushMonitorAudio를 추가해 JKK Monitor(gmem) 입력을 최우선으로 받도록 개선하여 룸 보정 EQ 등의 영향을 피하면서도 60/120 FPS로 부드럽게 렌더링하고, JKK Monitor가 없을 때만 하드웨어 훅으로 자동 폴백합니다.
-  [EN] Remove stray white bottom baseline on silent Spectrum floor, match Windows DirectWrite module title font sizing to ReaImGui, add M/S narrow-width LUFS label abbreviations, and keep off-screen undock centering.
-  [KR] 스펙트럼 무음/바닥 구간의 최하단 흰색 밑줄을 제거하고, Windows DirectWrite 소제목 폰트 크기를 구 엔진(ReaImGui)과 일치시키며, LUFS 초협폭 축약어(M/S) 및 언독 시 화면 중앙 복구를 반영했습니다.
+  [EN] Rename ReaPack package display title to 'JKK Visualizer (Engine)' (automatically replaces the previous entry in-place on synchronize).
+  [KR] ReaPack 표시 이름을 'JKK Visualizer (Engine)'로 변경했습니다(동기화 시 이전 이름 패키지를 자동 대체합니다).
 @about
   # JKK Visualizer Native Engine
 

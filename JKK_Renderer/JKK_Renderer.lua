@@ -1,12 +1,10 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.4
+-- @version 2.0.9
 -- @changelog
---   [EN] Fix Open Folder after rendering falling back to Documents on Korean/Unicode paths or wildcard directories by encoding PowerShell commands in UTF-16LE Base64 and resolving $project/wildcard folders safely.
---   [KR] 렌더링 완료 후 한글/유니코드 경로 및 와일드카드 경로에서 문서(Documents) 폴더가 열리던 문제를 수정했습니다(PowerShell UTF-16LE Base64 인코딩 명령 적용 및 와일드카드 폴더 안전 해석).
---   [EN] Change JKK_FFmpeg_Setup.lua to [nomain] so it no longer clutters the Action List, and add JKK Profiler support to FFmpeg Setup.
---   [KR] JKK_FFmpeg_Setup.lua를 [nomain]으로 변경하여 액션 리스트에 노출되지 않도록 정리하고, FFmpeg Setup에 JKK Profiler 측정을 추가했습니다.
+--   [EN] Add horizontal column padding between File Name, Sample Rate, and Channels in the render preview file list so long filenames stay cleanly separated.
+--   [KR] 렌더 미리보기 파일 목록에서 파일명·샘플레이트·채널 열 사이에 가로 여백(CellPadding)을 추가해 긴 파일명도 가독성 있게 구분되도록 개선했습니다.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 --   [nomain] JKK_FFmpeg_Setup.lua
