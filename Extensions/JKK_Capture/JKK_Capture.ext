@@ -1,9 +1,13 @@
 @description JKK Capture (Engine)
 @author Junki Kim
-@version 1.0.11
+@version 1.0.15
 @changelog
-  [EN] Optimize native Direct2D/CoreGraphics rendering: lazy BeginDraw/EndDraw on idle frames, brush/context color caching, MeasureText metrics cache, and static DPI lookup.
-  [KR] 네이티브 Direct2D/CoreGraphics 렌더링 파이프라인을 최적화했습니다(유휴 프레임 GPU Present 생략, 브러시·색상 상태 캐싱, 텍스트 측정 캐시, DPI 조회 캐싱).
+  [EN] Trigger automated Staging binary build & publish for left long-click JKK Monitor audition playback and smooth 60/120 FPS audition bar tracking.
+  [KR] 좌클릭 길게 누르기 JKK Monitor 미리듣기 재생 및 60/120 FPS 미리듣기 바 이동이 포함된 네이티브 바이너리가 staging 브랜치에서 자동 빌드·배포되도록 반영했습니다.
+  [EN] Route left long-click audition playback through JKK Monitor (Monitoring FX) when active so preview audio plays audibly through the exact same Monitoring FX path as the legacy engine while keeping smooth 60/120 FPS playhead motion.
+  [KR] JKK Monitor(Monitoring FX) 활성 시 좌클릭 길게 누르기 미리듣기 오디오를 구 엔진과 동일한 JKK Monitor 경로로 실제 재생하도록 연동하고, 신 엔진 미리듣기 바가 60/120 FPS로 부드럽게 따라가도록 수정했습니다.
+  [EN] Match legacy JKK Capture left long-click preview behavior: crossfade audition playback (~5 ms anti-click ramp) instead of additive mix, display 'Preview' status during audition, and render the audition playhead bar clearly.
+  [KR] JKK Capture 신 엔진 좌클릭 길게 누르기 미리듣기 바를 구 엔진과 동일하게 개선했습니다: 단순 일시정지 대신 미리듣기 오디오 크로스페이드 재생(~5ms 페이드), 'Preview' 상태 표시, 미리듣기 바 가시성을 강화했습니다.
 @provides
   [win64] bin/reaper_jkk_capture-x64.dll > reaper_jkk_capture-x64.dll
   [darwin64] bin/reaper_jkk_capture.dylib > reaper_jkk_capture.dylib

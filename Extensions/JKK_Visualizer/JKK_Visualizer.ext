@@ -1,9 +1,9 @@
 @description JKK Visualizer (Engine)
-@version 1.0.11
+@version 1.0.12
 @author Junki Kim
 @changelog
-  [EN] Optimize native Direct2D/CoreGraphics rendering: lazy BeginDraw/EndDraw on idle frames, brush/context color caching, MeasureText metrics cache, and static DPI lookup.
-  [KR] 네이티브 Direct2D/CoreGraphics 렌더링 파이프라인을 최적화했습니다(유휴 프레임 GPU Present 생략, 브러시·색상 상태 캐싱, 텍스트 측정 캐시, DPI 조회 캐싱).
+  [EN] Stage 3 native optimization & safety: reuse UTF-16 text buffer in Direct2D DrawText, scale Windows pacing timer timeout to target FPS, guard UploadBitmap dimensions, and wrap macOS text rendering in @autoreleasepool.
+  [KR] 3단계 네이티브 최적화·안정화: Windows Direct2D 텍스트 버퍼 재사용, 저FPS 타이머 최적화, 비트맵 크기 상한 가드 및 macOS 텍스트 렌더링 @autoreleasepool을 적용했습니다.
 @about
   # JKK Visualizer Native Engine
 

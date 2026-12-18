@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Loopmaker
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.5
 -- @changelog
---   [EN] Fix an issue where newly created loop/sequence items inherited the original source item's GUID and were muted instead of the original source item.
---   [KR] 루프/시퀀스 생성 시 새 아이템이 원본 아이템의 GUID를 그대로 복제해 원본 대신 새 루프 아이템 일부가 뮤트되던 문제를 수정했습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @about
 --   Install JKK Shared alongside this package.
 --   Requires ReaImGui 0.10 or newer.

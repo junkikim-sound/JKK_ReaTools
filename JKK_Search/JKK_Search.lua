@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.16
+-- @version 2.0.18
 -- @changelog
---   [EN] Stage 2 performance optimization: allocation-free byte scanning in FuzzyScore, bounded FitText width cache, and reduced post-refresh EnumInstalledFX polling frequency.
---   [KR] 2단계 성능 최적화: FuzzyScore 무할당 바이트 스캔, FitText 너비 계산 캐싱 및 새로고침 후 EnumInstalledFX 폴링 주기를 완화했습니다.
+--   [EN] Replace Korean-only missing module alert with pure English and respect JKK Settings language in ReaPack-missing fallback notice
+--   [KR] 모듈 누락 알림을 영어로 수정하고 ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

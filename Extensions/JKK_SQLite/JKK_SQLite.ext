@@ -1,9 +1,9 @@
 @description JKK Shared (Backend Engine)
-@version 2.0.8
+@version 2.0.9
 @author Junki Kim
 @changelog
-  [EN] Rebuild and publish verified Windows x64 + macOS Universal binaries (v2.0.4) with automatic SQLite PRAGMA tuning, output buffer reservation, NULL db handle guards, and POSIX waitpid cleanup.
-  [KR] 자동 SQLite PRAGMA 튜닝, 버퍼 사전 예약, NULL db 방어, POSIX waitpid 정리 로직이 포함된 v2.0.4 Windows x64 + macOS Universal 바이너리를 재빌드해 반영했습니다.
+  [EN] Stage 3 native C++ optimization & safety (v2.0.5): clamp spectrogram FFT bin bounds, replace branchy std::abs with direct sqrt + hoisted reciprocal, O(1) cancelled audio batch drain, pre-sized PackBytes hex/text writes, and BELOW_NORMAL priority for metadata scanner threads.
+  [KR] 3단계 네이티브 C++ 성능·안정성 패치(v2.0.5): 스펙트로그램 FFT 빈 범위 클램프·직접 sqrt/역수 호이스팅 고속화, 취소된 오디오 배치 O(1) 즉시 드레인, PackBytes 버퍼 사전 할당 및 메타데이터 스캐너 백그라운드 스레드 우선순위를 적용했습니다.
 @about
   # JKK SQLite
 

@@ -1,8 +1,8 @@
 -- @description JKK Profiler
--- @version 2.0.5
+-- @version 2.0.7
 -- @changelog
---   [EN] Guard against division by zero when CPU core count is reported as 0.
---   [KR] CPU 코어 수가 0으로 보고될 때 0 나눗셈이 발생하지 않도록 가드를 추가했습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua

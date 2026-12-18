@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Folder Items
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.6
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Replace Korean-only error/status/diagnostic strings in FolderItems Core, GroupTracks, and fallback notices with English and JKK Settings-gated Korean
+--   [KR] FolderItems Core, GroupTracks 및 안내 문구의 한국어 전용 오류/상태 문자열을 영어 및 JKK Settings 연동 번역으로 전면 수정
 -- @provides
 --   [main] Actions/JKK_FolderItems_Create.lua
 --   [main] Actions/JKK_FolderItems_GroupTracks.lua

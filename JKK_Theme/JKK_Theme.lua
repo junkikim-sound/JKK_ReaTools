@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Theme
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.4
 -- @changelog
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @about
 --   Install JKK Shared alongside this package.
 --========================================================

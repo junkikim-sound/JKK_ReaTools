@@ -1,8 +1,8 @@
 -- @description JKK Media Browser
--- @version 2.0.21
+-- @version 2.0.25
 -- @changelog
---   [EN] Stage 2 Lua performance optimization: pure-Lua RGBA & flat-array live spectrogram preview, batched SQLite filename hydration, folder tree sort key precomputation, single-pass column visibility sync, cached table flags/ellipsis/fit_label/control_geometry, and throttled dock window probing.
---   [KR] 2단계 Lua 성능 최적화: 순수 Lua RGBA 및 라이브 스펙트로그램 플랫 배열화, SQLite 파일명 일괄 하이드레이션, 폴더 트리 정렬 키 사전 계산, 테이블 플래그·컬럼 가시성 단일 패스·말줄임/지오메트리 캐싱 및 도킹 창 탐색 스로틀링을 적용했습니다.
+--   [EN] Clean up simple inline bilingual notices to pure English and respect JKK Settings language in ReaPack-missing fallback notices
+--   [KR] 단순 안내 문구를 영어로 정리하고 ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

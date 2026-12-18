@@ -1,10 +1,10 @@
 -- @description JKK Actions
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.5
 -- @metapackage
 -- @changelog
---   [EN] Hide JKK_Actions.lua from the Action List (@metapackage) while keeping all individual actions registered, and add JKK Profiler metering to MIDI CC Lane Selection.
---   [KR] JKK_Actions.lua 자체는 액션 리스트에 노출되지 않도록(@metapackage) 변경하고, MIDI CC Lane Selection 백그라운드 액션에 JKK Profiler 측정을 추가했습니다.
+--   [EN] Respect JKK Settings language in missing-license fallback alerts across all JKK Actions scripts
+--   [KR] 전체 JKK Actions 스크립트의 라이선스 누락 알림이 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [main=main,midi_editor] JKK_Actions_Toggle Unified Snap.lua
 --   [main] JKK_Actions_Sync Snap.lua

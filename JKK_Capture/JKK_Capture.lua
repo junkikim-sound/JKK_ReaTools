@@ -1,13 +1,9 @@
 -- @description JKK Capture
 -- @author Junki Kim
--- @version 2.0.7
+-- @version 2.0.10
 -- @changelog
---   [EN] Keep unscanned selection range bounds unclamped to match native silence-padded export, and unify context menu layout with "Open manual" and "Change new engine".
---   [KR] 구 엔진에서도 미수신 선택 구간 길이가 잘리지 않도록 유지하고, 컨텍스트 메뉴에 "Open manual" 및 "Change new engine" 항목을 통일해 배치했습니다.
---   [EN] Prioritize JKK Monitor (Monitoring FX gmem) audio input in the native Capture engine so room-correction EQ after JKK Monitor is bypassed, with automatic fallback to REAPER's hardware output hook when JKK Monitor is inactive.
---   [KR] 네이티브 Capture 엔진이 JKK Monitor(Monitoring FX gmem) 오디오 입력을 최우선으로 수신하도록 수정하여 JKK Monitor 뒤에 걸린 룸 보정 EQ 등의 영향을 피하고, JKK Monitor가 없을 때만 하드웨어 출력 훅으로 자동 폴백하도록 개선했습니다.
---   [EN] Keep JKK Profiler callback metering active across Native C++ <-> ReaImGui engine switches, and remove legacy JKK_Capture.jsfx.
---   [KR] 네이티브 C++ ↔ ReaImGui 엔진 전환 시에도 JKK Profiler가 정상 감지하도록 콜백 측정을 유지하고, 불필요한 JKK_Capture.jsfx를 제거했습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] Modules/capture_buffer.lua
 --   [nomain] Modules/capture_orientation.lua

@@ -1,12 +1,10 @@
 --========================================================
 -- @description JKK Track Manager
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.4
 -- @changelog
---   [EN] Resync track selection across project tabs and avoid scanning unselected tracks.
---   [KR] 프로젝트 탭을 바꾸면 트랙 선택을 다시 동기화하고 선택한 트랙만 조회합니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Respect JKK Settings language in ReaPack-missing fallback notices across TrackManager scripts
+--   [KR] TrackManager 스크립트들의 ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [main] Actions/JKK_TrackManager_Open.lua
 --   [main] Actions/JKK_TrackManager_TrackActivation.lua

@@ -1,8 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.26
+-- @version 2.0.32
 -- @changelog
---   [EN] Add automatic channel file sync & downgrade (Staging <-> Main) directly from the target channel's live ReaPack index.xml in JKK License.
---   [KR] JKK License에서 Staging ↔ Main 채널 전환 시 대상 채널의 최신 index.xml에서 스크립트 파일을 직접 동기화·자동 다운그레이드하는 기능을 추가했습니다.
+--   [EN] Eliminate all Korean-only strings across JKK_License, JKK_License_Activate, JKK_UpdateNotice, JKK_Theme_Core, and JKK_Startup (English default, Korean only when enabled in JKK Settings)
+--   [KR] JKK_License, JKK_License_Activate, JKK_UpdateNotice, JKK_Theme_Core, JKK_Startup의 한국어 전용 문자열 전면 제거 (영어 기본, JKK Settings 한국어 선택 시에만 번역 표시)
 -- @provides
 --   [nomain] JKK_Shared.lua
 --   [effect] jkk_monitor.jsfx

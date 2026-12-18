@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.11
+-- @version 2.0.13
 -- @changelog
---   [EN] Stage 2 performance optimization: index parent folder items by track in GetFilteredRenderItems to eliminate O(N*F) parent traversal, and add a bounded width cache to SmartShortenPath.
---   [KR] 2단계 성능 최적화: GetFilteredRenderItems의 폴더 트랙 부모 탐색을 트랙별 인덱스 기반으로 O(N) 최적화하고, SmartShortenPath에 너비별 캐시를 추가했습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 --   [nomain] JKK_FFmpeg_Setup.lua

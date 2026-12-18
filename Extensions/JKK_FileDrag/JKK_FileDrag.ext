@@ -1,5 +1,5 @@
 @description JKK Media Browser (File drag Engine for Windows)
-@version 2.0.4
+@version 2.0.5
 @changelog
   [EN] Rebuild and publish verified Windows x64 binary via CI.
   [KR] CI에서 검증된 최신 Windows x64 바이너리를 재빌드해 반영했습니다.

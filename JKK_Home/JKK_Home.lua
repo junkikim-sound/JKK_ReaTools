@@ -1,9 +1,9 @@
 -- @description JKK Home
 -- @author Junki Kim
--- @version 2.0.3
+-- @version 2.0.5
 -- @changelog
---   [EN] Improve JKK Profiler compatibility and runtime metric cleanup when launching actions from JKK Home.
---   [KR] JKK Home 실행 및 종료 시 JKK Profiler가 정확히 분석할 수 있도록 런타임 메트릭 처리를 개선했습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] Modules/Icons/Icon_Favorites_mini.png
 --   [nomain] Modules/Icons/Icon_Search.png

@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 2.0.8
+-- @version 2.0.12
 -- @changelog
---   [EN] Stage 2 performance optimization: cap selection status name collection, cache header status ellipsis measurement, and upgrade WrapMemoText to O(L log L) binary search.
---   [KR] 2단계 성능 최적화: 다중 선택 시 상태 표시 이름 수집 상한 적용, 헤더 말줄임 측정 캐싱 및 프로젝트 메모 줄바꿈(WrapMemoText)을 이진 탐색으로 고속화했습니다.
+--   [EN] Respect JKK Settings language in ReaPack-missing fallback notice and Split action license alerts (unsaved project alert confirmed pure English)
+--   [KR] ReaPack 미설치 안내 및 Split 액션 라이선스 알림이 JKK Settings 언어 설정을 따르도록 수정 (미저장 프로젝트 알림 순수 영어 유지)
 -- @provides
 --   [main] Actions/JKK_ReaTools_Split Dyn.lua
 --   [main] Actions/JKK_ReaTools_Split & Takes.lua

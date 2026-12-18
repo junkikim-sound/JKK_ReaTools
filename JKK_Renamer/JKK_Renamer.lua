@@ -1,12 +1,10 @@
 --========================================================
 -- @description JKK Renamer
 -- @author Junki Kim
--- @version 2.0.2
+-- @version 2.0.6
 -- @changelog
---   [EN] Keep explicit file numbering usable with zero-padded values.
---   [KR] 앞에 0을 붙인 번호의 자릿수를 유지해 이름 변경에 적용합니다.
---   [EN] Find JKK Shared correctly on first launch from nested ReaPack folders.
---   [KR] ReaPack 설치 폴더가 중첩된 경우에도 첫 실행 시 JKK Shared를 올바르게 찾습니다.
+--   [EN] Respect JKK Settings language in the ReaPack-missing fallback notice
+--   [KR] ReaPack 미설치 안내 문구가 JKK Settings 언어 설정을 따르도록 수정
 -- @provides
 --   [nomain] Modules/JKK_Renamer_Engine.lua
 --   [nomain] Modules/JKK_Renamer_QueueUI.lua
