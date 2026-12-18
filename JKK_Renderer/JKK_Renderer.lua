@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.9
+-- @version 2.0.10
 -- @changelog
---   [EN] Add horizontal column padding between File Name, Sample Rate, and Channels in the render preview file list so long filenames stay cleanly separated.
---   [KR] 렌더 미리보기 파일 목록에서 파일명·샘플레이트·채널 열 사이에 가로 여백(CellPadding)을 추가해 긴 파일명도 가독성 있게 구분되도록 개선했습니다.
+--   [EN] Fix HD video preset width (1280x720), restore legacy MP4 encoder migration, add ValidatePtr guards on deferred renders, fallback Auto sample rate for AAC, and harden OpenFolder execution.
+--   [KR] HD 프리셋 해상도(1280x720) 및 구버전 MP4 인코더 마이그레이션 수정, 지연 렌더 ValidatePtr 가드, AAC Auto 샘플레이트 폴백 및 OpenFolder 보안 강화를 적용했습니다.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 --   [nomain] JKK_FFmpeg_Setup.lua

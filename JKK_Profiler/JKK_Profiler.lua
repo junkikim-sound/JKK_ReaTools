@@ -1,8 +1,8 @@
 -- @description JKK Profiler
--- @version 2.0.4
+-- @version 2.0.5
 -- @changelog
---   [EN] Prevent outer window scrollbars from flickering while moving JKK Profiler (only the inner Script/CPU table scrolls).
---   [KR] Profiler 창을 이동할 때 외곽 윈도우 오른쪽에 스크롤바가 생겼다 사라지는 문제를 수정했습니다(내부 테이블만 스크롤).
+--   [EN] Guard against division by zero when CPU core count is reported as 0.
+--   [KR] CPU 코어 수가 0으로 보고될 때 0 나눗셈이 발생하지 않도록 가드를 추가했습니다.
 -- @provides
 --   [nomain] process_sampler.ps1
 --   [nomain] profiler_metrics.lua

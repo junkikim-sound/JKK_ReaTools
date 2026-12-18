@@ -1,8 +1,8 @@
 -- @description JKK Media Browser
--- @version 2.0.19
+-- @version 2.0.20
 -- @changelog
---   [EN] Allow dragging the maximized header to immediately restore JKK Media Browser to windowed mode under the cursor.
---   [KR] 최대화 상태에서 헤더를 잡고 드래그하면 즉시 창 모드로 전환되며 커서를 따라 이동하도록 개선했습니다.
+--   [EN] Stage 1 stability & security hotfix: verify native scan/fileop status, fix audit Lua-fallback crash, spectrogram cache invalidation, arrange drag preview track Y, Unreal scan query preservation, StyleVar stack safety, and shell path escaping.
+--   [KR] 1단계 안정성·보안 핫픽스: 네이티브 스캔/WAV 쓰기 실패 검증, 감사 폴백 크래시·스펙트로그램 캐시 무효화·드래그 프리뷰 위치·Unreal 검색어 유지·StyleVar 스택 및 셸 경로 보안 수정.
 -- @provides
 --   [nomain] JKK_Import Metadata CSV Template.xlsx
 --   [darwin64 nomain] ../Extensions/JKK_SQLite/bin/reaper_jkk_sqlite.dylib

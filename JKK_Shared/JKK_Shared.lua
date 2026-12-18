@@ -1,9 +1,10 @@
 -- @description JKK Shared
--- @version 2.0.22
+-- @version 2.0.24
 -- @changelog
---   [EN] Remove Dear ImGui "Hold SHIFT to dock" tooltip on floating windows by disabling DockingWithShift and dynamically applying NoDocking unless programmatic Dock/Undock is active.
---   [KR] 플로팅 창 드래그 시 뜨던 "Hold SHIFT to dock" 툴팁을 완전히 제거하고, 우클릭 도킹·도킹 해제는 그대로 유지하도록 개선했습니다.
+--   [EN] Include JKK_Shared.lua in @provides so ReaPack updates its @version header and stops the repeated JKK Shared update notification loop.
+--   [KR] @provides에 JKK_Shared.lua를 포함해 ReaPack 업데이트 후에도 JKK Shared 업데이트 알림이 계속 뜨던 버그를 수정했습니다.
 -- @provides
+--   [nomain] JKK_Shared.lua
 --   [effect] jkk_monitor.jsfx
 --   [main] JKK_Startup_Run.lua
 --   [main] JKK_Startup.lua

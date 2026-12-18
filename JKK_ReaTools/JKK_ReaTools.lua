@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 2.0.6
+-- @version 2.0.7
 -- @changelog
---   [EN] Remove the '(running: click to close)' suffix from Launcher button tooltips so only the script name is shown.
---   [KR] 런처 버튼 툴팁에서 '(running: click to close)' 문구를 제거해 스크립트 이름만 깔끔하게 표시하도록 수정했습니다.
+--   [EN] Guard Undo.Label and utf8.offset against nil/invalid UTF-8, require window focus and no open popup for Space/Ctrl+Z shortcuts, and guard DialogTrack window title.
+--   [KR] Undo.Label·utf8.offset 예외 가드 추가, Space/Ctrl+Z 단축키에 창 포커스·팝업 조건 적용, DialogTrack 창 제목 nil 가드를 추가했습니다.
 -- @provides
 --   [main] Actions/JKK_ReaTools_Split Dyn.lua
 --   [main] Actions/JKK_ReaTools_Split & Takes.lua

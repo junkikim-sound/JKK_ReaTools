@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.14
+-- @version 2.0.15
 -- @changelog
---   [EN] Add header right-click Dock/Undock window support for JKK Search, hide the custom header when docked, and keep the docked window open after running items or losing focus.
---   [KR] JKK Search 헤더 우클릭 Dock window / Undock window를 추가하고, 도킹 시 헤더 숨김 및 항목 실행·포커스 이탈 시 창이 닫히지 않도록 개선했습니다.
+--   [EN] Fix startup crash from undeclared BeginStyledPopup/EndStyledPopup in DrawHeader, guard MB.ReloadFolders, reset incompatible format filter on FocusDeveloper, and prevent mini-popup drag drop-through.
+--   [KR] DrawHeader의 미선언 팝업 함수 호출 크래시를 수정하고, MB.ReloadFolders 가드, 제조사 클릭 시 포맷 필터 초기화, 미니 결과 팝업 드래그 관통 문제를 해결했습니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png
