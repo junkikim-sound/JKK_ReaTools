@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK ReaTools
 -- @author Junki Kim
--- @version 2.0.7
+-- @version 2.0.8
 -- @changelog
---   [EN] Guard Undo.Label and utf8.offset against nil/invalid UTF-8, require window focus and no open popup for Space/Ctrl+Z shortcuts, and guard DialogTrack window title.
---   [KR] Undo.Label·utf8.offset 예외 가드 추가, Space/Ctrl+Z 단축키에 창 포커스·팝업 조건 적용, DialogTrack 창 제목 nil 가드를 추가했습니다.
+--   [EN] Stage 2 performance optimization: cap selection status name collection, cache header status ellipsis measurement, and upgrade WrapMemoText to O(L log L) binary search.
+--   [KR] 2단계 성능 최적화: 다중 선택 시 상태 표시 이름 수집 상한 적용, 헤더 말줄임 측정 캐싱 및 프로젝트 메모 줄바꿈(WrapMemoText)을 이진 탐색으로 고속화했습니다.
 -- @provides
 --   [main] Actions/JKK_ReaTools_Split Dyn.lua
 --   [main] Actions/JKK_ReaTools_Split & Takes.lua

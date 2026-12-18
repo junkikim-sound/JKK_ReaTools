@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Search
 -- @author Junki Kim
--- @version 2.0.15
+-- @version 2.0.16
 -- @changelog
---   [EN] Fix startup crash from undeclared BeginStyledPopup/EndStyledPopup in DrawHeader, guard MB.ReloadFolders, reset incompatible format filter on FocusDeveloper, and prevent mini-popup drag drop-through.
---   [KR] DrawHeader의 미선언 팝업 함수 호출 크래시를 수정하고, MB.ReloadFolders 가드, 제조사 클릭 시 포맷 필터 초기화, 미니 결과 팝업 드래그 관통 문제를 해결했습니다.
+--   [EN] Stage 2 performance optimization: allocation-free byte scanning in FuzzyScore, bounded FitText width cache, and reduced post-refresh EnumInstalledFX polling frequency.
+--   [KR] 2단계 성능 최적화: FuzzyScore 무할당 바이트 스캔, FitText 너비 계산 캐싱 및 새로고침 후 EnumInstalledFX 폴링 주기를 완화했습니다.
 -- @provides
 --   [nomain] Modules/Icons/JKK_Search/Icon_Actions.png
 --   [nomain] Modules/Icons/JKK_Search/Icon_AddTag.png

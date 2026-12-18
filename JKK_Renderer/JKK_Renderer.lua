@@ -1,10 +1,10 @@
 --========================================================
 -- @description JKK Renderer
 -- @author Junki Kim
--- @version 2.0.10
+-- @version 2.0.11
 -- @changelog
---   [EN] Fix HD video preset width (1280x720), restore legacy MP4 encoder migration, add ValidatePtr guards on deferred renders, fallback Auto sample rate for AAC, and harden OpenFolder execution.
---   [KR] HD 프리셋 해상도(1280x720) 및 구버전 MP4 인코더 마이그레이션 수정, 지연 렌더 ValidatePtr 가드, AAC Auto 샘플레이트 폴백 및 OpenFolder 보안 강화를 적용했습니다.
+--   [EN] Stage 2 performance optimization: index parent folder items by track in GetFilteredRenderItems to eliminate O(N*F) parent traversal, and add a bounded width cache to SmartShortenPath.
+--   [KR] 2단계 성능 최적화: GetFilteredRenderItems의 폴더 트랙 부모 탐색을 트랙별 인덱스 기반으로 O(N) 최적화하고, SmartShortenPath에 너비별 캐시를 추가했습니다.
 -- @provides
 --   [nomain] Modules/JKK_Renderer_Queue.lua
 --   [nomain] JKK_FFmpeg_Setup.lua

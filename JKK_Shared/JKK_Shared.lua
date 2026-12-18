@@ -1,8 +1,8 @@
 -- @description JKK Shared
--- @version 2.0.24
+-- @version 2.0.26
 -- @changelog
---   [EN] Include JKK_Shared.lua in @provides so ReaPack updates its @version header and stops the repeated JKK Shared update notification loop.
---   [KR] @provides에 JKK_Shared.lua를 포함해 ReaPack 업데이트 후에도 JKK Shared 업데이트 알림이 계속 뜨던 버그를 수정했습니다.
+--   [EN] Add automatic channel file sync & downgrade (Staging <-> Main) directly from the target channel's live ReaPack index.xml in JKK License.
+--   [KR] JKK License에서 Staging ↔ Main 채널 전환 시 대상 채널의 최신 index.xml에서 스크립트 파일을 직접 동기화·자동 다운그레이드하는 기능을 추가했습니다.
 -- @provides
 --   [nomain] JKK_Shared.lua
 --   [effect] jkk_monitor.jsfx
